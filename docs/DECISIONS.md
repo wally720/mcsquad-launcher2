@@ -1,0 +1,9 @@
+# Decisiones técnicas
+## ADR-001 — Migración selectiva (aceptada)
+Conservar frontend y recursos; sustituir Electron/Helios por Tauri/Rust. No reescritura visual ni adopción de otro launcher. Auditoría previa: 38 archivos principales, 510388 bytes; CSS 138171, EJS 56875, JS interfaz 201106, otros JS 114236. 77.6% es superficie frontend, no porcentaje probado de reutilización. Helios Core 2.3.0: 34 archivos ~148 KB; Nebula: 57 ~195 KB; Distribution Types 1.3.0: 9 ~12 KB. Datos de auditoría previa, reproducir en fase 0.
+## ADR-002 — Nebula (aceptada)
+Conservar fork wally720/Nebula; compatibilidad de distribución y semántica NeoForge/classpath:false obligatoria. JSON real de Firebase no recuperado durante auditoría; pruebas antiguas 1.21.1 no certifican 26.4.1.
+## ADR-003 — Herramientas (aceptada)
+Tauri 2 + Vite+; comprobar integración inicial. Craft Anything descartado por duplicación y madurez; Rust Anything no requerido; MC Launcher Core no será núcleo obligatorio; Theseus solo referencia técnica, respetando GPL. No React/Svelte/Tailwind ni DB nueva sin necesidad probada.
+## ADR-004 — Evidencia
+Pesos: paridad 25%, fidelidad 20%, esfuerzo 15%, mantenibilidad 15%, riesgo 10%, tokens 10%, rendimiento 5%. Selección arquitectónica cualitativa, no puntuación experimental. No hay mediciones comparativas de tokens, RAM ni esfuerzo. Instaladores de referencia reportados: Windows 139.5 MB, macOS x64 137.8, ARM 134.6, Linux 119.5; verificar baseline. Licencias: revisar LGPL de Helios, ausencia de licencia explícita de Distribution Types y recursos heredados antes de reutilizar/publicar. Registrar nuevos ADR solo con evidencia y justificación.
