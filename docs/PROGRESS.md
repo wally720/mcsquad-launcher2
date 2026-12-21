@@ -2,6 +2,14 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P3 · Inicio original integrado y NeoForge verificado
+
+Base limpia `4cbba4d0c0921cd6d7fe130f1914fdbb7dd9c56b`. El [build QA de P3](UI05_IPC_QA.md) monta el Inicio portado sobre el arranque y el controlador de cuentas existentes. Lee el catálogo y la cuenta por IPC, conserva la selección y activa Jugar sin pasar credenciales ni argumentos Java al renderer. No se cambiaron comandos Rust, permisos ni la entrada normal: el prototipo sigue disponible.
+
+**Windows/WebView2:** el selector del Inicio original guardó AxiosMC-1.21.1; Jugar quedó bloqueado mientras arrancaba el proceso Java hijo. NeoForge 21.1.248 sobre Minecraft 1.21.1 abrió en el perfil QA con autoconexión desactivada. Tras el cierre normal, la vista mostró «Minecraft se cerró.», el log registró `Stopping!` y no quedaron Java hijo ni directorios temporales de sesión. La regresión de cuentas con IPC simulado pasó; el build final confirmó selección tras reinicio y restauración de foco del selector. Evidencia saneada en `.atl/arcade-ipc-evidence`; no se publicaron logs originales ni datos de cuenta.
+
+**Siguiente:** P4, portar las pantallas y los controles restantes. No retirar el prototipo ni cerrar UI-05/F1 todavía. No se midieron tokens ni esfuerzo con fiabilidad.
+
 ### P2 · Inicio original demostrado en WebView2
 
 Sobre el port `45bcdac`, el ejecutable Tauri QA mostró Inicio original con ArcadeQA, AxiosMC, Minecraft 1.21.1 y pack 5.1. La [prueba nativa y comparación](UI05_PORT_QA.md) cubre seis capturas de ventana completa y teclado en Tema. Jugar quedó en `(21,6; 420; 936,8; 84)` CSS medido por accesibilidad nativa, con diferencia máxima de 0,8 px frente a Electron. Se comprobó que el CSS y los siete recursos coinciden por objeto Git con la revisión de origen; el build normal mantiene su entrada anterior.

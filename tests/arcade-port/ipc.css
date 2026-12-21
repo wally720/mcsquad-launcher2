@@ -1,0 +1,25 @@
+.port-ipc .titlebar {
+  position: relative;
+}
+
+.port-ipc main {
+  min-height: 0;
+}
+
+.port-ipc main:has(.squad-arcade:not([hidden])) {
+  padding: 0;
+}
+
+.port-ipc
+  #accounts:has(.squad-arcade:not([hidden]))
+  > #account-feedback:has(#account-status:not(:empty)) {
+  position: absolute;
+  z-index: 5;
+  bottom: 42px;
+  right: 22px;
+  max-width: min(26rem, 80vw);
+  padding: 6px 10px;
+  background: #142b42;
+  border: 1px solid #92a8bd;
+  color: white;
+}

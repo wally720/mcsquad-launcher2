@@ -1,6 +1,6 @@
 # Matriz de paridad
 
-**UI-05: [port original demostrado en QA aislado](UI05_PORT_QA.md); integración y paridad final pendientes.** La [entrega A](UI05_ARCADE_A.md) evalúa la reconstrucción anterior, no la plantilla fuente. El OAuth histórico del prototipo no certifica la integración nueva.
+**UI-05: [port original demostrado](UI05_PORT_QA.md) y [lanzamiento integrado verificado en QA Windows](UI05_IPC_QA.md); paridad final pendiente.** La [entrega A](UI05_ARCADE_A.md) evalúa la reconstrucción anterior, no la plantilla fuente. El OAuth histórico del prototipo no certifica todas las rutas nativas del port.
 
 | ID | Funcionalidad | Criterio |
 |---|---|---|

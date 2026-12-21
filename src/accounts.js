@@ -1,16 +1,16 @@
-export async function showAccounts(invoke, { server, servers }) {
+export async function showAccounts(invoke, { server, servers }, home) {
   const section = document.querySelector("#accounts");
-  const arcade = section.querySelector(".arcade");
+  const arcade = home?.root ?? section.querySelector(".arcade");
   const themeButton = section.querySelector("#open-theme");
   const themeDialog = section.querySelector("#theme-dialog");
   const theme = section.querySelector("#arcade-theme");
   const actions = section.querySelector(".account-actions");
   const account = section.querySelector("#account");
   const forget = section.querySelector("#forget-account");
-  const play = section.querySelector("#play");
+  const play = home?.play ?? section.querySelector("#play");
   const signIn = section.querySelector("#sign-in");
   const login = section.querySelector(".arcade-login");
-  const openAccount = section.querySelector("#open-account");
+  const openAccount = home?.openAccount ?? section.querySelector("#open-account");
   const openSavedAccounts = section.querySelector("#open-saved-accounts");
   const accountDialog = section.querySelector("#account-dialog");
   const closeAccount = section.querySelector("#close-account-dialog");
@@ -20,12 +20,17 @@ export async function showAccounts(invoke, { server, servers }) {
   const status = section.querySelector("#account-status");
   const serverSelect = section.querySelector("#arcade-server");
   const controls = [signIn, addAccount, closeAccount, account, forget, play, serverSelect];
+  if (home) controls.push(openAccount, home.openServer);
 
   const display = (value) => value.trim() || "No disponible";
   function renderServer() {
+    serverSelect.value = server?.id ?? "";
+    if (home) {
+      home.renderServer(server);
+      return;
+    }
     const description = section.querySelector("#arcade-game-description");
     const versions = section.querySelector("#arcade-game-versions");
-    serverSelect.value = server?.id ?? "";
     section.querySelector("#arcade-server-id").textContent = server?.id ?? "";
     section.querySelector("#arcade-game-state").hidden = !server;
     section.querySelector("#arcade-game-title").textContent = server
@@ -52,16 +57,17 @@ export async function showAccounts(invoke, { server, servers }) {
     arcade.hidden = !hasActiveAccount;
     login.hidden = hasActiveAccount;
     openSavedAccounts.hidden = actions.hidden;
-    section.querySelector("#arcade-player-name").textContent = hasActiveAccount
-      ? account.selectedOptions[0].textContent
-      : "";
+    const name = hasActiveAccount ? account.selectedOptions[0].textContent : "";
+    if (home) home.renderAccount(name);
+    else section.querySelector("#arcade-player-name").textContent = name;
     play.disabled = !hasActiveAccount || !server;
     forget.disabled = !hasActiveAccount;
     serverSelect.disabled = !servers.length;
+    if (home) home.openServer.disabled = serverSelect.disabled;
   }
 
-  themeButton.addEventListener("click", () => themeDialog.showModal());
-  theme.addEventListener("change", () => {
+  themeButton?.addEventListener("click", () => themeDialog.showModal());
+  theme?.addEventListener("change", () => {
     arcade.dataset.theme = theme.value;
   });
 
@@ -105,6 +111,7 @@ export async function showAccounts(invoke, { server, servers }) {
     controls.forEach((control) => (control.disabled = true));
     const signingIn = command === "sign_in_microsoft";
     const playing = command === "launch_game";
+    if (playing) home?.launching(true);
     cancel.hidden = !signingIn;
     cancel.disabled = false;
     if (signingIn) cancel.focus();
@@ -134,6 +141,7 @@ export async function showAccounts(invoke, { server, servers }) {
     } catch (error) {
       if (!failed) report(error);
     }
+    if (playing) home?.launching(false);
     unlock();
     if (accountDialog.open) {
       if (actions.hidden) accountDialog.close();
@@ -175,11 +183,15 @@ export async function showAccounts(invoke, { server, servers }) {
     } finally {
       renderServer();
       unlock();
-      if (restoreFocus && document.activeElement === document.body) serverSelect.focus();
+      if (restoreFocus && document.activeElement === document.body) {
+        (home && !home.serverDialog.open ? home.openServer : serverSelect).focus();
+      }
     }
   });
   forget.addEventListener("click", () => run("forget_account", { account: account.value }));
-  play.addEventListener("click", () => run("launch_game"));
+  play.addEventListener("click", () => {
+    if (!play.disabled) void run("launch_game");
+  });
 
   signIn.disabled = true;
   section.hidden = false;

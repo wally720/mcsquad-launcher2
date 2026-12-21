@@ -38,6 +38,7 @@
       let reject;
       let finishGame;
       let failGame;
+      let launchRequests = 0;
       const server = {
         id: "qa",
         name: "QA <strong>Server</strong>",
@@ -72,6 +73,7 @@
               return;
             case "launch_game":
               assert(args === undefined, "Play must not pass account data or Java arguments");
+              launchRequests++;
               return new Promise((resolve, fail) => {
                 finishGame = resolve;
                 failGame = fail;
@@ -168,6 +170,8 @@
 
       play.click();
       assert(play.disabled && account.disabled && forget.disabled && signIn.disabled);
+      play.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      assert(launchRequests === 1, "A second Play event must not cross IPC while busy");
       failGame("Game failed.");
       await tick();
       assert(!play.disabled && status.textContent === "Game failed.");

@@ -214,10 +214,6 @@ themeDialog.addEventListener("close", () => themeTrigger.focus());
 root
   .querySelectorAll("a")
   .forEach((link) => link.addEventListener("click", (event) => event.preventDefault()));
-playButton.addEventListener("click", () => {
-  runPlayImpact();
-  announce("Jugar simulado. No se inició Minecraft.");
-});
 motionPreference.addEventListener("change", (event) => {
   reducedMotion = event.matches;
   if (reducedMotion) {
@@ -226,5 +222,48 @@ motionPreference.addEventListener("change", (event) => {
   }
 });
 applyTheme("overworld", false);
-render();
-if (!signedOut) runEntrance();
+if (import.meta.env.MODE === "arcade-ipc") {
+  const { mountIpcHome } = await import("./ipc.js");
+  mountIpcHome({
+    root,
+    play: playButton,
+    renderServer(server) {
+      setText("[data-sa-server-id]", server?.id, "SIN SELECCIÓN");
+      setText("[data-sa-server-name]", server?.name, "Sin servidor");
+      setText("[data-sa-server-description]", server?.description, "Elegí un servidor para jugar.");
+      setText("[data-sa-minecraft-version]", server?.minecraftVersion);
+      setText("[data-sa-pack-version]", server?.version);
+      setText("[data-sa-status]", server ? "Estado sin consultar" : "Sin servidor");
+      setText("[data-sa-players]", null);
+      playReadyDetail.textContent = server ? "Listo para iniciar" : "Esperando servidor";
+    },
+    renderAccount(name) {
+      setText("[data-sa-account-name]", name, "Sin cuenta");
+    },
+    launching(active) {
+      if (active) {
+        playButton.setAttribute("aria-busy", "true");
+        playReadyDetail.textContent = "Preparando o ejecutando Minecraft…";
+        runPlayImpact();
+      } else {
+        playButton.removeAttribute("aria-busy");
+        playReadyDetail.textContent = "Listo para iniciar";
+      }
+    },
+  });
+  versionLabel.textContent = "QA";
+  const observer = new MutationObserver(() => {
+    if (!root.hidden) {
+      observer.disconnect();
+      runEntrance();
+    }
+  });
+  observer.observe(root, { attributeFilter: ["hidden"] });
+} else {
+  playButton.addEventListener("click", () => {
+    runPlayImpact();
+    announce("Jugar simulado. No se inició Minecraft.");
+  });
+  render();
+  if (!signedOut) runEntrance();
+}
