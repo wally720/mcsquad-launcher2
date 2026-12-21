@@ -41,7 +41,7 @@ node --test docs/fixtures/verify-original-distribution.cjs
 
 Se ejecutó el constructor de argumentos original con los manifiestos 1.21.1 y 21.1.248, el catálogo real, preferencias controladas, JAR nativos vacíos y una cuenta sintética. Produjo 66 argumentos, 83 rutas en classpath y 8 en module path. La prueba verificó la clase principal, la ausencia del JAR vanilla y de los cinco módulos marcados `classpath: false` en classpath, y los argumentos FML para una lista de prueba con los 98 mods declarados. La lista ejercita el generador de archivos; la selección real de mods habilitados sigue pendiente.
 
-La captura redactada y el script de caracterización se conservan en `/workspace/references/evidence/`. SHA-256 de `launch-arguments.redacted.json`: `7ad6607d577749d6ffabcdd8bf0e4b8df9843ffe180c9935e4d6b2d420c89fe7`. La ejecución real de Java y la extracción de nativos quedan pendientes.
+La captura redactada y el script de caracterización se conservan en `/workspace/references/evidence/`. SHA-256 de `launch-arguments.redacted.json`: `7ad6607d577749d6ffabcdd8bf0e4b8df9843ffe180c9935e4d6b2d420c89fe7`. La ejecución real de Java se observó después en Windows; no se inspeccionaron los nativos extraídos.
 
 ## Instaladores y arranque original
 
@@ -79,4 +79,12 @@ La licencia del proyecto nuevo cubre su código propio. El aviso del original co
 
 Nebula declara MIT. Helios Core 2.3.0 declara LGPL-3.0-only y Distribution Types 1.3.0 declara UNLICENSED. Ambos sirven como referencias de comportamiento. El auditor del producto nuevo deberá comprobar exclusión de estos componentes y de PackXZExtract, cuyo permiso de redistribución tampoco figura verificado en el aviso original. [Aviso del proyecto original](https://github.com/wally720/MCSquad/blob/bb83228f65b2aaee4faa44af55bb48462ebf60a7/THIRD_PARTY_NOTICES.md)
 
-El usuario autorizó las pruebas de cuenta y aplazó el ingreso interactivo. Los casos posteriores a la pantalla de login requieren que el usuario complete el ingreso de Microsoft en un perfil aislado. La captura del proceso Java debe excluir tokens, UUID, nombres de cuenta y rutas personales. En el análisis estático, `processbuilder.js` distingue ramas hasta 1.12 y desde 1.13, resuelve argumentos del cargador, reglas del SO, nativos y classpath. Queda por comprobar el comando efectivo y su relación con los artefactos del catálogo.
+El usuario completó el ingreso interactivo de Microsoft en un perfil aislado de Windows; el resultado positivo se detalla abajo. La captura del proceso Java debe excluir tokens, UUID, nombres de cuenta y rutas personales. En el análisis estático, `processbuilder.js` distingue ramas hasta 1.12 y desde 1.13, resuelve argumentos del cargador, reglas del SO, nativos y classpath. Queda por comprobar el comando efectivo y su relación con los artefactos del catálogo.
+
+## Cuenta y lanzamiento real en Windows
+
+Release Windows x64 v1.1.12 (139 467 076 bytes), contrastada con el SHA-512 de `latest.yml` y extraída sin ejecutar el instalador. Se ejecutó el código original de la release con un arranque de QA que redirigió las rutas de Electron, sesión y datos del juego a un perfil aislado.
+
+El usuario completó el ingreso de Microsoft de forma manual. El perfil quedó con una cuenta seleccionada y mostró el inicio de Squad Arcade con «Jugar». El juego real abrió una ventana «Minecraft NeoForge* 1.21.1». Se observó `cpw.mods.bootstraplauncher.BootstrapLauncher`, 73 argumentos de Java, 82 entradas en classpath, 8 en module path, un directorio de juego aislado y ausencia de argumentos de autoconexión. Sólo se registraron esos datos; no se guardó el comando sin redactar, credenciales, nombres o identificadores de cuenta.
+
+Quedan pendientes cancelación, renovación, cambio de cuenta y cierre de sesión, además de las pantallas autenticadas que no se recorrieron. La ejecución real no sustituye la prueba sintética de exclusiones de classpath. La reparación del original quedó sin ejecutar; se repuso el archivo de prueba que se había apartado. La revisión de licencias de recursos permanece abierta.

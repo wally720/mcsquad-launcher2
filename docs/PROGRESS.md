@@ -1,12 +1,12 @@
 # Seguimiento
 
-F0, F1 y F2 en curso. F3–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
+F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
 
 | Fase | Tareas verificables pendientes |
 |---|---|
-| F0 | Completar recorridos del original con una cuenta de prueba, registrar comando Java redactado, medir reparación, confirmar licencias de recursos y cerrar inventario. |
+| F0 | Login y Java real verificados; faltan casos de cuenta no cubiertos, medición de reparación, licencias y completar el inventario. |
 | F1 | Completar revisión visual, licencias de recursos y evidencia de la ruta normal en WebKitGTK. |
-| F2 | Consulta real y arranque sin conexión verificados en Windows. Pendientes en WebKitGTK y falta comprobar archivos reales por instancia. |
+| F2 | Consulta real, arranque sin conexión y rutas de archivos reales verificados en Windows. Pendiente el arranque normal en WebKitGTK. |
 | F3 | Verificar descargas, integridad, Maven, extracción segura, recuperación, Java e instalación limpia. |
 | F4 | Comparar argumentos, reglas de plataforma, classpath, NeoForge y módulos; ejecutar juego real. |
 | F5 | Verificar autenticación, cuentas, skins, mods, ajustes, estado y Discord con casos positivos y negativos. |
@@ -59,3 +59,9 @@ F0, F1 y F2 en curso. F3–F7 pendientes según los criterios de [MIGRATION_PLAN
 - Prueba del arranque normal en WebView2 con identificador Tauri de QA y perfiles WebView separados por arranque, sin usar el perfil habitual ni instalar el launcher. Con red y catálogo inicialmente ausente, la interfaz mostró «Launcher listo» y guardó `catalog/distribution.json` versión 1.0.116 (80 469 bytes).
 - Al reiniciar el ejecutable con caché, un proxy de bucle local configurado solo para el proceso rechazó la conexión al endpoint real del catálogo. La interfaz volvió a mostrar «Launcher listo» y la caché conservó su contenido y fecha de modificación. Con el archivo movido temporalmente fuera de su ruta esperada y el mismo bloqueo, apareció el error de distribución previsto. Se restauró el archivo; los tres procesos cerraron por IPC con código 0. No se desconectó la PC.
 - Evidencia local: capturas WebView2 de 1225×690 píxeles y registro de los tres estados. No se probó instalación, reparación ni ejecución de Minecraft. Siguiente: comprobar archivos reales por instancia y reproducir la ruta normal en WebKitGTK.
+
+## Cuenta, rutas reales e inicio de F3 en Windows
+
+- Base `c5f6279448740db230a77683c1f812affcfa8332` en `codex/f0-caracterizacion`. Login positivo Microsoft y lanzamiento real de NeoForge 1.21.1 confirmados en el original v1.1.12 aislado. Los resultados redactados y los casos sin cubrir se registraron en [F0_EVIDENCE.md](F0_EVIDENCE.md). No se completó una prueba de reparación; se restauró el único archivo apartado.
+- F2: comparación de sólo lectura del catálogo 1.0.116 con una instalación original Windows. Rust encontró 151/151 archivos comunes y 19/19 archivos por instancia en las rutas esperadas. Coincidieron 169/170 tamaños. La única diferencia fue un `File` sin MD5, que el original conserva mientras exista. No equivale a una comprobación integral de archivos ni certifica las rutas en todos los sistemas.
+- F3: inspección local de sólo lectura para distinguir archivos ausentes, archivos con checksum coincidente, archivos corruptos y archivos que existen sin checksum. `md-5` 0.11.0 (MIT OR Apache-2.0, fijado en lockfile) se usa sólo por compatibilidad con Nebula, para detectar corrupción, no para autenticar el origen. Windows: 14/14 pruebas Rust y Clippy sin avisos. Descarga y reparación del launcher nuevo aún no implementadas.
