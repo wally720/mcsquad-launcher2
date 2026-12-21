@@ -124,7 +124,7 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 ## F5 · Inicio de sesión Microsoft con cliente propio
 
 - Flujo nativo en navegador externo: código de autorización, PKCE S256, estado aleatorio, callback de loopback con puerto efímero, cancelación y tiempos/tamaños acotados. El callback rechaza origen, ruta, estado o parámetros duplicados inesperados. No se usa un secreto de una aplicación de escritorio ni se registran códigos o tokens.
-- 37/37 pruebas Rust en Windows y Clippy sin avisos. Canje probado con un proveedor simulado: sólo envía el código y verificador al endpoint Microsoft previsto. Pendiente autorización real con un Client ID público propio registrado/acreditado para Minecraft Services; no se reutilizará el identificador ni la sesión del launcher anterior.
+- 37/37 pruebas Rust en Windows y Clippy sin avisos. Canje probado con un proveedor simulado: sólo envía el código y verificador al endpoint Microsoft previsto. Pendiente autorización real con un Client ID público propio registrado/acreditado para Minecraft Services; se puede reutilizar el registro público propio de MCSquad, pero no la sesión ni los tokens del launcher anterior.
 - El smoke Linux de arranque normal vía IPC y recuperación desde caché pasó en `6acdad8` y `57d6681`. La consulta en vivo sigue verificada en Windows; en Linux se forzó un fallo de red sólo para el proceso y se comparó el fixture sin modificaciones.
 
 ## F5 · Intercambio Xbox/XSTS y custodia del refresh
@@ -137,3 +137,9 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - Registro local por Client ID: sólo nombres/UUID y selección, nunca secretos. Inicio de sesión persiste el refresh en el almacén del SO; renovación confirma el UUID antes de guardar una rotación; cierre local borra la credencial correspondiente. Si falla la escritura del perfil, se intenta restaurar la credencial anterior en vez de dejar un cambio parcial.
 - 43/43 pruebas Windows y Clippy sin avisos; las pruebas usan un vault simulado y verifican que un registro corrupto no se modifica ni guarda credenciales. Sigue pendiente el login real con app propia.
+
+## F5 · Registro Microsoft existente de MCSquad
+
+- Se contrastó el Client ID público de MCSquad con la referencia v1.1.12 fijada (`bb83228`). Una consulta anónima con `prompt=none` y PKCE S256 obtuvo `login_required` en el `https://login.microsoftonline.com/common/oauth2/nativeclient` existente, pero Microsoft rechazó los callbacks HTTP locales probados con `0x80049D57` y el mensaje de URI no registrada. Esto confirma aceptación del redirect anterior durante autorización sin sesión, no un canje autenticado.
+- El launcher nuevo usa el mismo registro público. El navegador externo devuelve el código a `http://localhost:<puerto>/oauth/microsoft/callback`; el servidor escucha sólo en IPv4 de loopback. El propietario debe agregar `http://localhost/oauth/microsoft/callback` al registro de cliente de escritorio existente sin retirar la redirección original. Microsoft ignora el puerto para redirecciones de localhost. [Documentación de redirecciones locales](https://learn.microsoft.com/es-es/entra/identity-platform/reply-url).
+- Los comandos nativos permiten iniciar/cancelar el intento, listar perfiles, seleccionar y olvidar una cuenta. Sólo se abre la URL generada por el backend en el navegador del sistema; no se añadió permiso al renderer para abrir URLs arbitrarias. No se automatizó ningún login ni se reutilizaron credenciales de la referencia. Quedan pendientes el control visual y el canje real tras registrar el callback.

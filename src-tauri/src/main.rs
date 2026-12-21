@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod account_commands;
+
 use mcsquad_launcher::distribution::{
     cache::CatalogCache,
     remote::{LoadError, LoadedCatalog, PRODUCTION_URL, load_catalog},
@@ -74,9 +76,16 @@ fn main() {
     };
     tauri::Builder::default()
         .manage(state)
+        .manage(account_commands::AccountOperations::default())
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             initialize_launcher,
-            close_launcher
+            close_launcher,
+            account_commands::list_accounts,
+            account_commands::sign_in_microsoft,
+            account_commands::cancel_account_operation,
+            account_commands::select_account,
+            account_commands::forget_account
         ])
         .run(tauri::generate_context!())
         .expect("MCSquad Launcher could not start");

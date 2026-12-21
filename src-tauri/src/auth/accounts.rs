@@ -10,6 +10,7 @@ use std::{
     collections::BTreeMap,
     fs, io,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,12 +87,19 @@ impl AccountStore {
     }
 
     /// Call from a worker after PKCE succeeds. Only the vault receives the rotating refresh token.
-    pub fn remember(&self, microsoft: &MicrosoftSession) -> Result<MinecraftSession, AccountError> {
+    pub fn remember(
+        &self,
+        microsoft: &MicrosoftSession,
+        cancelled: &AtomicBool,
+    ) -> Result<MinecraftSession, AccountError> {
         let minecraft = login_minecraft(microsoft).map_err(AccountError::Minecraft)?;
         let refresh = microsoft
             .refresh_token
             .as_ref()
             .ok_or(AccountError::ReauthenticationRequired)?;
+        if cancelled.load(Ordering::Acquire) {
+            return Err(AccountError::Microsoft(MicrosoftAuthError::Cancelled));
+        }
         let vault = self.vault(&minecraft.profile.id)?;
         self.record(&minecraft.profile, refresh, &vault)?;
         Ok(minecraft)

@@ -19,6 +19,7 @@ use std::{
 
 const AUTHORIZE: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
 const TOKEN: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
+pub const MCSQUAD_CLIENT_ID: &str = "c758efe5-f006-4e45-9d7c-ace227457a97";
 const CALLBACK: &str = "/oauth/microsoft/callback";
 const RESPONSE_LIMIT: u64 = 64 * 1024;
 
@@ -57,12 +58,10 @@ impl MicrosoftLogin {
         }
         let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(listener_error)?;
         listener.set_nonblocking(true).map_err(listener_error)?;
-        let redirect = RedirectUrl::new(format!(
-            "http://{}{}",
-            listener.local_addr().map_err(listener_error)?,
-            CALLBACK
-        ))
-        .map_err(|_| MicrosoftAuthError::InvalidConfiguration)?;
+        let port = listener.local_addr().map_err(listener_error)?.port();
+        // Entra applies its dynamic-port exception to a registered localhost desktop URI.
+        let redirect = RedirectUrl::new(format!("http://localhost:{port}{CALLBACK}"))
+            .map_err(|_| MicrosoftAuthError::InvalidConfiguration)?;
         let client_id = ClientId::new(client_id.to_owned());
         let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
         let (authorize, state) = BasicClient::new(client_id.clone())
@@ -328,7 +327,7 @@ mod tests {
             login.authorization_url().query_pairs().collect();
         assert_eq!(params["code_challenge_method"], "S256");
         assert_eq!(params["client_id"], CLIENT);
-        assert!(params["redirect_uri"].starts_with("http://127.0.0.1:"));
+        assert!(params["redirect_uri"].starts_with("http://localhost:"));
         let state = &params["state"];
         let valid = format!("GET {CALLBACK}?code=stub&state={state} HTTP/1.1\r\n");
         assert!(matches!(
