@@ -4,13 +4,14 @@ mod account_commands;
 mod detached;
 
 use mcsquad_launcher::distribution::{
-    Server,
+    Distribution, Server,
     cache::CatalogCache,
     remote::{LoadError, LoadedCatalog, PRODUCTION_URL, load_catalog},
 };
 use mcsquad_launcher::layout::Layout;
 use mcsquad_launcher::settings::Settings;
 use serde::Serialize;
+use std::path::Path;
 use std::sync::Arc;
 use tauri::Manager;
 use tokio::sync::Mutex;
@@ -25,13 +26,17 @@ struct LauncherState {
 #[derive(Serialize)]
 #[serde(tag = "status", rename_all = "camelCase")]
 enum StartupStatus {
-    Ready { server: Option<ServerSummary> },
+    Ready {
+        server: Option<ServerSummary>,
+        servers: Vec<ServerChoice>,
+    },
     DistributionUnavailable,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ServerSummary {
+    id: String,
     name: String,
     description: String,
     version: String,
@@ -41,12 +46,19 @@ struct ServerSummary {
 impl From<&Server> for ServerSummary {
     fn from(server: &Server) -> Self {
         Self {
+            id: server.id.clone(),
             name: server.name.clone(),
             description: server.description.clone(),
             version: server.version.clone(),
             minecraft_version: server.minecraft_version.clone(),
         }
     }
+}
+
+#[derive(Serialize)]
+struct ServerChoice {
+    id: String,
+    name: String,
 }
 
 #[tauri::command]
@@ -82,24 +94,69 @@ async fn initialize_launcher(
     };
     match result {
         Ok(()) => {
-            #[cfg(debug_assertions)]
-            if let Some(loaded) = catalog.as_ref() {
-                eprintln!("Startup catalog: {:?}", loaded.source);
-            }
-            let server = catalog
+            let loaded = catalog
                 .as_ref()
-                .and_then(|loaded| {
-                    loaded
-                        .distribution
-                        .selected_server(settings.selected_server.as_deref())
-                })
+                .ok_or("El catálogo todavía no está disponible.")?;
+            #[cfg(debug_assertions)]
+            eprintln!("Startup catalog: {:?}", loaded.source);
+            let server = loaded
+                .distribution
+                .selected_server(settings.selected_server.as_deref())
                 .map(ServerSummary::from);
-            Ok(StartupStatus::Ready { server })
+            let servers = loaded
+                .distribution
+                .servers
+                .iter()
+                .map(|server| ServerChoice {
+                    id: server.id.clone(),
+                    name: server.name.clone(),
+                })
+                .collect();
+            Ok(StartupStatus::Ready { server, servers })
         }
         Err(LoadError::Unavailable { .. }) => Ok(StartupStatus::DistributionUnavailable),
         Err(LoadError::CacheWrite(_)) => Err("No se pudo guardar el índice de distribución."),
         Err(LoadError::Worker(_)) => Err("No se pudo cargar el índice de distribución."),
     }
+}
+
+#[tauri::command]
+async fn select_server(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    id: String,
+) -> Result<ServerSummary, &'static str> {
+    let _playing = state
+        .playing
+        .try_lock()
+        .map_err(|_| "Espera a que termine la operación de Jugar.")?;
+    let app_data = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
+    let catalog = state.catalog.lock().await;
+    let distribution = &catalog
+        .as_ref()
+        .ok_or("El catálogo todavía no está disponible.")?
+        .distribution;
+    save_server(&Layout::settings_file(&app_data), distribution, &id)
+}
+
+fn save_server(
+    settings_file: &Path,
+    distribution: &Distribution,
+    id: &str,
+) -> Result<ServerSummary, &'static str> {
+    let server = distribution
+        .selected_server(Some(id))
+        .ok_or("El servidor seleccionado no está disponible.")?;
+    let mut settings = Settings::read(settings_file)
+        .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
+    settings.selected_server = Some(server.id.clone());
+    settings
+        .write(settings_file)
+        .map_err(|_| "No se pudo guardar el servidor seleccionado.")?;
+    Ok(ServerSummary::from(server))
 }
 
 #[tauri::command]
@@ -272,6 +329,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             initialize_launcher,
+            select_server,
             launch_game,
             close_launcher,
             account_commands::list_accounts,
@@ -282,4 +340,30 @@ fn main() {
         ])
         .run(tauri::generate_context!())
         .expect("MCSquad Launcher could not start");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saves_only_catalog_members_and_preserves_other_settings() {
+        let catalog = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let file = Layout::settings_file(tmp.path());
+        let mut settings = Settings::default();
+        settings.game.auto_connect = false;
+        settings.write(&file).unwrap();
+
+        let id = &catalog.main_server().unwrap().id;
+        assert_eq!(save_server(&file, &catalog, id).unwrap().id, *id);
+        settings.selected_server = Some(id.clone());
+        assert_eq!(Settings::read(&file).unwrap(), settings);
+        let before = std::fs::read(&file).unwrap();
+        assert!(save_server(&file, &catalog, "missing").is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), before);
+    }
 }

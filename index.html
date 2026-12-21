@@ -20,28 +20,86 @@
         <section id="accounts" aria-label="MCSquad Arcade" hidden>
           <div class="arcade" data-theme="overworld" hidden>
             <header class="arcade-header">
-              <h2>MCSquad <span>Arcade</span></h2>
-              <span aria-current="page">Inicio</span>
+              <h2><span class="arcade-seal" aria-hidden="true">MS</span>MCSquad <b>Arcade</b></h2>
+              <nav aria-label="Navegación principal"><span aria-current="page">Inicio</span></nav>
               <button type="button" id="open-theme" aria-haspopup="dialog">Tema</button>
             </header>
             <div class="arcade-stage">
               <article class="arcade-game" aria-labelledby="arcade-game-title">
-                <span>Partida seleccionada</span>
-                <h3 id="arcade-game-title">Servidor no disponible</h3>
-                <p id="arcade-game-unavailable">El servidor seleccionado no está disponible.</p>
-                <p id="arcade-game-description" hidden></p>
-                <p id="arcade-game-versions" hidden></p>
+                <header class="arcade-cartridge">
+                  <div>Partida seleccionada <small id="arcade-server-id"></small></div>
+                  <div class="arcade-server-picker">
+                    <label for="arcade-server"
+                      >Cambiar servidor <span aria-hidden="true">↔</span></label
+                    >
+                    <select id="arcade-server" disabled></select>
+                  </div>
+                </header>
+                <div class="arcade-game-interior">
+                  <img class="arcade-server-art" src="/src/art/server.svg?no-inline" alt="" />
+                  <div class="arcade-game-info">
+                    <h3 id="arcade-game-title">Servidor no disponible</h3>
+                    <p id="arcade-game-state">Estado sin consultar</p>
+                    <p id="arcade-game-unavailable">El servidor seleccionado no está disponible.</p>
+                    <p id="arcade-game-description" hidden></p>
+                    <p id="arcade-game-versions" hidden></p>
+                  </div>
+                </div>
               </article>
-              <div class="account-actions" hidden>
-                <span class="arcade-player" aria-hidden="true">P1</span>
-                <label for="account">Cuenta activa</label>
-                <select id="account"></select>
-                <button type="button" id="forget-account">Cerrar sesión local</button>
+              <div class="arcade-player">
+                <div class="arcade-portrait" aria-hidden="true">
+                  <b>P1</b>
+                  <img src="/src/art/player.svg?no-inline" alt="" />
+                </div>
+                <button type="button" id="open-account" aria-haspopup="dialog">
+                  <small>Cuenta</small><strong id="arcade-player-name"></strong>
+                </button>
               </div>
-              <button type="button" id="play" disabled>Jugar</button>
+              <button type="button" id="play" disabled>
+                <span class="arcade-play-icon" aria-hidden="true"></span>
+                <span>Jugar <small class="arcade-play-ready">Listo para iniciar</small></span>
+              </button>
             </div>
             <footer class="arcade-footer">
-              MCSquad Network <span aria-hidden="true">1UP</span>
+              <span>MCSquad Network</span>
+              <nav aria-label="Redes de MCSquad">
+                <a
+                  href="https://github.com/wally720/mcsquad"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                  >GH</a
+                >
+                <a
+                  href="https://discord.gg/rGk6Q2dsDN"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Discord"
+                  >DC</a
+                >
+                <a
+                  href="https://instagram.com/mcsquadof/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  >IG</a
+                >
+                <a
+                  href="https://x.com/mcsquadof"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X"
+                  >𝕏</a
+                >
+                <a
+                  href="https://www.youtube.com/@WallyenTeras"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  >▶</a
+                >
+              </nav>
+              <b aria-hidden="true">1UP</b>
             </footer>
             <dialog id="theme-dialog" aria-labelledby="theme-title">
               <form method="dialog">
@@ -57,9 +115,29 @@
               </form>
             </dialog>
           </div>
-          <button type="button" id="sign-in">Iniciar sesión con Microsoft</button>
-          <button type="button" id="cancel-sign-in" hidden>Cancelar inicio de sesión</button>
-          <p id="account-status" role="status"></p>
+          <div class="arcade-login" hidden>
+            <h2>Squad Arcade</h2>
+            <button type="button" id="sign-in">Iniciar sesión con Microsoft</button>
+            <button type="button" id="open-saved-accounts" aria-haspopup="dialog" hidden>
+              Elegir una cuenta guardada
+            </button>
+          </div>
+          <div id="account-feedback">
+            <button type="button" id="cancel-sign-in" hidden>Cancelar inicio de sesión</button>
+            <p id="account-status" role="status"></p>
+          </div>
+          <dialog id="account-dialog" aria-labelledby="account-title">
+            <form method="dialog">
+              <h3 id="account-title">Cuenta de jugador</h3>
+              <div class="account-actions" hidden>
+                <label for="account">Cuenta activa</label>
+                <select id="account"></select>
+                <button type="button" id="forget-account">Cerrar sesión local</button>
+              </div>
+              <button type="button" id="add-account">Añadir cuenta de Microsoft</button>
+              <button id="close-account-dialog" type="submit">Cerrar</button>
+            </form>
+          </dialog>
         </section>
       </section>
       <section class="startup-error" aria-labelledby="error-heading">

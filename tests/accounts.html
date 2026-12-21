@@ -27,51 +27,66 @@
       const forget = find("forget-account");
       const play = find("play");
       const status = find("account-status");
+      const accountDialog = find("account-dialog");
+      const playerButton = find("open-account");
+      const serverSelect = find("arcade-server");
       const profiles = {};
       let selected = null;
       let rejectSelection = true;
+      let rejectServerSelection = true;
       let finish;
       let reject;
       let finishGame;
       let failGame;
       const server = {
+        id: "qa",
         name: "QA <strong>Server</strong>",
         description: "<b>Test description</b>",
         version: "5.1",
         minecraftVersion: "1.21.1",
       };
-      await showAccounts(async (command, args) => {
-        switch (command) {
-          case "list_accounts":
-            return { profiles, selected };
-          case "sign_in_microsoft":
-            return new Promise((resolve, fail) => {
-              finish = resolve;
-              reject = fail;
-            });
-          case "cancel_account_operation":
-            reject("Sign-in cancelled.");
-            return;
-          case "select_account":
-            assert(Object.hasOwn(profiles, args.account), "Selection must send the profile ID");
-            if (rejectSelection) throw "Selection failed.";
-            selected = args.account;
-            return;
-          case "forget_account":
-            assert(args.account === selected, "Local sign-out must send the active profile ID");
-            delete profiles[selected];
-            selected = null;
-            return;
-          case "launch_game":
-            assert(args === undefined, "Play must not pass account data or Java arguments");
-            return new Promise((resolve, fail) => {
-              finishGame = resolve;
-              failGame = fail;
-            });
-          default:
-            throw new Error(`Unexpected command: ${command}`);
-        }
-      }, server);
+      const alternate = { ...server, id: "alternate", name: "Alternate server" };
+      let currentServer = server;
+      await showAccounts(
+        async (command, args) => {
+          switch (command) {
+            case "list_accounts":
+              return { profiles, selected };
+            case "sign_in_microsoft":
+              return new Promise((resolve, fail) => {
+                finish = resolve;
+                reject = fail;
+              });
+            case "cancel_account_operation":
+              reject("Sign-in cancelled.");
+              return;
+            case "select_account":
+              assert(Object.hasOwn(profiles, args.account), "Selection must send the profile ID");
+              if (rejectSelection) throw "Selection failed.";
+              selected = args.account;
+              return;
+            case "forget_account":
+              assert(args.account === selected, "Local sign-out must send the active profile ID");
+              delete profiles[selected];
+              selected = null;
+              return;
+            case "launch_game":
+              assert(args === undefined, "Play must not pass account data or Java arguments");
+              return new Promise((resolve, fail) => {
+                finishGame = resolve;
+                failGame = fail;
+              });
+            case "select_server":
+              assert(args.id === "alternate", "Server selection sends the catalog ID");
+              if (rejectServerSelection) throw "Server selection failed.";
+              currentServer = alternate;
+              return currentServer;
+            default:
+              throw new Error(`Unexpected command: ${command}`);
+          }
+        },
+        { server, servers: [server, alternate] },
+      );
 
       assert(account.parentElement.hidden && !signIn.disabled, "Empty account list");
       assert(arcade.hidden, "Arcade is hidden without profiles");
@@ -90,6 +105,8 @@
       await tick();
       assert(!account.parentElement.hidden && account.value === "player", "Selected profile");
       assert(!arcade.hidden, "Arcade is shown with the account");
+      assert(signIn.closest(".arcade-login").hidden, "Login is separate from the active session");
+      assert(find("arcade-player-name").textContent === "<b>Player</b>", "Plate shows the account");
       assert(find("arcade-game-title").textContent === server.name, "Server name renders as text");
       assert(
         find("arcade-game-description").textContent === server.description,
@@ -109,6 +126,12 @@
       assert(arcade.dataset.theme === "ender", "Palette changes the arcade theme");
       themeDialog.close();
       assert(document.activeElement === themeButton, "Theme dialog restores focus");
+      playerButton.focus();
+      playerButton.click();
+      assert(
+        accountDialog.open && document.activeElement === account,
+        "Plate opens account dialog",
+      );
       account.value = "other";
       account.dispatchEvent(new Event("change"));
       await tick();
@@ -119,6 +142,29 @@
       account.dispatchEvent(new Event("change"));
       await tick();
       assert(account.value === "other" && !status.textContent, "Selection must update");
+
+      accountDialog.close();
+      await tick();
+      assert(document.activeElement === playerButton, "Account dialog restores focus to plate");
+      serverSelect.focus();
+      serverSelect.value = alternate.id;
+      serverSelect.dispatchEvent(new Event("change"));
+      assert(play.disabled, "Server selection temporarily blocks Play");
+      await tick();
+      assert(
+        serverSelect.value === server.id && !play.disabled,
+        "Failed server selection rolls back",
+      );
+      assert(status.textContent === "Server selection failed.", "Server error is announced");
+      rejectServerSelection = false;
+      serverSelect.value = alternate.id;
+      serverSelect.dispatchEvent(new Event("change"));
+      await tick();
+      assert(currentServer === alternate && !play.disabled, "Play works with the new server");
+      assert(
+        find("arcade-game-title").textContent === alternate.name,
+        "New server updates cartridge",
+      );
 
       play.click();
       assert(play.disabled && account.disabled && forget.disabled && signIn.disabled);
@@ -138,7 +184,9 @@
       await tick();
       assert(account.value === "" && forget.disabled, "Signing out clears the active profile");
       assert(play.disabled, "Signing out disables Play");
-      assert(!arcade.hidden, "The remaining profile can still be selected");
+      assert(arcade.hidden, "Arcade is hidden until a profile is active");
+      find("open-saved-accounts").click();
+      assert(accountDialog.open, "The remaining profile can still be selected");
       account.value = "player";
       account.dispatchEvent(new Event("change"));
       await tick();
@@ -150,10 +198,13 @@
       document.body.append(
         new DOMParser().parseFromString(html, "text/html").querySelector("#accounts"),
       );
-      await showAccounts(async (command) => {
-        assert(command === "list_accounts", "No launch when the selected server is missing");
-        return { profiles: { player: { id: "player", name: "Player" } }, selected: "player" };
-      }, null);
+      await showAccounts(
+        async (command) => {
+          assert(command === "list_accounts", "No launch when the selected server is missing");
+          return { profiles: { player: { id: "player", name: "Player" } }, selected: "player" };
+        },
+        { server: null, servers: [] },
+      );
       assert(!find("arcade-game-unavailable").hidden, "Missing server has an explicit state");
       assert(find("arcade-game-versions").hidden, "Missing server has no invented versions");
       assert(find("play").disabled, "Missing server disables Play");

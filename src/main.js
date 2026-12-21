@@ -18,7 +18,7 @@ if (isTauri()) {
     .then((result) => {
       if (result.status === "ready") {
         statusHeading.textContent = "Launcher listo";
-        void showAccounts(invoke, result.server);
+        void showAccounts(invoke, result);
       } else {
         status.hidden = true;
         startupError.hidden = false;
