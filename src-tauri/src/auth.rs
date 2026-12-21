@@ -1,3 +1,6 @@
+pub mod minecraft;
+pub mod vault;
+
 use crate::downloads::blocking_client;
 use oauth2::{
     AuthType, AuthUrl, AuthorizationCode, ClientId, CsrfToken, HttpRequest, HttpResponse,
@@ -271,6 +274,30 @@ fn oauth_http(client: &Client, request: HttpRequest) -> io::Result<HttpResponse>
         ));
     }
     builder.body(bytes).map_err(io::Error::other)
+}
+
+/// Renew using only the registered application's refresh token, without opening a browser.
+pub fn refresh_microsoft(
+    client_id: &str,
+    refresh_token: &oauth2::RefreshToken,
+) -> Result<MicrosoftSession, MicrosoftAuthError> {
+    if !valid_client_id(client_id) {
+        return Err(MicrosoftAuthError::InvalidConfiguration);
+    }
+    let http = blocking_client().map_err(|_| MicrosoftAuthError::TokenExchange)?;
+    let response = BasicClient::new(ClientId::new(client_id.to_owned()))
+        .set_auth_type(AuthType::RequestBody)
+        .set_token_uri(TokenUrl::new(TOKEN.into()).expect("fixed token endpoint"))
+        .exchange_refresh_token(refresh_token)
+        .add_scope(Scope::new("XboxLive.signin".into()))
+        .add_scope(Scope::new("offline_access".into()))
+        .request(&|request| oauth_http(&http, request))
+        .map_err(|_| MicrosoftAuthError::TokenExchange)?;
+    Ok(MicrosoftSession {
+        access_token: response.access_token().clone(),
+        refresh_token: Some(response.refresh_token().unwrap_or(refresh_token).clone()),
+        expires_in: response.expires_in(),
+    })
 }
 
 fn valid_client_id(value: &str) -> bool {

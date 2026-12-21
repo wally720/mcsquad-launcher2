@@ -126,3 +126,9 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 - Flujo nativo en navegador externo: código de autorización, PKCE S256, estado aleatorio, callback de loopback con puerto efímero, cancelación y tiempos/tamaños acotados. El callback rechaza origen, ruta, estado o parámetros duplicados inesperados. No se usa un secreto de una aplicación de escritorio ni se registran códigos o tokens.
 - 37/37 pruebas Rust en Windows y Clippy sin avisos. Canje probado con un proveedor simulado: sólo envía el código y verificador al endpoint Microsoft previsto. Pendiente autorización real con un Client ID público propio registrado/acreditado para Minecraft Services; no se reutilizará el identificador ni la sesión del launcher anterior.
 - El smoke Linux de arranque normal vía IPC y recuperación desde caché pasó en `6acdad8` y `57d6681`. La consulta en vivo sigue verificada en Windows; en Linux se forzó un fallo de red sólo para el proceso y se comparó el fixture sin modificaciones.
+
+## F5 · Intercambio Xbox/XSTS y custodia del refresh
+
+- Encadenados Xbox User Token, XSTS, canje para Minecraft y consulta de perfil Java. Solicitudes a destinos oficiales fijos, sin redirecciones, con errores por etapa sin cuerpo ni credenciales. La ausencia de perfil y los rechazos se mantienen explícitos; no se declara comprobada la titularidad por separado.
+- Renovación Microsoft y almacén nativo de refresh tokens por Client ID y UUID. Windows Credential Manager, Keychain y Secret Service seleccionados por destino (`keyring` 3.6.3, MIT OR Apache-2.0). No hay persistencia en archivos de ajustes ni modo alternativo en texto plano.
+- Windows: 41/41 pruebas y Clippy. Simulaciones verifican orden de las cuatro solicitudes, rechazo sin solicitudes posteriores, rotación y borrado en un almacén de prueba que no accede al vault del usuario. Queda probar con el Client ID propio y credenciales reales, y conectar el ciclo de cuenta a la interfaz.
