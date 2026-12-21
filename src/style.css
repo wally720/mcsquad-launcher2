@@ -239,6 +239,37 @@ main:has(.arcade:not([hidden])) {
   opacity: 0.65;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .arcade:not([hidden]) :is(.arcade-header, .arcade-game, .account-actions) {
+    animation: arcade-panel-enter 420ms ease-out backwards;
+  }
+
+  .arcade:not([hidden]) .arcade-game {
+    animation-delay: 100ms;
+  }
+
+  .arcade:not([hidden]) .account-actions {
+    animation-delay: 160ms;
+  }
+
+  .arcade:not([hidden]) :is(#play, .arcade-footer) {
+    animation: arcade-fade-in 320ms ease-out 220ms backwards;
+  }
+
+  @keyframes arcade-panel-enter {
+    from {
+      opacity: 0.45;
+      transform: translateY(-6px);
+    }
+  }
+
+  @keyframes arcade-fade-in {
+    from {
+      opacity: 0.45;
+    }
+  }
+}
+
 #theme-dialog {
   border: 1px solid var(--arcade-accent);
   background: #101923;

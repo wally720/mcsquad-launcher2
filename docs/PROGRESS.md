@@ -243,3 +243,8 @@ F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase.
 
 - Sobre `ff1af33`, el bloque modifica únicamente el CSS de producto. [Medición desde el índice en Edge para Windows](UI05_VISUAL_COMPARISON.md#tercera-medición-altura-y-tipografía): a 980 × 552, ambas tarjetas miden 309 px de alto y Jugar coincide con el original en tamaño (936 × 84 px) y posición `(22, 420)`. Título de 24 px en mayúsculas y Jugar de 22 px. Sin desbordamiento con movimiento normal ni reducido.
 - Pasaron la comprobación de formato del CSS y `git diff --cached --check`. `launch_game` y el selector local quedaron intactos. Siguiente: entrada con movimiento reducido y comparación nativa; la fuente y el arte originales siguen fuera.
+
+## UI-05 — Entrada de Arcade con movimiento reducido
+
+- Sobre `7b60153`, CSS añade una entrada escalonada de cabecera, tarjetas, Jugar y pie. Sólo se activa con `prefers-reduced-motion: no-preference`; Jugar aumenta su opacidad sin trasladarse ni cambiar de tamaño.
+- [Medición desde el índice en Edge para Windows](UI05_VISUAL_COMPARISON.md#cuarta-medición-entrada-de-arcade): cinco animaciones activas con movimiento normal y cero con reducción. En 44 muestras por escenario, Jugar siguió en `(22, 420)` con 936 × 84 px. Pasaron formato y `git diff --cached --check`. No cambiaron el selector local ni `launch_game`. Siguiente: comparación nativa; no se verificó la intro completa.

@@ -53,4 +53,15 @@ Se comprobó ausencia de desbordamiento a 980 × 552, también con movimiento re
 
 El área cliente y la de desplazamiento midieron 980 × 552 px; los controles de cuenta no desbordaron. La primera medición del ajuste había dado 1 px de exceso vertical y una barra que quitaba 15 px de ancho; se corrigió compactando el pie, sin ocultar el desbordamiento. `height-type/metrics.json` y los PNG se guardaron en el directorio local de evidencia; la captura estable del cliente nuevo tiene SHA-256 `2acfc5900d4c7b775c7fcc0d86e329f6f98db589289f8227bcb255337bbe7b6b` en ambas preferencias.
 
-Siguiente: reproducir la entrada respetando movimiento reducido y repetir la comparación nativa. El [inventario UI-05](UI05_ASSET_INVENTORY.md) sigue delimitando los recursos que no pueden incorporarse.
+## Cuarta medición: entrada de Arcade
+
+**La entrada se omite con movimiento reducido y Jugar no se desplaza.** La cabecera y las tarjetas entran de forma escalonada; Jugar y el pie sólo cambian de opacidad. La animación está hecha en CSS, sin añadir dependencias ni modificar los controles.
+
+| Preferencia en Edge para Windows | Opacidad de cabecera al inicio | Animaciones activas al inicio | Rectángulo de Jugar durante la entrada |
+|---|---|---|---|
+| Normal | 0,679 a 140 ms | 5 | `(22, 420, 936, 84)` en 44 muestras |
+| Reducida | 1 a 136 ms | 0 | `(22, 420, 936, 84)` en 44 muestras |
+
+El comparador leyó el índice sin el selector local (`ARCADE_REF=INDEX`, `ARCADE_HEIGHT=1`, `ARCADE_ENTRANCE=1`). Midió Jugar cuadro a cuadro durante los primeros 700 ms, a 980 × 552. No se detectó desbordamiento en el estado estable y ambos PNG finales coinciden con el corte anterior. `entrance/metrics.json` y las capturas quedan en el directorio local de evidencia.
+
+Es una aproximación a la secuencia de v1.1.12, no una réplica de todas sus transiciones. Siguiente: comparar los clientes nativos y mantener fuera los recursos sin permiso acreditado del [inventario UI-05](UI05_ASSET_INVENTORY.md).
