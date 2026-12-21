@@ -40,7 +40,7 @@ La evidencia corresponde a la plataforma, versión y alcance indicados. Una prue
 ### Corte de aceptación UI-05 — Windows
 
 1. Usar la pantalla autenticada de v1.1.12 como referencia. Consultar el [inventario UI-05](UI05_ASSET_INVENTORY.md) antes de incorporar recursos. Si falta evidencia de licencia, no copiar el recurso ni presentar un sustituto como paridad.
-2. Recuperar composición, controles, transiciones y navegación de la pantalla principal sin cambiar el contrato nativo de cuentas ni `launch_game`. Verificar foco y activación por teclado y comparar capturas con el original en condiciones equivalentes.
+2. Aplicar primero los [criterios visuales de marquesina, cartucho y Jugar](UI05_VISUAL_COMPARISON.md#criterios-visuales-para-la-marquesina-el-cartucho-y-jugar). Comparar capturas en condiciones equivalentes y registrar un resultado por zona separado de la geometría. Recuperar los controles y transiciones sin cambiar los contratos de cuentas ni `launch_game`; verificar foco y activación por teclado.
 3. Desde la pantalla recuperada, abrir NeoForge con el perfil aislado de QA y confirmar el cierre normal y la limpieza. La prueba anterior de Jugar valida el backend, no el nuevo punto de entrada. Guardar el commit y la evidencia sin datos de cuenta.
 
 La prueba interactiva en Linux/macOS sigue pendiente y no bloquea este corte de Windows. La actualización firmada y el rollback quedan en F6; conservar los paquetes actuales como apoyo de QA.

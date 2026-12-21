@@ -253,3 +253,8 @@ F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase.
 
 - [Medición nativa](UI05_VISUAL_COMPARISON.md#quinta-medición-ventanas-nativas-de-windows) de Electron v1.1.12 (`bb83228`) y Tauri (`39d2761`): cuatro escenarios a 980 × 552 CSS px, escala 1,25 y perfiles sintéticos. Jugar no se movió en ninguna muestra visible; el rectángulo de Tauri difiere del original como máximo 0,4 px CSS. El original conserva un fundido de pantalla con reducción de movimiento; Tauri no.
 - La comparación no abarca el prólogo completo, juego ni paquetes candidatos. No se modificaron el producto, el selector local ni `launch_game`. Siguiente: verificar el selector de servidor en un bloque separado.
+
+## UI-05 — Criterios visuales antes de implementar
+
+- La revisión lado a lado de las capturas de `3309c5c` confirmó que la geometría no resuelve la jerarquía: la marquesina, el cartucho y Jugar siguen pendientes. Los [criterios por zona](UI05_VISUAL_COMPARISON.md#criterios-visuales-para-la-marquesina-el-cartucho-y-jugar) describen qué debe verse, cómo repetir la comparación y qué no acredita el corte.
+- Se verificaron las dimensiones y muestras de color de los PNG existentes, sin repetir la prueba nativa. No hubo cambios de producto. Siguiente corte visual: reconstruir las tres zonas con recursos propios o autorizados; selector y lanzamiento quedan separados.
