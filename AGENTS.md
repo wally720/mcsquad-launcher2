@@ -1,0 +1,14 @@
+# Instrucciones permanentes para Codex
+- Trabajar exclusivamente en este repositorio. Clonar referencias originales en modo de consulta; nunca escribir en ellas. Excluir MCSquadDEV.
+- Informar directorio absoluto, rama, HEAD y estado git al iniciar. No sobrescribir cambios ajenos.
+- Leer docs/ARCHITECTURE.md, DECISIONS.md, MIGRATION_PLAN.md, PARITY_MATRIX.md, QA_POLICY.md y PROGRESS.md. Mantener decisiones trazables; no cambiar stack por preferencia personal.
+- Ejecutar fases en orden, actualizar tareas y evidencias, continuar autónomamente cuando no exista bloqueo real. Ante credenciales, licencias dudosas, operaciones destructivas o publicación, solicitar autorización.
+- Preservar Squad Arcade, composición, recursos, animaciones, idiomas y comportamiento. No rediseñar ni crear interfaces genéricas. No convertir todo JS a TS por obligación.
+- Implementar Rust propio compatible con Nebula; no copiar código de terceros sin verificar licencia. Mantener contratos y semántica classpath:false, módulos NeoForge, Java y rutas.
+- Validar versiones y licencias; bloquear dependencias con lockfiles. No introducir frameworks adicionales sin ADR justificado. No Craft Anything ni Rust Anything como requisitos.
+- Guardar progreso y realizar commits pequeños por funcionalidad y al terminar cada bloque (o antes de agotar contexto); push a rama de trabajo tras verificar. No force-push. Registrar SHA, pruebas, pendientes y siguiente paso en PROGRESS.md. No declarar éxito sin evidencia.
+- QA incremental por defecto; integral solo para revisión de candidato o cambio transversal justificado. No repetir evidencias válidas. No exponer tokens OAuth, datos personales ni secretos en logs, fixtures o commits.
+- No publicar releases ni fusionar cambios de implementación a main sin aprobación. Abrir PR con evidencias cuando corresponda.
+
+## Arranque
+Comenzar fase 0: inventario completo del launcher v1.1.12, fijar commits de referencias, conseguir distribución real saneada, capturar comportamiento y baseline. Después ejecutar fases según criterios de cierre. Medir esfuerzo y tokens si el entorno ofrece datos; marcar desconocidos. No inventar métricas.
