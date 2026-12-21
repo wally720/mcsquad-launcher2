@@ -15,3 +15,9 @@ Captura Playwright con Chromium, viewport de 980×552, escala 1, en la máquina 
 | Botón «Cerrar» | (462, 398)–(518, 418) | (462, 399)–(518, 419) |
 
 Captura del prototipo en `/workspace/scratch/mcsquad-f1/preview.png`, SHA-256 `93e8462063d7e497c75ef2e428a48b838440c5234252e04dadb730ac3e82c141`. La comparación tipográfica y la comprobación visual final en WebKitGTK siguen abiertas.
+
+## Ejecución nativa en Linux
+
+El binario x86_64 con frontend empotrado se compiló en Debian 13 con `cargo build --locked --features tauri/custom-protocol`. Se ejecutó con WebKitGTK 2.54.3, Xorg a 1920×1080, escala 1 y renderizado por software. La ventana capturada mide 980×552. Pulsar el botón «Cerrar» hizo desaparecer la ventana y el proceso terminó con código 0. El binario se ejecutó sin un servidor Vite ni un proceso Node dentro del contenedor de ejecución.
+
+La captura nativa está en `/workspace/scratch/mcsquad-f1/native-linux.png`, SHA-256 `8bb9d398205d43b3f4a8a5809278ce2ae2f710365144da542dcce9a6c6af7215`. La fuente del sistema de WebKitGTK produce más líneas que la fuente original y coloca el botón más abajo. Esta diferencia sigue abierta para la revisión de paridad visual. La prueba en GitHub Actions se ajustó para capturar la región de pantalla y aceptar el desplazamiento del botón cuando cambia la fuente del sistema.

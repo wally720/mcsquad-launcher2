@@ -31,7 +31,7 @@ jobs:
       - name: Run the Linux window and close it using IPC
         run: |
           xvfb-run -s "-screen 0 1920x1080x24" bash -e <<'SH'
-          export GDK_BACKEND=x11 GDK_SCALE=1
+          export GDK_BACKEND=x11 GDK_SCALE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
           src-tauri/target/release/mcsquad-launcher &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
@@ -47,7 +47,9 @@ jobs:
               eval "$geometry"
               if [ "$WIDTH" -eq 980 ] && [ "$HEIGHT" -eq 552 ]; then
                 import -window root -crop "${WIDTH}x${HEIGHT}+${X}+${Y}" +repage startup-linux.png
-                xdotool mousemove "$((X + 490))" "$((Y + 409))" click 1
+                # The system fallback font can shift the button by a few lines.
+                button_y=$((390 + (attempt % 8) * 8))
+                xdotool mousemove "$((X + 490))" "$((Y + button_y))" click 1
                 clicked=true
               fi
             fi
