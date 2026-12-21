@@ -6,7 +6,7 @@ F0, F1 y F2 en curso. F3–F7 pendientes según los criterios de [MIGRATION_PLAN
 |---|---|
 | F0 | Completar recorridos del original con una cuenta de prueba, registrar comando Java redactado, medir reparación, confirmar licencias de recursos y cerrar inventario. |
 | F1 | Completar revisión visual, licencias de recursos y evidencia de la ruta normal en WebKitGTK. |
-| F2 | Verificar en el ejecutable actualizado la consulta real, el arranque sin conexión y los archivos por instancia. |
+| F2 | Consulta real y arranque sin conexión verificados en Windows. Pendientes en WebKitGTK y falta comprobar archivos reales por instancia. |
 | F3 | Verificar descargas, integridad, Maven, extracción segura, recuperación, Java e instalación limpia. |
 | F4 | Comparar argumentos, reglas de plataforma, classpath, NeoForge y módulos; ejecutar juego real. |
 | F5 | Verificar autenticación, cuentas, skins, mods, ajustes, estado y Discord con casos positivos y negativos. |
@@ -52,3 +52,10 @@ F0, F1 y F2 en curso. F3–F7 pendientes según los criterios de [MIGRATION_PLAN
 - `npm ci` terminó, pero omitió el binding nativo de Vite+ para Windows. La instalación explícita de `@voidzero-dev/vite-plus-win32-x64-msvc@1.11.1` sin guardar ni modificar el lockfile permitió completar `npm run build`. `npm run check` pasó en copia temporal con finales LF; el árbol de Windows con CRLF reportó diferencias de formato.
 - `cargo build --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol` se detuvo antes de generar el ejecutable. App Control bloqueó la ejecución de los binarios de compilación `build_script_build.exe` de dependencias (error 4551, eventos 3077 de Code Integrity). No se modificó la política del equipo.
 - Pendiente en un entorno Windows autorizado para desarrollo: compilar con un identificador Tauri de QA aislado, abrir con red y comprobar que se escribe `catalog/distribution.json`. Reiniciar con salida de red bloqueada solo para el proceso, verificar «Launcher listo» y comprobar que el archivo no cambia. Control negativo: reiniciar sin red y sin ese archivo en el perfil de QA y comprobar el error de distribución. No se ejecutó ninguno de los tres arranques.
+
+## Continuación del QA local en Windows — 21 de diciembre de 2026
+
+- Base `10a56bfcd51c592b928ab7575e8f461ea26010a1` en `codex/f0-caracterizacion`. Tras el cambio manual de Smart App Control por el usuario, pasó la compilación de depuración x64 con frontend empotrado (`cargo build --locked --features tauri/custom-protocol`) y pasaron 12/12 pruebas Rust con el mismo lockfile.
+- Prueba del arranque normal en WebView2 con identificador Tauri de QA y perfiles WebView separados por arranque, sin usar el perfil habitual ni instalar el launcher. Con red y catálogo inicialmente ausente, la interfaz mostró «Launcher listo» y guardó `catalog/distribution.json` versión 1.0.116 (80 469 bytes).
+- Al reiniciar el ejecutable con caché, un proxy de bucle local configurado solo para el proceso rechazó la conexión al endpoint real del catálogo. La interfaz volvió a mostrar «Launcher listo» y la caché conservó su contenido y fecha de modificación. Con el archivo movido temporalmente fuera de su ruta esperada y el mismo bloqueo, apareció el error de distribución previsto. Se restauró el archivo; los tres procesos cerraron por IPC con código 0. No se desconectó la PC.
+- Evidencia local: capturas WebView2 de 1225×690 píxeles y registro de los tres estados. No se probó instalación, reparación ni ejecución de Minecraft. Siguiente: comprobar archivos reales por instancia y reproducir la ruta normal en WebKitGTK.
