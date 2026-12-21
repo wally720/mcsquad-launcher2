@@ -110,3 +110,8 @@ F0–F4 en curso. F5–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 - Plan de classpath y module path para NeoForge hospedado, sensible a los nativos del host. Verifica la identidad de ambos manifiestos, conserva el orden de precedencia, rechaza rutas de módulos fuera de librerías y excluye el JAR vanilla y los módulos marcados `classpath: false`.
 - Con los manifiestos reales de Minecraft 1.21.1 y NeoForge 21.1.248 en Windows: 82 entradas de classpath, 8 en module path, 5 exclusiones y ningún duplicado entre ambos ni JAR vanilla. Coinciden los conteos de la referencia autenticada, no se ha probado la equivalencia completa de argumentos ni el arranque. El ID interno se publica como `neoforge-21.1.248`, aunque Nebula guarda el manifiesto por `21.1.248`.
 - 30/30 pruebas Rust en Windows y Clippy sin avisos en el bloque de preparación/plan.
+
+## F4 · Bootstrap de NeoForge comprobado con Java
+
+- La preparación incluye ahora la configuración de logging de Mojang verificada por checksum. El plan expande variables JVM conocidas, conserva argumentos con espacios y aplica condiciones de plataforma; no consume credenciales ni construye argumentos de sesión en esta prueba.
+- Windows, Java 21 administrado, catálogo real NeoForge 21.1.248 sobre Minecraft 1.21.1: `java --dry-run` cargó BootstrapLauncher y devolvió 0, con 27 argumentos (incluido el propio modo de prueba), 82 entradas en classpath y 8 en module path. No ejecutó el punto de entrada, no abrió el juego ni se conectó a un servidor. 31/31 pruebas Rust y Clippy sin avisos.

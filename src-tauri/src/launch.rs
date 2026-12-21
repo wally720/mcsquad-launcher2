@@ -1,7 +1,7 @@
 use crate::{
     distribution::{Module, ModuleType, Server},
     layout::Layout,
-    mojang::{VersionMetadata, matches_host_rules},
+    mojang::{ArgumentValue, ManifestArgument, VersionMetadata, matches_host_rules},
 };
 use serde::Deserialize;
 use std::{collections::HashSet, fs, io, path::PathBuf};
@@ -13,6 +13,8 @@ pub struct NeoForgePaths {
     pub classpath: Vec<PathBuf>,
     pub module_path: Vec<PathBuf>,
     pub main_class: &'static str,
+    loader_version: String,
+    loader_jvm: Vec<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -118,7 +120,132 @@ pub fn plan_neoforge_paths(
         classpath,
         module_path,
         main_class: NEOFORGE_MAIN,
+        loader_version: metadata.id,
+        loader_jvm: metadata.arguments.jvm,
     })
+}
+
+impl NeoForgePaths {
+    /// Prepare JVM arguments for Java's --dry-run (loads the main class without running it).
+    /// This intentionally provides no game arguments and has no authentication inputs.
+    pub fn dry_run_args(
+        &self,
+        layout: &Layout,
+        vanilla: &VersionMetadata,
+        native_directory: &std::path::Path,
+    ) -> io::Result<Vec<String>> {
+        if !native_directory.is_absolute() || !native_directory.is_dir() {
+            return Err(invalid(
+                "native working directory must be an absolute directory",
+            ));
+        }
+        let libraries = layout.common_file_for_write("libraries/placeholder.jar")?;
+        let libraries = libraries
+            .parent()
+            .ok_or_else(|| invalid("invalid library directory"))?;
+        let separator = if cfg!(windows) { ";" } else { ":" };
+        let classpath = java_path_list(&self.classpath, separator)?;
+        let module_path = java_path_list(&self.module_path, separator)?;
+        let values = [
+            ("natives_directory", utf8_path(native_directory)?),
+            ("launcher_name", "MCSquad Launcher"),
+            ("launcher_version", env!("CARGO_PKG_VERSION")),
+            ("classpath", classpath.as_str()),
+            ("classpath_separator", separator),
+            ("version_name", self.loader_version.as_str()),
+            ("library_directory", utf8_path(libraries)?),
+        ];
+        let mut args = vec!["--dry-run".into()];
+        for argument in &vanilla.arguments.jvm {
+            match argument {
+                ManifestArgument::Literal(value) => args.push(expand(value, &values)?),
+                ManifestArgument::Conditional { rules, value }
+                    if matches_host_rules(Some(rules))? =>
+                {
+                    match value {
+                        ArgumentValue::One(value) => args.push(expand(value, &values)?),
+                        ArgumentValue::Many(items) => {
+                            for value in items {
+                                args.push(expand(value, &values)?);
+                            }
+                        }
+                    }
+                }
+                ManifestArgument::Conditional { .. } => {}
+            }
+        }
+        if let Some(logging) = &vanilla.logging {
+            crate::distribution::checked_component(&logging.client.file.id)
+                .map_err(|_| invalid("invalid logging configuration identifier"))?;
+            let path = layout
+                .common_file_for_write(&format!("assets/log_configs/{}", logging.client.file.id))?;
+            if !path.is_file() {
+                return Err(io::Error::new(
+                    io::ErrorKind::NotFound,
+                    "logging configuration was not prepared",
+                ));
+            }
+            args.push(expand(
+                &logging.client.argument,
+                &[("path", utf8_path(&path)?)],
+            )?);
+        }
+        let mut rest = self.loader_jvm.iter();
+        while let Some(argument) = rest.next() {
+            let text = argument
+                .as_str()
+                .ok_or_else(|| invalid("unsupported conditional loader JVM argument"))?;
+            if matches!(text, "-p" | "--module-path") {
+                rest.next()
+                    .ok_or_else(|| invalid("loader module path value missing"))?;
+                args.push("--module-path".into());
+                args.push(module_path.clone());
+            } else {
+                args.push(expand(text, &values)?);
+            }
+        }
+        args.push(self.main_class.into());
+        Ok(args)
+    }
+}
+
+fn utf8_path(path: &std::path::Path) -> io::Result<&str> {
+    path.to_str()
+        .ok_or_else(|| invalid("Java path is not UTF-8"))
+}
+
+fn java_path_list(paths: &[PathBuf], separator: &str) -> io::Result<String> {
+    let values: Vec<_> = paths
+        .iter()
+        .map(|path| {
+            utf8_path(path).and_then(|value| {
+                if value.contains(separator) {
+                    Err(invalid("Java path contains the list separator"))
+                } else {
+                    Ok(value)
+                }
+            })
+        })
+        .collect::<io::Result<_>>()?;
+    Ok(values.join(separator))
+}
+
+fn expand(mut raw: &str, values: &[(&str, &str)]) -> io::Result<String> {
+    let mut expanded = String::new();
+    while let Some((literal, variable)) = raw.split_once("${") {
+        expanded.push_str(literal);
+        let (key, rest) = variable
+            .split_once('}')
+            .ok_or_else(|| invalid("unterminated Java argument placeholder"))?;
+        let value = values
+            .iter()
+            .find_map(|(name, value)| (*name == key).then_some(*value))
+            .ok_or_else(|| invalid("unknown Java argument placeholder"))?;
+        expanded.push_str(value);
+        raw = rest;
+    }
+    expanded.push_str(raw);
+    Ok(expanded)
 }
 
 fn neoforge_module_path(
@@ -228,5 +355,17 @@ mod tests {
         assert!(resolved[1].ends_with("common/libraries/b.jar"));
         let invalid_args = serde_json::json!(["-p", "${library_directory}/../other.jar"]);
         assert!(neoforge_module_path(&layout, invalid_args.as_array().unwrap()).is_err());
+    }
+
+    #[test]
+    fn replaces_only_known_placeholders_without_resplitting_arguments() {
+        let value = expand(
+            "-Ddir=${library_directory}",
+            &[("library_directory", "/path with space")],
+        )
+        .unwrap();
+        assert_eq!(value, "-Ddir=/path with space");
+        assert!(expand("${auth_access_token}", &[]).is_err());
+        assert!(expand("${unclosed", &[]).is_err());
     }
 }

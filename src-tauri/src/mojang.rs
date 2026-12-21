@@ -33,6 +33,50 @@ pub struct VersionMetadata {
     pub downloads: VersionDownloads,
     pub libraries: Vec<Library>,
     pub asset_index: AssetIndex,
+    #[serde(default)]
+    pub arguments: VersionArguments,
+    pub logging: Option<Logging>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct VersionArguments {
+    #[serde(default)]
+    pub jvm: Vec<ManifestArgument>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum ManifestArgument {
+    Literal(String),
+    Conditional {
+        rules: Vec<LibraryRule>,
+        value: ArgumentValue,
+    },
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub enum ArgumentValue {
+    One(String),
+    Many(Vec<String>),
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Logging {
+    pub client: ClientLogging,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ClientLogging {
+    pub argument: String,
+    pub file: LogDownload,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LogDownload {
+    pub id: String,
+    #[serde(flatten)]
+    pub download: Download,
 }
 
 #[derive(Debug, Deserialize)]
@@ -229,6 +273,18 @@ impl MojangMetadata {
             &client.sha1,
             client.size,
         )?;
+        if let Some(logging) = &self.version.logging {
+            let file = &logging.client.file;
+            checked_component(&file.id)
+                .map_err(|_| invalid("invalid logging configuration identifier"))?;
+            insert(
+                &format!("assets/log_configs/{}", file.id),
+                "piston-data.mojang.com",
+                &file.download.url,
+                &file.download.sha1,
+                file.download.size,
+            )?;
+        }
         for library in &self.version.libraries {
             if !matches_host_rules(library.rules.as_deref())? {
                 continue;
