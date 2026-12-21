@@ -3,10 +3,18 @@ export async function showAccounts(invoke) {
   const actions = section.querySelector(".account-actions");
   const account = section.querySelector("#account");
   const forget = section.querySelector("#forget-account");
+  const play = section.querySelector("#play");
   const signIn = section.querySelector("#sign-in");
   const cancel = section.querySelector("#cancel-sign-in");
   const status = section.querySelector("#account-status");
-  const controls = [signIn, account, forget];
+  const controls = [signIn, account, forget, play];
+
+  function unlock() {
+    controls.forEach((control) => (control.disabled = false));
+    const hasActiveAccount = !actions.hidden && Boolean(account.value);
+    play.disabled = !hasActiveAccount;
+    forget.disabled = !hasActiveAccount;
+  }
 
   async function refresh() {
     try {
@@ -32,9 +40,14 @@ export async function showAccounts(invoke) {
   async function run(command, args) {
     controls.forEach((control) => (control.disabled = true));
     const signingIn = command === "sign_in_microsoft";
+    const playing = command === "launch_game";
     cancel.hidden = !signingIn;
     cancel.disabled = false;
-    status.textContent = signingIn ? "Completa el inicio de sesión en el navegador." : "";
+    status.textContent = signingIn
+      ? "Completa el inicio de sesión en el navegador."
+      : playing
+        ? "Preparando o ejecutando Minecraft…"
+        : "";
     let failed = false;
     try {
       await invoke(command, args);
@@ -45,12 +58,12 @@ export async function showAccounts(invoke) {
     cancel.hidden = true;
     try {
       await refresh();
-      if (!failed) status.textContent = "";
+      if (!failed) status.textContent = playing ? "Minecraft se cerró." : "";
     } catch (error) {
       if (!failed) report(error);
     }
-    controls.forEach((control) => (control.disabled = false));
-    forget.disabled = !account.value;
+    unlock();
+    if (playing && !play.disabled && document.activeElement === document.body) play.focus();
     if (signingIn && document.activeElement === document.body) signIn.focus();
   }
 
@@ -66,6 +79,7 @@ export async function showAccounts(invoke) {
   });
   account.addEventListener("change", () => run("select_account", { account: account.value }));
   forget.addEventListener("click", () => run("forget_account", { account: account.value }));
+  play.addEventListener("click", () => run("launch_game"));
 
   signIn.disabled = true;
   section.hidden = false;
@@ -74,6 +88,5 @@ export async function showAccounts(invoke) {
   } catch (error) {
     report(error);
   }
-  signIn.disabled = false;
-  forget.disabled = !account.value;
+  unlock();
 }

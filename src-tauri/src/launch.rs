@@ -323,7 +323,7 @@ pub struct MinecraftIdentity<'a> {
     pub uuid: &'a str,
     pub access_token: &'a str,
     pub client_id: &'a str,
-    pub xuid: &'a str,
+    pub xuid: Option<&'a str>,
 }
 
 /// Game arguments contain credentials; do not expose or log them.
@@ -356,8 +356,9 @@ impl NeoForgePaths {
         let uuid = identity.uuid.replace('-', "");
         if uuid.len() != 32
             || !uuid.bytes().all(|b| b.is_ascii_hexdigit())
-            || identity.xuid.is_empty()
-            || !identity.xuid.bytes().all(|b| b.is_ascii_digit())
+            || identity
+                .xuid
+                .is_some_and(|id| id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()))
             || ![identity.access_token, identity.client_id]
                 .iter()
                 .all(|value| valid_launch_value(value))
@@ -379,7 +380,7 @@ impl NeoForgePaths {
             ("auth_uuid", uuid.as_str()),
             ("auth_access_token", identity.access_token),
             ("clientid", identity.client_id),
-            ("auth_xuid", identity.xuid),
+            ("auth_xuid", identity.xuid.unwrap_or_default()),
             ("version_name", server.id.as_str()),
             (
                 "version_type",
@@ -922,7 +923,7 @@ mod tests {
             uuid: "01234567-0123-0123-0123-0123456789ab",
             access_token: "synthetic-test",
             client_id: "qa-client",
-            xuid: "1234",
+            xuid: Some("1234"),
         };
         let settings = GameSettings {
             auto_connect: false,
@@ -940,6 +941,20 @@ mod tests {
         );
         assert!(!args.0.iter().any(|arg| arg == "--quickPlayMultiplayer"));
         assert_eq!(&args.0[8..], &["--launchTarget", "forgeclient"]);
+
+        let mut vanilla = vanilla;
+        vanilla.arguments.game.extend([
+            ManifestArgument::Literal("--xuid".into()),
+            ManifestArgument::Literal("${auth_xuid}".into()),
+        ]);
+        let absent = MinecraftIdentity {
+            xuid: None,
+            ..profile
+        };
+        let args = plan
+            .game_arguments(&layout, server, &vanilla, &settings, &absent, None)
+            .unwrap();
+        assert!(args.0.windows(2).any(|pair| pair == ["--xuid", ""]));
     }
 
     #[test]

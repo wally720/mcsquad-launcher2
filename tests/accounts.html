@@ -21,12 +21,15 @@
       const signIn = find("sign-in");
       const cancel = find("cancel-sign-in");
       const forget = find("forget-account");
+      const play = find("play");
       const status = find("account-status");
       const profiles = {};
       let selected = null;
       let rejectSelection = true;
       let finish;
       let reject;
+      let finishGame;
+      let failGame;
       await showAccounts(async (command, args) => {
         switch (command) {
           case "list_accounts":
@@ -49,12 +52,19 @@
             delete profiles[selected];
             selected = null;
             return;
+          case "launch_game":
+            assert(args === undefined, "Play must not pass account data or Java arguments");
+            return new Promise((resolve, fail) => {
+              finishGame = resolve;
+              failGame = fail;
+            });
           default:
             throw new Error(`Unexpected command: ${command}`);
         }
       });
 
       assert(account.parentElement.hidden && !signIn.disabled, "Empty account list");
+      assert(play?.disabled, "Play is disabled without an active account");
       signIn.click();
       assert(signIn.disabled && !cancel.hidden, "Sign-in is cancellable and cannot be repeated");
       cancel.click();
@@ -80,9 +90,20 @@
       await tick();
       assert(account.value === "other" && !status.textContent, "Selection must update");
 
+      play.click();
+      assert(play.disabled && account.disabled && forget.disabled && signIn.disabled);
+      failGame("Game failed.");
+      await tick();
+      assert(!play.disabled && status.textContent === "Game failed.");
+      play.click();
+      finishGame();
+      await tick();
+      assert(!play.disabled && status.textContent === "Minecraft se cerró.");
+
       forget.click();
       await tick();
       assert(account.value === "" && forget.disabled, "Signing out clears the active profile");
+      assert(play.disabled, "Signing out disables Play");
       output.textContent = "PASS: account controls";
     } catch (error) {
       output.textContent = `FAIL: ${error}`;

@@ -16,7 +16,7 @@ use tauri_plugin_opener::OpenerExt;
 #[derive(Default)]
 pub struct AccountOperations(Arc<Mutex<Option<Arc<AtomicBool>>>>);
 
-struct Operation {
+pub(crate) struct Operation {
     active: Arc<Mutex<Option<Arc<AtomicBool>>>>,
     cancelled: Arc<AtomicBool>,
 }
@@ -30,7 +30,7 @@ impl Drop for Operation {
 }
 
 impl AccountOperations {
-    fn reserve(&self) -> Result<Operation, &'static str> {
+    pub(crate) fn reserve(&self) -> Result<Operation, &'static str> {
         let mut active = self
             .0
             .lock()
@@ -47,7 +47,7 @@ impl AccountOperations {
     }
 }
 
-fn store(app: &AppHandle) -> Result<AccountStore, &'static str> {
+pub(crate) fn store(app: &AppHandle) -> Result<AccountStore, &'static str> {
     let dir = app
         .path()
         .app_local_data_dir()
@@ -149,7 +149,7 @@ fn microsoft_error(error: MicrosoftAuthError) -> &'static str {
     }
 }
 
-fn account_error(error: AccountError) -> &'static str {
+pub(crate) fn account_error(error: AccountError) -> &'static str {
     match error {
         AccountError::Microsoft(error) => microsoft_error(error),
         AccountError::Minecraft(MinecraftAuthError::MissingProfile) => {
