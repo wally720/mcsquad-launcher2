@@ -4,6 +4,22 @@
 
 Base limpia `830963f`, respaldo remoto `backup/pre-port-830963f`. Implementar solo en `codex/port-frontend-original`. [Auditoría `6a843a4`](FRONTEND_AUDIT.md): se verificaron los 99 archivos de app/ por tipo en `bb83228`, procedencia de los bloques clave, dependencias y comandos actuales. [Orden al ejecutor](ARCADE_ROADMAP.md): P0, resolver procedencia de Inicio; P1–P2, demostrar vista original en WebView2 antes de integrar. Sin cambios de producto, importación de recursos, pruebas de ejecución ni autorización adicional de activos. F1 y UI-05 siguen abiertos.
 
+### P0 · Procedencia pendiente; baseline de P2 verificado
+
+Reanudación en `D:\MCSquadLaunchers\ProdV2`, rama `codex/port-frontend-original`, base limpia `6e2ab1ee5a33ea6141e87ec5792348759c8eee8b`. El commit de esta entrada añade únicamente QA y seguimiento. Fuente verificada en lectura local: `bb83228f65b2aaee4faa44af55bb48462ebf60a7`.
+
+| Bloque de Inicio (relativo a `app/`) | Decisión antes de incorporar |
+|---|---|
+| `landing.ejs` 1–107, 110 | Confirmar procedencia y permiso del marcado Arcade propio y de cualquier bloque base necesario. No incluir las cargas de scripts de 108–109. |
+| `assets/css/launcher.css` y `assets/css/squad-arcade.css` | Confirmar el alcance de las reglas base imprescindibles y de la cascada Arcade. No importar la hoja base completa, fuentes ni fondos heredados. |
+| `assets/js/scripts/squad-arcade.js` | Confirmar procedencia y permiso de los bloques visuales de tema, entrada y foco identificados en la auditoría. Excluir Electron, Node y gestores de escritorio; inyectar datos sintéticos solo en QA. |
+
+Se solicitó acreditar alcance de adaptación y redistribución, por bloque y con sus avisos. El aviso MIT general de la referencia no resuelve la procedencia de los bloques mixtos bajo ADR-006. No se copiaron código ni recursos de la referencia. El sello, los SVG, las fuentes y las imágenes sin permiso siguen retenidos según el [inventario](UI05_ASSET_INVENTORY.md).
+
+**QA independiente:** `node tests/arcade-port-baseline.mjs src-tauri/target/ui05-evidence` validó los dos PNG/JSON locales de Electron ya documentados en [Entrega A](UI05_ARCADE_A.md), sin repetir la ejecución. Confirma 1225 × 690 PNG, 980 × 552 CSS al 125 %, descripción, ArcadeQA y rectángulo de Jugar. Pasó formato/lint del script; un candidato simulado con +2 px en Jugar se rechazó. Las capturas siguen locales, fuera de Git; la referencia sin red no mostró skin ni icono remoto.
+
+**Siguiente:** con el permiso acreditado, montar P1 solo en QA y mantener la entrada de producción. Para P2, pasar el directorio del port como segundo argumento al comparador: pares `ready-{no-preference,reduce}.png/json`, con los mismos campos de la referencia y `scroll: [ancho, alto]`. Los deltas por zona no sustituyen la revisión visual de la ventana completa. Verificar aparte visibilidad y foco por teclado, servidor ausente, sesión ausente y ausencia de errores de dependencias de escritorio. Sin captura del port: P1–P2 pendientes; P3–P4 no iniciados. Esfuerzo y tokens sin medición fiable.
+
 ## Historial anterior a ADR-007 · no ejecutar sus próximos pasos
 
 **UI-05 · OAuth real confirmado:** el usuario vio la página de confirmación de la versión `75c7b6c` y el perfil QA aislado registró una cuenta activa. `fce846c` localiza en español las respuestas del navegador, con voz de MCSquad Arcade y sin anunciar que la sesión terminó antes de que el launcher la valide. Pasaron las 10 pruebas de autenticación; la regresión comprueba texto UTF-8 y longitud en bytes. Siguiente: seleccionar el servidor real, abrir NeoForge y verificar su cierre normal y limpieza antes de C.
