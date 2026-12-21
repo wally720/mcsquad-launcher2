@@ -167,3 +167,72 @@ jobs:
           name: native-play-macos-dmg-${{ runner.arch }}
           path: src-tauri/target/debug/bundle/dmg/*.dmg
           if-no-files-found: error
+
+  windows-qa-installer:
+    runs-on: windows-2025
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Build QA NSIS installer
+        run: npm run tauri -- build --debug --ci --config src-tauri/tauri.qa.conf.json --bundles nsis -- --locked
+      - name: Verify clean Windows installation and launcher startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(Get-ChildItem src-tauri/target/debug/bundle/nsis -Filter '*_x64-setup.exe' -File)
+          if ($packages.Count -ne 1) { throw 'Expected one Windows x64 setup executable.' }
+          $install = Join-Path $env:LOCALAPPDATA 'MCSquad Launcher Arcade QA'
+          $profile = Join-Path $env:LOCALAPPDATA 'com.mcsquad.launcher.qa-native-play'
+          if ((Test-Path $install) -or (Test-Path $profile)) { throw 'QA installation or profile already exists.' }
+          $setup = Start-Process -FilePath $packages[0].FullName -ArgumentList '/S', "/D=$install" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "NSIS setup exited with $($setup.ExitCode)." }
+          $installed = Join-Path $install 'mcsquad-launcher-qa.exe'
+          if (!(Test-Path -LiteralPath $installed -PathType Leaf)) { throw 'Missing installed launcher.' }
+          if (!(Test-Path -LiteralPath (Join-Path $install 'uninstall.exe') -PathType Leaf)) { throw 'Missing installed uninstaller.' }
+          Write-Output 'PASS: NSIS x64 installed into a clean per-user directory.'
+
+          $catalog = Join-Path $profile 'catalog'
+          New-Item -ItemType Directory -Path $catalog -Force | Out-Null
+          $cache = Join-Path $catalog 'distribution.json'
+          Copy-Item docs/fixtures/distribution-v1.0.116.sanitized.json $cache
+          $before = (Get-FileHash -LiteralPath $cache).Hash
+          $env:HTTPS_PROXY = 'http://127.0.0.1:1'
+          $env:NO_PROXY = ''
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $profile 'webview'
+          $stdout = Join-Path $env:RUNNER_TEMP 'qa-launcher.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'qa-launcher.stderr'
+          $launcher = Start-Process -FilePath $installed -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+          try {
+            $ready = $false
+            $deadline = (Get-Date).AddSeconds(60)
+            while ((Get-Date) -lt $deadline) {
+              $launcher.Refresh()
+              if ($launcher.HasExited) { throw "Installed launcher exited with $($launcher.ExitCode)." }
+              if ($launcher.MainWindowTitle -eq 'MCSquad Launcher Arcade' -and
+                  (Select-String -LiteralPath $stderr -Pattern '^Startup catalog: Cache$' -Quiet)) {
+                $ready = $true
+                break
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            if (!$ready) { throw 'Installed launcher did not open with its QA catalog cache.' }
+            if ((Get-FileHash -LiteralPath $cache).Hash -ne $before) { throw 'QA catalog cache changed.' }
+            Write-Output 'PASS: installed launcher opened and loaded its isolated disk cache.'
+            if (!$launcher.CloseMainWindow() -or !$launcher.WaitForExit(15000) -or $launcher.ExitCode -ne 0) {
+              throw 'Installed launcher did not close normally.'
+            }
+          } finally {
+            if (!$launcher.HasExited) { Stop-Process -Id $launcher.Id -ErrorAction SilentlyContinue }
+            Get-Content -LiteralPath $stderr
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-play-windows-nsis-${{ runner.arch }}
+          path: src-tauri/target/debug/bundle/nsis/*_x64-setup.exe
+          if-no-files-found: error

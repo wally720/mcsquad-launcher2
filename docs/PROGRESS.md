@@ -204,3 +204,8 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - La rama de trabajo genera un `.deb` x64 y un `.dmg` ARM64 con nombre, ejecutable e identificador separados del producto. CI comprueba contenido y arquitectura del `.deb`, y montaje, identificador, ejecutable y firma ad hoc del `.dmg`. Los paquetes se conservan como artefactos de QA, no como GitHub Releases. La instalación interactiva y **Jugar** se mantienen pendientes.
 - [CI de `b1c57bd`](https://github.com/wally720/mcsquad-launcher2/actions/runs/50862365732): Ubuntu 24.04 y macOS 15 aprobaron todas las comprobaciones. Los dos instaladores validados están disponibles como `native-play-linux-deb-X64` y `native-play-macos-dmg-ARM64` en esa corrida privada.
+
+## F6 — Instalador interno de QA para Windows x64
+
+- La rama genera un instalador NSIS por usuario, con la misma identidad de QA aislada de los otros sistemas. CI comprueba la instalación silenciosa en un directorio nuevo, la presencia del desinstalador y la apertura y cierre normales del launcher instalado. El perfil aislado se inicia con un catálogo saneado y sin acceso al endpoint de distribución. No se usa una cuenta real ni se inicia Minecraft.
+- El instalador es de depuración y no está firmado para distribución. No se publica un release; la actualización firmada, la vuelta a la versión anterior y la validación integral siguen pendientes.
