@@ -4,7 +4,7 @@ F0 en curso. F1–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGR
 
 | Fase | Tareas verificables pendientes |
 |---|---|
-| F0 | Completar recorridos del original con una cuenta de prueba, registrar comando Java redactado, repetir mediciones, confirmar licencias de recursos y cerrar inventario. |
+| F0 | Completar recorridos del original con una cuenta de prueba, registrar comando Java redactado, medir reparación, confirmar licencias de recursos y cerrar inventario. |
 | F1 | Fijar versiones y lockfiles, compilar Tauri 2 con Vite+, conectar una pantalla original al IPC, capturar comparación. |
 | F2 | Probar distribución, caché, configuración, rutas e instancias contra fixture y fallos observados. |
 | F3 | Verificar descargas, integridad, Maven, extracción segura, recuperación, Java e instalación limpia. |
@@ -15,8 +15,8 @@ F0 en curso. F1–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGR
 
 ## Sesión del 21 de diciembre de 2026 UTC
 
-- Directorio `/workspace/mcsquad-launcher2`. Base `main` en `5c4c33e4150e3d3723b4a28e39a3328346e818fc`, clon limpio. Rama de trabajo `codex/f0-caracterizacion`. El SHA de este bloque se identifica con su commit Git.
-- [Evidencias F0](F0_EVIDENCE.md). Lectura íntegra de AGENTS.md, README.md y documentación inicial, cuatro referencias fijadas, inventario inicial ampliado, catálogo real recuperado y saneado, tamaños de release contrastados, capturas Linux y una muestra preliminar de memoria.
+- Directorio `/workspace/mcsquad-launcher2`. Base `main` en `5c4c33e4150e3d3723b4a28e39a3328346e818fc`, clon limpio. Rama de trabajo `codex/f0-caracterizacion`. Bloque de caracterización publicado en `15052a46e2105424060da6ca7bfd396fc666b6fb`. La actualización de rendimiento se identifica con el commit que incorpora esta entrada.
+- [Evidencias F0](F0_EVIDENCE.md). Lectura íntegra de AGENTS.md, README.md y documentación inicial, cuatro referencias fijadas, inventario inicial ampliado, catálogo real recuperado y saneado, tamaños de release contrastados, capturas Linux y tres mediciones de arranque y memoria.
 - QA incremental del original. `npm ci --ignore-scripts --no-audit --no-fund` en una copia desechable y `npm test` con 2/2 pruebas aprobadas (render EJS localizado y API Adm-Zip). Advertencia de motor con Node 24/npm 11 frente a Node 26/npm 12 declarados. Se verificó también la comparación de los JSON con el lector original y la ejecución de la AppImage con perfil vacío y caché sembrada.
 - Bloqueos de cierre F0. Hace falta autorización y acceso a una cuenta de prueba con Minecraft para caracterizar pantallas autenticadas y ejecutar Java. Para reutilizar fuentes, imágenes y audio hacen falta términos verificables de redistribución o autorización para tratar los recursos afectados. La reproducción del audio también requiere una salida disponible.
 - GitHub informa visibilidad privada. El destino aprobado es público. El cambio de visibilidad queda pendiente de autorización para exponer el historial existente. Sin release.

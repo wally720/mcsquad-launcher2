@@ -40,11 +40,20 @@ Debian 13 x86_64 en Cloud, Xorg con pantalla virtual de 1920×1080, escala forza
 | `baseline-intro.png` | `a070ba7910f8ca32bb7afde6fc1eef1aea5ab75b93a643d2a21899830e185579` |
 | `baseline-login.png` | `14218528032fcca22554f1408f4a12f1bd55285509dd11e144bd719f30346b82` |
 
-Una lectura preliminar de `/proc/PID/smaps_rollup` en la pantalla de inicio de sesión sumó 360 665 KiB de PSS en 8 procesos del árbol del launcher. Faltan repeticiones y mediciones comparables de arranque y reparación. Las capturas permanecen en Cloud mientras se verifica la redistribución de recursos.
+Tres ejecuciones con perfiles XDG nuevos y caché de distribución sembrada. El tiempo se midió desde la invocación de AppRun hasta que apareció el borde naranja del botón «Continuar» en la intro («Launcher listo»), con sondeo de 200 ms más el tiempo de captura. Dos segundos después de detectar el botón se sumó el PSS de todos los procesos descendientes y el principal leyendo `/proc/PID/smaps_rollup`. El script de medición está en `/workspace/references/evidence/baseline-perf.py`.
+
+| Ejecución | Tiempo a intro lista | PSS total | Procesos |
+|---|---:|---:|---:|
+| 1 | 8,37 s | 399 375 KiB | 8 |
+| 2 | 6,55 s | 400 808 KiB | 8 |
+| 3 | 6,45 s | 394 924 KiB | 8 |
+| Mediana | 6,55 s | 399 375 KiB | 8 |
+
+La prueba conserva la caché de distribución local de un arranque normal. La latencia observada incluye el intento de actualización del catálogo. Una muestra separada en la pantalla de inicio de sesión fue de 360 665 KiB PSS en 8 procesos. Falta medir reparación bajo las mismas condiciones. Las capturas permanecen en Cloud mientras se verifica la redistribución de recursos.
 
 ## Licencias y acceso a flujos
 
-La licencia del proyecto nuevo cubre su código propio. El aviso del original corresponde al instalador Windows v1.1.11 y advierte que las fuentes Avenir y Ringbearer, el arte y el audio aún requieren confirmar su procedencia y autorización de redistribución. Aplicar esta revisión por recurso a v1.1.12 antes de incorporar recursos. La licencia MIT del original exige preservar sus avisos cuando correspondan.
+La licencia del proyecto nuevo cubre su código propio. El aviso del original corresponde al instalador Windows v1.1.11 y advierte que las fuentes Avenir y Ringbearer, el arte y el audio aún requieren confirmar su procedencia y autorización de redistribución. Aplicar esta revisión por recurso a v1.1.12 antes de incorporar recursos. La inspección local confirmó las familias Avenir y Ringbearer; el WAV dura 3,75 s y no trae etiquetas de procedencia según ffprobe. La licencia MIT del original exige preservar sus avisos cuando correspondan.
 
 Nebula declara MIT. Helios Core 2.3.0 declara LGPL-3.0-only y Distribution Types 1.3.0 declara UNLICENSED. Ambos sirven como referencias de comportamiento. El auditor del producto nuevo deberá comprobar exclusión de estos componentes y de PackXZExtract, cuyo permiso de redistribución tampoco figura verificado en el aviso original. [Aviso del proyecto original](https://github.com/wally720/MCSquad/blob/bb83228f65b2aaee4faa44af55bb48462ebf60a7/THIRD_PARTY_NOTICES.md)
 
