@@ -1,0 +1,106 @@
+use crate::{
+    distribution::Server,
+    downloads::{ArtifactDownloader, RepairReport},
+    java::{
+        JavaRequirement, JavaRuntime, provision::install_windows_temurin, select_runtime,
+        system_candidates,
+    },
+    layout::Layout,
+    mojang::fetch_metadata,
+};
+use std::{
+    io,
+    path::{Path, PathBuf},
+};
+
+#[derive(Debug)]
+pub struct PreparedGame {
+    pub java: JavaRuntime,
+    pub instance: PathBuf,
+    pub base_files: RepairReport,
+    pub nebula_files: RepairReport,
+}
+
+/// Prepare a server in the launcher's own directories without signing in or starting Java.
+/// This online operation runs synchronously; callers must use a worker and serialize per layout.
+pub fn prepare_game(
+    layout: &Layout,
+    server: &Server,
+    configured_java: Option<&Path>,
+) -> io::Result<PreparedGame> {
+    let instance = layout
+        .instance_directory(&server.id)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid instance identifier"))?;
+    let metadata = fetch_metadata(&server.minecraft_version)?;
+    let requirement = JavaRequirement::from_catalog(
+        server.java_options.as_ref(),
+        metadata.version.java_version.major_version,
+    )?;
+    let java = resolve_java(&requirement, configured_java, &layout.runtime_directory())?;
+    let base_files = metadata.repair_base(layout)?;
+    let nebula_files = ArtifactDownloader::new()?.repair_server(layout, server)?;
+    Ok(PreparedGame {
+        java,
+        instance,
+        base_files,
+        nebula_files,
+    })
+}
+
+fn resolve_java(
+    requirement: &JavaRequirement,
+    configured: Option<&Path>,
+    runtime_directory: &Path,
+) -> io::Result<JavaRuntime> {
+    if let Some(executable) = configured {
+        let runtime = JavaRuntime::probe(executable)?;
+        if !requirement.matches(runtime.major)? {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "configured Java is not compatible",
+            ));
+        }
+        return Ok(runtime);
+    }
+    if let Some(runtime) = select_runtime(system_candidates(), requirement)? {
+        return Ok(runtime);
+    }
+    install_windows_temurin(runtime_directory, requirement.managed_temurin_major()?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refuses_an_explicit_incompatible_runtime_instead_of_provisioning() {
+        let tmp = tempfile::tempdir().unwrap();
+        let home = tmp.path().join("manual");
+        let bin = home.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let (file, os) = match std::env::consts::OS {
+            "windows" => ("java.exe", "Windows"),
+            "macos" => ("java", "Darwin"),
+            _ => ("java", "Linux"),
+        };
+        let executable = bin.join(file);
+        std::fs::write(&executable, b"not executed").unwrap();
+        std::fs::write(
+            home.join("release"),
+            format!(
+                "JAVA_VERSION=\"25.0.5\"\nOS_NAME=\"{os}\"\nOS_ARCH=\"{}\"\n",
+                std::env::consts::ARCH
+            ),
+        )
+        .unwrap();
+        let runtime_directory = tmp.path().join("managed");
+        let required = JavaRequirement::from_catalog(None, 21).unwrap();
+        assert_eq!(
+            resolve_java(&required, Some(&executable), &runtime_directory)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert!(!runtime_directory.exists());
+    }
+}

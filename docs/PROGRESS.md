@@ -1,6 +1,6 @@
 # Seguimiento
 
-F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
+F0–F4 en curso. F5–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
 
 | Fase | Tareas verificables pendientes |
 |---|---|
@@ -90,7 +90,7 @@ F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 ## F3 · Base de Mojang y extracción ZIP aislada
 
 - Lectura del índice oficial de Mojang y verificación SHA-1 de los manifiestos antes de parsear. Pruebas reales de metadata: 1.21.1 / Java 21 (97 bibliotecas, 3913 referencias de assets) y 26.4.1 / Java 25 (115 bibliotecas, 5404 referencias). 26.4.1 sigue fuera del catálogo Nebula de producción observado.
-- Plan de instalación de cliente, reglas de bibliotecas del SO y assets por hash deduplicado, con descargas validadas y escritura atómica. No se admiten aún clasificadores y layouts de assets heredados ni patrones de versión del SO; el plan falla explícitamente en esos casos. Instalación base real 1.21.1 en curso al escribir esta entrada.
+- Plan de instalación de cliente, reglas de bibliotecas del SO y assets por hash deduplicado, con descargas validadas y escritura atómica. No se admiten aún clasificadores y layouts de assets heredados ni patrones de versión del SO; el plan falla explícitamente en esos casos. Instalación base real 1.21.1 terminada; ver resultados más abajo.
 - Extracción ZIP/Deflate en un temporal privado con rechazo de enlaces, rutas no portables, duplicados y límites de tamaño/cantidad. `zip` 9.10.0 (MIT), sin compresores/funciones no usados. SHA-1 0.11.0 únicamente por el checksum publicado por Mojang (MIT OR Apache-2.0). Windows: 26/26 pruebas Rust y Clippy en verde.
 - CI Linux del bloque previo detectó `ENOTDIR` al inspeccionar un descendiente antes de su padre. La validación ahora recorre desde la raíz elegida hacia el destino y rechaza un padre inválido antes de consultar hijos; se añadió una prueba Unix. Pendiente confirmar corrida Linux posterior.
 
@@ -98,3 +98,15 @@ F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - Descarga de Temurin por la API oficial para Windows x64/ARM, limitada a repositorio del major y una redirección oficial de GitHub. Verifica tamaño y SHA-256 antes de extraer, revisa el Java resultante y lo instala sólo en directorio propio. Si ya hay uno válido, lo reutiliza sin solicitar red; si el destino es inválido, no lo reemplaza.
 - Windows x64: Java 21 se descargó y aprovisionó desde cero en directorio de QA, respondió a `java -version` y la segunda llamada lo reutilizó. No se modificaron PATH, JAVA_HOME ni runtimes del usuario. 27/27 pruebas Rust y Clippy en verde. En Windows ARM, Linux y macOS la provisión aún no se verificó.
+
+## F3 · Preparación completa sin iniciar el juego en Windows
+
+- Minecraft 1.21.1 completó la instalación base en el perfil nuevo de QA sobre el lote Nebula: 3950 archivos descargados y 11 ya válidos. La verificación posterior omitió los 3961. Cabe esperar que la primera ejecución sea más lenta por las peticiones de assets; 476,6 s en una sola medición local secuencial.
+- El núcleo coordina manifiesto Mojang, Java compatible, base y Nebula sin iniciar el juego ni leer información de cuentas. Prueba real sobre esa instalación: Java 21 administrado, 3961 archivos Mojang intactos y 170 Nebula intactos. Un Java explícito incompatible devuelve error en vez de instalar otro sin avisar.
+- CI Linux del commit `1159ccc` confirmó el arreglo de validación de rutas y completó el smoke de ventana existente. Pendiente repetir la preparación real en macOS, ARM y Linux.
+
+## F4 · Primer plan NeoForge validado sin ejecutar el juego
+
+- Plan de classpath y module path para NeoForge hospedado, sensible a los nativos del host. Verifica la identidad de ambos manifiestos, conserva el orden de precedencia, rechaza rutas de módulos fuera de librerías y excluye el JAR vanilla y los módulos marcados `classpath: false`.
+- Con los manifiestos reales de Minecraft 1.21.1 y NeoForge 21.1.248 en Windows: 82 entradas de classpath, 8 en module path, 5 exclusiones y ningún duplicado entre ambos ni JAR vanilla. Coinciden los conteos de la referencia autenticada, no se ha probado la equivalencia completa de argumentos ni el arranque. El ID interno se publica como `neoforge-21.1.248`, aunque Nebula guarda el manifiesto por `21.1.248`.
+- 30/30 pruebas Rust en Windows y Clippy sin avisos en el bloque de preparación/plan.

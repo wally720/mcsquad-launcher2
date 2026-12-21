@@ -276,7 +276,7 @@ fn is_sha1(value: &str) -> bool {
     value.len() == 40 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
-fn matches_host_rules(rules: Option<&[LibraryRule]>) -> io::Result<bool> {
+pub(crate) fn matches_host_rules(rules: Option<&[LibraryRule]>) -> io::Result<bool> {
     let Some(rules) = rules else {
         return Ok(true);
     };

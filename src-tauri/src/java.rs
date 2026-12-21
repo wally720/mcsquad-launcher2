@@ -16,6 +16,7 @@ pub struct JavaRuntime {
 pub struct JavaRequirement {
     range: String,
     suggested_major: u32,
+    distribution: Option<String>,
 }
 
 impl JavaRequirement {
@@ -49,14 +50,33 @@ impl JavaRequirement {
             .or(options.and_then(|item| item.supported.as_deref()))
             .map(str::to_owned)
             .unwrap_or_else(|| minecraft_major.to_string());
+        let distribution = exact
+            .into_iter()
+            .chain(generic)
+            .find_map(|item| item.distribution.as_deref())
+            .or(options.and_then(|item| item.distribution.as_deref()))
+            .map(str::to_owned);
         let requirement = Self {
             range,
             suggested_major,
+            distribution,
         };
         if !requirement.matches(suggested_major)? {
             return Err(invalid("recommended Java major outside supported range"));
         }
         Ok(requirement)
+    }
+
+    pub(crate) fn managed_temurin_major(&self) -> io::Result<u32> {
+        if self.distribution.as_deref().is_some_and(|name| {
+            !name.eq_ignore_ascii_case("temurin") && !name.eq_ignore_ascii_case("adoptium")
+        }) {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "catalog requires a different Java distribution",
+            ));
+        }
+        Ok(self.suggested_major)
     }
 
     pub fn matches(&self, major: u32) -> io::Result<bool> {
@@ -292,6 +312,7 @@ mod tests {
         let requirement = JavaRequirement {
             range: ">=21.x".into(),
             suggested_major: 21,
+            distribution: None,
         };
         let runtime = select_runtime([wrong_arch, newer, compatible.clone()], &requirement)
             .unwrap()
@@ -301,6 +322,7 @@ mod tests {
         assert!(
             JavaRequirement {
                 range: ">=21.1".into(),
+                distribution: None,
                 suggested_major: 21
             }
             .matches(21)
