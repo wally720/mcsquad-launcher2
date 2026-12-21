@@ -223,9 +223,11 @@ class Probe {
             .find(|entry| entry.file_name().to_string_lossy().starts_with(ARGS_PREFIX))
             .unwrap();
         assert!(args.path().is_file());
+        println!("Supervisor terminated; recovery preserved the arguments while Java was active.");
         fs::write(root.path().join("release"), b"go").unwrap();
         wait_until(&mut || recover_launch_staging(root.path()).unwrap() == 1);
         assert!(root.path().join("java-finished").is_file());
         assert!(!session.path().exists());
+        println!("Java exited; recovery removed the orphaned session directory.");
     }
 }
