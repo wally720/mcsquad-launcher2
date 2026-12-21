@@ -151,13 +151,22 @@ impl MicrosoftLogin {
                 .map(|line| callback(&line, self.redirect.url(), &self.state))
                 .unwrap_or(Callback::Ignore);
             let (status, body) = match outcome {
-                Callback::Code(_) => ("200 OK", "Sign-in received. Return to MCSquad Launcher."),
+                Callback::Code(_) => (
+                    "200 OK",
+                    "¡Ya casi estás en MCSquad Arcade!\n\nRecibimos la respuesta de Microsoft. Podés cerrar esta pestaña y volver al launcher para terminar de iniciar sesión.",
+                ),
                 Callback::Denied => (
                     "200 OK",
-                    "Sign-in was cancelled. Return to MCSquad Launcher.",
+                    "Se canceló el inicio de sesión. Podés cerrar esta pestaña y volver a MCSquad Arcade cuando quieras intentarlo de nuevo.",
                 ),
-                Callback::Failed => ("400 Bad Request", "Microsoft did not grant access."),
-                Callback::Ignore => ("400 Bad Request", "Invalid sign-in callback."),
+                Callback::Failed => (
+                    "400 Bad Request",
+                    "Microsoft no concedió acceso. Volvé a MCSquad Arcade para intentarlo de nuevo.",
+                ),
+                Callback::Ignore => (
+                    "400 Bad Request",
+                    "No pudimos reconocer esta respuesta. Volvé a MCSquad Arcade para iniciar sesión.",
+                ),
             };
             let _ = write!(
                 socket,
@@ -410,7 +419,15 @@ mod tests {
             let mut response = String::new();
             client.read_to_string(&mut response).unwrap();
             assert!(response.starts_with("HTTP/1.1 200 OK\r\n"));
-            assert!(response.ends_with("Sign-in received. Return to MCSquad Launcher."));
+            let (headers, body) = response.split_once("\r\n\r\n").unwrap();
+            assert!(headers.contains("Content-Type: text/plain; charset=utf-8"));
+            assert!(
+                headers
+                    .lines()
+                    .any(|line| line == format!("Content-Length: {}", body.len()))
+            );
+            assert!(body.starts_with("¡Ya casi estás en MCSquad Arcade!"));
+            assert!(body.contains("terminar de iniciar sesión."));
             assert_eq!(server.join().unwrap().unwrap().secret(), "synthetic");
         });
     }
