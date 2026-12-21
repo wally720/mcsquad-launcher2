@@ -154,7 +154,7 @@ fn exchange(
     if !valid_token(&token.access_token) || token.expires_in == 0 {
         return Err(MinecraftAuthError::InvalidResponse(Service::MinecraftLogin));
     }
-    let profile: MinecraftProfile = parse(
+    let mut profile: MinecraftProfile = parse(
         Service::MinecraftProfile,
         request(Service::MinecraftProfile, None, Some(&token.access_token))?,
     )?;
@@ -170,6 +170,7 @@ fn exchange(
             Service::MinecraftProfile,
         ));
     }
+    profile.id.make_ascii_lowercase();
     Ok(MinecraftSession {
         profile,
         access_token: AccessToken::new(token.access_token),

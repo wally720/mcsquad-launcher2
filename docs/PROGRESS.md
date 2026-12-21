@@ -132,3 +132,8 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 - Encadenados Xbox User Token, XSTS, canje para Minecraft y consulta de perfil Java. Solicitudes a destinos oficiales fijos, sin redirecciones, con errores por etapa sin cuerpo ni credenciales. La ausencia de perfil y los rechazos se mantienen explícitos; no se declara comprobada la titularidad por separado.
 - Renovación Microsoft y almacén nativo de refresh tokens por Client ID y UUID. Windows Credential Manager, Keychain y Secret Service seleccionados por destino (`keyring` 3.6.3, MIT OR Apache-2.0). No hay persistencia en archivos de ajustes ni modo alternativo en texto plano.
 - Windows: 41/41 pruebas y Clippy. Simulaciones verifican orden de las cuatro solicitudes, rechazo sin solicitudes posteriores, rotación y borrado en un almacén de prueba que no accede al vault del usuario. Queda probar con el Client ID propio y credenciales reales, y conectar el ciclo de cuenta a la interfaz.
+
+## F5 · Registro de cuentas y renovación
+
+- Registro local por Client ID: sólo nombres/UUID y selección, nunca secretos. Inicio de sesión persiste el refresh en el almacén del SO; renovación confirma el UUID antes de guardar una rotación; cierre local borra la credencial correspondiente. Si falla la escritura del perfil, se intenta restaurar la credencial anterior en vez de dejar un cambio parcial.
+- 43/43 pruebas Windows y Clippy sin avisos; las pruebas usan un vault simulado y verifican que un registro corrupto no se modifica ni guarda credenciales. Sigue pendiente el login real con app propia.

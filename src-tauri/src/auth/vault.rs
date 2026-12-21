@@ -12,6 +12,13 @@ pub enum VaultError {
 pub struct AccountVault(Entry);
 
 impl AccountVault {
+    #[cfg(test)]
+    pub(crate) fn mock() -> Self {
+        Self(Entry::new_with_credential(Box::<
+            keyring::mock::MockCredential,
+        >::default()))
+    }
+
     /// Use only the platform credential store; never fall back to plaintext configuration files.
     pub fn new(client_id: &str, account_uuid: &str) -> Result<Self, VaultError> {
         let (service, account) = identity_key(client_id, account_uuid)?;
