@@ -21,6 +21,7 @@ const AUTHORIZE: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0
 const TOKEN: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/token";
 pub const MCSQUAD_CLIENT_ID: &str = "c758efe5-f006-4e45-9d7c-ace227457a97";
 const CALLBACK: &str = "/oauth/microsoft/callback";
+const MAX_CALLBACK_HEADERS: usize = 32 * 1024;
 const RESPONSE_LIMIT: u64 = 64 * 1024;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -146,7 +147,7 @@ impl MicrosoftLogin {
             socket
                 .set_write_timeout(Some(limit))
                 .map_err(listener_error)?;
-            let outcome = request_line(&mut socket, limit)
+            let outcome = read_callback_request_line(&mut socket, limit)
                 .map(|line| callback(&line, self.redirect.url(), &self.state))
                 .unwrap_or(Callback::Ignore);
             let (status, body) = match outcome {
@@ -181,28 +182,34 @@ enum Callback {
     Ignore,
 }
 
-fn request_line(socket: &mut TcpStream, timeout: Duration) -> Option<String> {
+fn read_callback_request_line(socket: &mut TcpStream, timeout: Duration) -> Option<String> {
     let start = Instant::now();
-    let mut line = Vec::new();
-    let mut buffer = [0; 256];
-    while line.len() < 8192 {
+    let mut headers = Vec::new();
+    let mut buffer = [0; 1024];
+    while headers.len() < MAX_CALLBACK_HEADERS {
         let remaining = timeout.saturating_sub(start.elapsed());
         if remaining.is_zero() {
             return None;
         }
         socket.set_read_timeout(Some(remaining)).ok()?;
-        let count = socket.read(&mut buffer).ok()?;
+        let capacity = buffer.len().min(MAX_CALLBACK_HEADERS - headers.len());
+        let count = socket.read(&mut buffer[..capacity]).ok()?;
         if count == 0 {
             return None;
         }
-        let fragment = &buffer[..count];
-        if let Some(end) = fragment.iter().position(|&byte| byte == b'\n') {
-            line.extend_from_slice(&fragment[..=end]);
+        // Closing with unread browser headers can reset the connection before the reply arrives.
+        let search_from = headers.len().saturating_sub(3);
+        headers.extend_from_slice(&buffer[..count]);
+        if headers[search_from..]
+            .windows(4)
+            .any(|part| part == b"\r\n\r\n")
+        {
+            let end = headers.iter().position(|&byte| byte == b'\n')? + 1;
+            let line = &headers[..end];
             return (line.len() <= 8192 && line.ends_with(b"\r\n"))
-                .then(|| String::from_utf8(line).ok())
+                .then(|| std::str::from_utf8(line).ok().map(str::to_owned))
                 .flatten();
         }
-        line.extend_from_slice(fragment);
     }
     None
 }
@@ -366,6 +373,46 @@ mod tests {
             login.wait_for_callback(&cancelled, Duration::from_secs(1)),
             Err(MicrosoftAuthError::Cancelled)
         ));
+    }
+
+    #[test]
+    fn callback_ignores_incomplete_headers_and_delivers_the_full_response() {
+        let login = MicrosoftLogin::begin(CLIENT).unwrap();
+        let address = login.listener.local_addr().unwrap();
+        let state = login.state.secret().to_owned();
+        thread::scope(|scope| {
+            let server = scope
+                .spawn(|| login.wait_for_callback(&AtomicBool::new(false), Duration::from_secs(2)));
+            let mut incomplete = TcpStream::connect(address).unwrap();
+            incomplete
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            write!(
+                incomplete,
+                "GET {CALLBACK}?code=synthetic&state={state} HTTP/1.1\r\n"
+            )
+            .unwrap();
+            incomplete.shutdown(std::net::Shutdown::Write).unwrap();
+            let mut rejection = String::new();
+            incomplete.read_to_string(&mut rejection).unwrap();
+            assert!(rejection.starts_with("HTTP/1.1 400 Bad Request\r\n"));
+
+            let mut client = TcpStream::connect(address).unwrap();
+            write!(
+                client,
+                "GET {CALLBACK}?code=synthetic&state={state} HTTP/1.1\r\nHost: {address}\r\nUser-Agent: {}\r\n\r\n",
+                "a".repeat(2048)
+            )
+            .unwrap();
+            client
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let mut response = String::new();
+            client.read_to_string(&mut response).unwrap();
+            assert!(response.starts_with("HTTP/1.1 200 OK\r\n"));
+            assert!(response.ends_with("Sign-in received. Return to MCSquad Launcher."));
+            assert_eq!(server.join().unwrap().unwrap().secret(), "synthetic");
+        });
     }
 
     #[test]
