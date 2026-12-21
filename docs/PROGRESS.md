@@ -210,3 +210,8 @@ F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase.
 - La rama genera un instalador NSIS por usuario, con la misma identidad de QA aislada de los otros sistemas. CI comprueba la instalación silenciosa en un directorio nuevo, la presencia del desinstalador y la apertura y cierre normales del launcher instalado. El perfil aislado se inicia con un catálogo saneado y sin acceso al endpoint de distribución. No se usa una cuenta real ni se inicia Minecraft.
 - El instalador es de depuración y no está firmado para distribución. No se publica un release; la actualización firmada, la vuelta a la versión anterior y la validación integral siguen pendientes.
 - [CI de `97a339c`](https://github.com/wally720/mcsquad-launcher2/actions/runs/50864052651): Windows Server 2025 x64 aprobó instalación limpia por usuario, apertura con caché aislada intacta y cierre normal. El instalador verificado está disponible como `native-play-windows-nsis-X64`. Linux y macOS también pasaron en esa corrida.
+
+## UI-05 — Inventario de recursos de la pantalla principal
+
+- [Inventario UI-05](UI05_ASSET_INVENTORY.md) contrastado con el Git de referencia `bb83228`: existen las seis referencias gráficas locales únicas de la plantilla y 37 fondos JPG. Los avisos disponibles no acreditan el permiso de redistribución del sello, los SVG, las fuentes, los fondos ni el audio. No se incorporaron recursos ni se cambió la ejecución nativa.
+- Siguiente: reconstruir la composición con código propio y recursos autorizados sin sustituir `launch_game`. Mantener la paridad visual abierta hasta resolver los recursos retenidos y verificar el corte en Windows.
