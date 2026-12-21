@@ -174,3 +174,8 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - `prepare_neoforge_game` repara Mojang y Nebula y construye el classpath, module path, lista de mods y opciones JVM con la misma metadata validada. No vuelve a consultar Mojang para construir el plan, no usa una cuenta y no ejecuta Java. El directorio temporal para nativos vive mientras vive el plan; los JAR nativos modernos permanecen en el classpath.
 - QA Windows con manifiesto y archivos sintéticos en un árbol temporal: plan sin `--dry-run`, module path esperado, directorio nativo disponible mientras existe el plan y eliminado al liberarlo. Suite Rust: 46 pruebas aprobadas; Clippy sin avisos. Pendiente conectar el plan a la sesión de Minecraft y al proceso Java, y verificar el arranque real.
+
+## F4 — Ejecución Java supervisada en el núcleo
+
+- El plan NeoForge puede esperar la salida del proceso Java. Reutiliza la serialización del modo de prueba: al proceso se le pasa sólo la ruta `@archivo`; la entrada, la salida y los errores estándar se descartan y se retiran las tres variables de opciones JVM. El archivo se elimina al salir normalmente el hijo o si falla el arranque.
+- Windows: 48 pruebas Rust, formato y Clippy aprobados. Una comprobación independiente verificó la limpieza con salida normal, salida no cero y fallo de arranque, y comparó `--dry-run` con la base usando Java 21 y una clase sintética. No se activó un comando de juego ni se ejecutó Minecraft. Antes de usar una sesión se debe garantizar un directorio privado y resolver el cierre del launcher durante el juego; la limpieza tras una terminación abrupta no está garantizada.

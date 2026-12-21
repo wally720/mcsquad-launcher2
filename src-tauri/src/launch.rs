@@ -11,7 +11,8 @@ use std::io::Write as _;
 use std::{
     collections::{BTreeMap, HashSet},
     fs, io,
-    path::PathBuf,
+    path::{Path, PathBuf},
+    process::{Command, ExitStatus, Stdio},
 };
 
 const NEOFORGE_MAIN: &str = "cpw.mods.bootstraplauncher.BootstrapLauncher";
@@ -31,6 +32,27 @@ pub struct NeoForgeLaunchPlan {
     pub jvm: Vec<String>,
     pub mods: Option<NeoForgeMods>,
     _natives: tempfile::TempDir,
+}
+
+impl NeoForgeLaunchPlan {
+    /// Run on a worker that owns the plan until Java exits.
+    /// The caller must provide an access-restricted staging directory for session arguments.
+    pub fn run_supervised(
+        &self,
+        runtime: &JavaRuntime,
+        instance: &Path,
+        private_staging: &Path,
+        game_args: &GameArguments,
+    ) -> io::Result<ExitStatus> {
+        JavaInvocation::new(
+            &runtime.executable,
+            instance,
+            private_staging,
+            &self.jvm,
+            game_args,
+        )?
+        .wait()
+    }
 }
 
 /// Assemble the launch inputs after repair, before requesting an account session.
@@ -446,24 +468,54 @@ pub fn verify_java_arguments(
     probe_args: &[String],
     game_args: &GameArguments,
 ) -> io::Result<std::process::ExitStatus> {
-    use std::process::{Command, Stdio};
-
     if probe_args.first().map(String::as_str) != Some("--dry-run") {
         return Err(invalid("argument verification requires Java dry-run"));
     }
-    let args = argument_file(private_staging, probe_args.iter().chain(&game_args.0))?;
-    let mut reference = std::ffi::OsString::from("@");
-    reference.push(args.path());
-    Command::new(&runtime.executable)
-        .current_dir(instance)
-        .env_remove("JDK_JAVA_OPTIONS")
-        .env_remove("JAVA_TOOL_OPTIONS")
-        .env_remove("_JAVA_OPTIONS")
-        .arg(reference)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
+    JavaInvocation::new(
+        &runtime.executable,
+        instance,
+        private_staging,
+        probe_args,
+        game_args,
+    )?
+    .wait()
+}
+
+struct JavaInvocation {
+    command: Command,
+    _args: tempfile::NamedTempFile,
+}
+
+impl JavaInvocation {
+    fn new(
+        executable: &Path,
+        instance: &Path,
+        private_staging: &Path,
+        jvm: &[String],
+        game: &GameArguments,
+    ) -> io::Result<Self> {
+        let args = argument_file(private_staging, jvm.iter().chain(&game.0))?;
+        let mut reference = std::ffi::OsString::from("@");
+        reference.push(args.path());
+        let mut command = Command::new(executable);
+        command
+            .current_dir(instance)
+            .env_remove("JDK_JAVA_OPTIONS")
+            .env_remove("JAVA_TOOL_OPTIONS")
+            .env_remove("_JAVA_OPTIONS")
+            .arg(reference)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        Ok(Self {
+            command,
+            _args: args,
+        })
+    }
+
+    fn wait(mut self) -> io::Result<ExitStatus> {
+        self.command.status()
+    }
 }
 
 fn argument_file<'a>(
@@ -903,5 +955,70 @@ mod tests {
         drop(file);
         assert!(argument_file(root.path(), [&"embedded\nnewline".to_string()]).is_err());
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn supervised_java_keeps_credentials_out_of_the_command_and_cleans_up_on_spawn_error() {
+        let root = tempfile::tempdir().unwrap();
+        let missing_java = root.path().join("missing-java");
+        let jvm = vec!["example.Main".to_string()];
+        let game = GameArguments(vec!["--accessToken".into(), "synthetic-token".into()]);
+        let invocation =
+            JavaInvocation::new(&missing_java, root.path(), root.path(), &jvm, &game).unwrap();
+        let args: Vec<_> = invocation.command.get_args().collect();
+        assert_eq!(args.len(), 1);
+        assert!(args[0].to_str().unwrap().starts_with('@'));
+        assert!(!args[0].to_str().unwrap().contains("synthetic-token"));
+        assert_eq!(invocation.command.get_current_dir(), Some(root.path()));
+        for key in ["JDK_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS"] {
+            assert!(
+                invocation
+                    .command
+                    .get_envs()
+                    .any(|(var, value)| var == key && value.is_none())
+            );
+        }
+        let staged = invocation._args.path().to_path_buf();
+        assert!(staged.is_file());
+        assert_eq!(
+            invocation.wait().unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+        assert!(!staged.exists());
+
+        // The test harness treats the opaque @path as a filter, so it exits without recursing.
+        let executable = std::env::current_exe().unwrap();
+        let invocation =
+            JavaInvocation::new(&executable, root.path(), root.path(), &jvm, &game).unwrap();
+        let staged = invocation._args.path().to_path_buf();
+        assert!(invocation.wait().unwrap().success());
+        assert!(!staged.exists());
+    }
+
+    #[test]
+    fn dry_run_verification_rejects_a_missing_probe_flag_before_staging() {
+        let root = tempfile::tempdir().unwrap();
+        let sentinel = root.path().join("sentinel");
+        fs::write(&sentinel, b"keep").unwrap();
+        let runtime = JavaRuntime {
+            executable: root.path().join("missing-java"),
+            major: 21,
+        };
+        let game = GameArguments(vec!["--accessToken".into(), "synthetic-token".into()]);
+        let err = verify_java_arguments(
+            &runtime,
+            root.path(),
+            root.path(),
+            &["--not-dry-run".into()],
+            &game,
+        )
+        .unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::InvalidData);
+        assert_eq!(
+            err.to_string(),
+            "argument verification requires Java dry-run"
+        );
+        assert_eq!(fs::read(&sentinel).unwrap(), b"keep");
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
     }
 }
