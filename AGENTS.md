@@ -12,3 +12,6 @@
 
 ## Arranque
 Comenzar fase 0: inventario completo del launcher v1.1.12, fijar commits de referencias, conseguir distribución real saneada, capturar comportamiento y baseline. Después ejecutar fases según criterios de cierre. Medir esfuerzo y tokens si el entorno ofrece datos; marcar desconocidos. No inventar métricas.
+
+## Reglas definitivas de publicación
+Licencia MIT para código propio; respetar licencias y avisos de terceros. No copiar código incompatible; implementar desde referencias funcionales. Primera instalación manual: no implementar importación ni transición automática desde Electron. Usar Tauri Updater oficial con paquetes completos firmados; no implementar deltas. GitHub Actions publica en Releases de este repositorio público, con una fuente de versión y secretos protegidos. No publicar sin aprobación.
