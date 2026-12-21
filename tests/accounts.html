@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <title>Account controls test</title>
+  <output>Running…</output>
+  <script type="module">
+    import { showAccounts } from "../src/accounts.js";
+
+    const output = document.querySelector("output");
+    const find = (id) => document.getElementById(id);
+    const assert = (condition, message) => {
+      if (!condition) throw new Error(message);
+    };
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    try {
+      const html = await (await fetch("../index.html")).text();
+      const page = new DOMParser().parseFromString(html, "text/html");
+      document.body.append(page.querySelector("#accounts"));
+      const account = find("account");
+      const signIn = find("sign-in");
+      const cancel = find("cancel-sign-in");
+      const forget = find("forget-account");
+      const status = find("account-status");
+      const profiles = {};
+      let selected = null;
+      let rejectSelection = true;
+      let finish;
+      let reject;
+      await showAccounts(async (command, args) => {
+        switch (command) {
+          case "list_accounts":
+            return { profiles, selected };
+          case "sign_in_microsoft":
+            return new Promise((resolve, fail) => {
+              finish = resolve;
+              reject = fail;
+            });
+          case "cancel_account_operation":
+            reject("Sign-in cancelled.");
+            return;
+          case "select_account":
+            assert(args.account === "other", "Selection must send the profile ID");
+            if (rejectSelection) throw "Selection failed.";
+            selected = args.account;
+            return;
+          case "forget_account":
+            assert(args.account === selected, "Local sign-out must send the active profile ID");
+            delete profiles[selected];
+            selected = null;
+            return;
+          default:
+            throw new Error(`Unexpected command: ${command}`);
+        }
+      });
+
+      assert(account.parentElement.hidden && !signIn.disabled, "Empty account list");
+      signIn.click();
+      assert(signIn.disabled && !cancel.hidden, "Sign-in is cancellable and cannot be repeated");
+      cancel.click();
+      await tick();
+      assert(cancel.hidden && !signIn.disabled && status.textContent === "Sign-in cancelled.");
+
+      signIn.click();
+      profiles.player = { id: "player", name: "<b>Player</b>" };
+      profiles.other = { id: "other", name: "Other" };
+      selected = "player";
+      finish();
+      await tick();
+      assert(!account.parentElement.hidden && account.value === "player", "Selected profile");
+      assert(account.selectedOptions[0].textContent === "<b>Player</b>", "Names render as text");
+      account.value = "other";
+      account.dispatchEvent(new Event("change"));
+      await tick();
+      assert(account.value === "player" && status.textContent === "Selection failed.");
+
+      rejectSelection = false;
+      account.value = "other";
+      account.dispatchEvent(new Event("change"));
+      await tick();
+      assert(account.value === "other" && !status.textContent, "Selection must update");
+
+      forget.click();
+      await tick();
+      assert(account.value === "" && forget.disabled, "Signing out clears the active profile");
+      output.textContent = "PASS: account controls";
+    } catch (error) {
+      output.textContent = `FAIL: ${error}`;
+      throw error;
+    }
+  </script>
+</html>

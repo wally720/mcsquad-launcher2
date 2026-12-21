@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
-    "check": "vp check src index.html vite.config.js package.json",
+    "check": "vp check src index.html tests/accounts.html vite.config.js package.json",
     "tauri": "tauri"
   },
   "dependencies": {

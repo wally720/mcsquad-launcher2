@@ -15,8 +15,19 @@
       </div>
     </header>
     <main>
-      <section id="startup-status" class="startup-status" role="status" hidden>
-        <h1>Iniciando MCSquad Launcher…</h1>
+      <section id="startup-status" class="startup-status" hidden>
+        <div role="status"><h1>Iniciando MCSquad Launcher…</h1></div>
+        <section id="accounts" aria-labelledby="accounts-heading" hidden>
+          <h2 id="accounts-heading">Cuentas de Minecraft</h2>
+          <div class="account-actions" hidden>
+            <label for="account">Cuenta activa</label>
+            <select id="account"></select>
+            <button type="button" id="forget-account">Cerrar sesión local</button>
+          </div>
+          <button type="button" id="sign-in">Iniciar sesión con Microsoft</button>
+          <button type="button" id="cancel-sign-in" hidden>Cancelar inicio de sesión</button>
+          <p id="account-status" role="status"></p>
+        </section>
       </section>
       <section class="startup-error" aria-labelledby="error-heading">
         <h1 id="error-heading">Error Fatal: No se Pudo Cargar el Índice de Distribución</h1>

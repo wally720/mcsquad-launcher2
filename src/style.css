@@ -79,6 +79,20 @@ main {
   margin-bottom: 13px;
 }
 
+#accounts h2 {
+  font-size: 16px;
+}
+
+.account-actions:not([hidden]) {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+#account-status {
+  font-size: 13px;
+}
+
 .close-button {
   width: 56px;
   padding: 0;

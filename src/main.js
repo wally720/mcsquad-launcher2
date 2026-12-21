@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { showAccounts } from "./accounts.js";
 import "./style.css";
 
 const minimize = document.querySelector("#minimize");
@@ -17,6 +18,7 @@ if (isTauri()) {
     .then((result) => {
       if (result === "ready") {
         statusHeading.textContent = "Launcher listo";
+        void showAccounts(invoke);
       } else {
         status.hidden = true;
         startupError.hidden = false;
