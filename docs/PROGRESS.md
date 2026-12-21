@@ -70,3 +70,8 @@ F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - Sobre `a12ac08`, el núcleo recibe un flujo de bytes y lo escribe en un temporal del directorio de destino. Comprueba la longitud exacta y el checksum de Nebula cuando existe; sólo entonces publica el archivo. Un flujo truncado, excedido, interrumpido o con checksum incorrecto conserva el archivo anterior. Para artefactos sin checksum, también se preserva un archivo que aparezca mientras se prepara el temporal.
 - Windows: 17/17 pruebas Rust y Clippy sin avisos. Casos nuevos: instalación ausente, reemplazo verificado, tamaño corto y excesivo, contenido incorrecto, interrupción de lectura y publicación sin sobrescribir un archivo local. Sin automatización de ventanas ni cambios a la sesión de QA. Pendiente conectar el transporte HTTP, el plan completo de reparación y la UI.
+
+## F3 · Descarga real y reparación de un artefacto
+
+- Reqwest en worker síncrono: sólo HTTPS al bucket de producción de Nebula, sin redirecciones y con límites de conexión/transferencia. El flujo se valida en un temporal, no reemplaza archivos sanos y no publica respuestas inválidas.
+- Windows: 19/19 pruebas y Clippy sin avisos. HTTP local cubre descarga, corrupción, respuesta truncada, 302 y 404. El catálogo 1.0.116 de producción se verificó con un File real de 87 bytes en directorio aislado: instalación desde cero, omisión cuando válido y reparación tras corrupción inducida. No se tocó ninguna instalación existente.

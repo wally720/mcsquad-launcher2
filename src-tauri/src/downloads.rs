@@ -1,8 +1,10 @@
 use crate::distribution::Artifact;
 use md5::{Digest, Md5};
+use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
+use std::time::Duration;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LocalArtifact {
@@ -96,6 +98,80 @@ pub fn install_artifact(path: &Path, artifact: &Artifact, mut source: impl Read)
         staged.persist_noclobber(path)
     };
     result.map(|_| ()).map_err(|failure| failure.error)
+}
+
+/// Synchronous transport: call from a worker, never from the async runtime or UI thread.
+pub struct ArtifactDownloader(Client);
+
+impl ArtifactDownloader {
+    pub fn new() -> io::Result<Self> {
+        Client::builder()
+            .https_only(true)
+            .redirect(Policy::none())
+            .connect_timeout(Duration::from_secs(10))
+            .timeout(Duration::from_secs(300))
+            .build()
+            .map(Self)
+            .map_err(|error| io::Error::other(error.without_url()))
+    }
+
+    /// Repair a file in a trusted game directory. Returns false when no transfer was needed.
+    pub fn repair(&self, path: &Path, artifact: &Artifact) -> io::Result<bool> {
+        let url = Url::parse(&artifact.url)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid artifact URL"))?;
+        if !trusted_artifact_url(&url) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "untrusted artifact URL",
+            ));
+        }
+        repair_from(&self.0, path, artifact, url)
+    }
+}
+
+fn trusted_artifact_url(url: &Url) -> bool {
+    url.scheme() == "https"
+        && url.host_str() == Some("storage.googleapis.com")
+        && url.port_or_known_default() == Some(443)
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url
+            .path()
+            .starts_with("/launcher-2f69b.firebasestorage.app/launcher/")
+}
+
+fn repair_from(client: &Client, path: &Path, artifact: &Artifact, url: Url) -> io::Result<bool> {
+    match check_local_artifact(path, artifact.md5.as_deref())? {
+        LocalArtifact::MatchesChecksum | LocalArtifact::PresentWithoutChecksum => return Ok(false),
+        LocalArtifact::Missing | LocalArtifact::ChecksumMismatch => {}
+    }
+    let response = client
+        .get(url)
+        .send()
+        .map_err(|error| io::Error::other(error.without_url()))?;
+    if response.status() != StatusCode::OK {
+        return Err(io::Error::other(format!(
+            "artifact HTTP {}",
+            response.status()
+        )));
+    }
+    if response
+        .content_length()
+        .is_some_and(|length| length != artifact.size)
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "artifact HTTP size mismatch",
+        ));
+    }
+
+    install_artifact(path, artifact, response).map_err(|error| {
+        io::Error::new(
+            error.kind(),
+            "artifact download could not be validated or installed",
+        )
+    })?;
+    Ok(true)
 }
 
 #[cfg(test)]
@@ -219,5 +295,75 @@ mod tests {
         assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
         assert_eq!(fs::read(&path).unwrap(), b"local");
         assert_eq!(fs::read_dir(folder.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn restricts_downloads_to_the_production_bucket() {
+        for url in [
+            "http://storage.googleapis.com/launcher-2f69b.firebasestorage.app/launcher/file",
+            "https://storage.googleapis.com/launcher-2f69b.firebasestorage.app.evil/launcher/file",
+            "https://storage.googleapis.com/launcher-2f69b.firebasestorage.app/other/file",
+            "https://storage.googleapis.com:8443/launcher-2f69b.firebasestorage.app/launcher/file",
+            "https://user:pass@storage.googleapis.com/launcher-2f69b.firebasestorage.app/launcher/file",
+        ] {
+            assert!(!trusted_artifact_url(&Url::parse(url).unwrap()));
+        }
+        assert!(trusted_artifact_url(
+            &Url::parse(
+                "https://storage.googleapis.com/launcher-2f69b.firebasestorage.app/launcher/file"
+            )
+            .unwrap()
+        ));
+    }
+
+    #[test]
+    fn repairs_through_http_and_preserves_bad_files_on_response_failure() {
+        use std::io::{BufRead, BufReader, Write};
+        use std::net::TcpListener;
+
+        let client = Client::builder()
+            .no_proxy()
+            .redirect(Policy::none())
+            .timeout(Duration::from_secs(3))
+            .build()
+            .unwrap();
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("artifact.jar");
+        let expected = artifact(Some("5d41402abc4b2a76b9719d911017c592"));
+        let serve = |status: &str, body: &[u8]| {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = Url::parse(&format!("http://{}", listener.local_addr().unwrap())).unwrap();
+            let header =
+                format!("HTTP/1.1 {status}\r\nContent-Length: 5\r\nConnection: close\r\n\r\n");
+            let body = body.to_vec();
+            let server = std::thread::spawn(move || {
+                let (mut socket, _) = listener.accept().unwrap();
+                socket
+                    .set_read_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
+                let mut request = BufReader::new(&mut socket);
+                let mut line = String::new();
+                while request.read_line(&mut line).unwrap() > 0 && line != "\r\n" {
+                    line.clear();
+                }
+                socket.write_all(header.as_bytes()).unwrap();
+                socket.write_all(&body).unwrap();
+            });
+            let result = repair_from(&client, &path, &expected, url);
+            server.join().unwrap();
+            result
+        };
+        assert!(serve("200 OK", b"hello").unwrap());
+        assert_eq!(fs::read(&path).unwrap(), b"hello");
+        fs::write(&path, b"bad").unwrap();
+        assert!(serve("200 OK", b"tiny").is_err());
+        assert!(serve("200 OK", b"other").is_err());
+        assert!(serve("302 Found", b"hello").is_err());
+        assert!(serve("404 Not Found", b"hello").is_err());
+        assert_eq!(fs::read(&path).unwrap(), b"bad");
+        assert!(serve("200 OK", b"hello").unwrap());
+
+        let offline = Url::parse("http://127.0.0.1:1").unwrap();
+        assert!(!repair_from(&client, &path, &expected, offline).unwrap());
     }
 }
