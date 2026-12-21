@@ -4,6 +4,7 @@ mod account_commands;
 mod detached;
 
 use mcsquad_launcher::distribution::{
+    Server,
     cache::CatalogCache,
     remote::{LoadError, LoadedCatalog, PRODUCTION_URL, load_catalog},
 };
@@ -22,10 +23,30 @@ struct LauncherState {
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(tag = "status", rename_all = "camelCase")]
 enum StartupStatus {
-    Ready,
+    Ready { server: Option<ServerSummary> },
     DistributionUnavailable,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ServerSummary {
+    name: String,
+    description: String,
+    version: String,
+    minecraft_version: String,
+}
+
+impl From<&Server> for ServerSummary {
+    fn from(server: &Server) -> Self {
+        Self {
+            name: server.name.clone(),
+            description: server.description.clone(),
+            version: server.version.clone(),
+            minecraft_version: server.minecraft_version.clone(),
+        }
+    }
 }
 
 #[tauri::command]
@@ -65,7 +86,15 @@ async fn initialize_launcher(
             if let Some(loaded) = catalog.as_ref() {
                 eprintln!("Startup catalog: {:?}", loaded.source);
             }
-            Ok(StartupStatus::Ready)
+            let server = catalog
+                .as_ref()
+                .and_then(|loaded| {
+                    loaded
+                        .distribution
+                        .selected_server(settings.selected_server.as_deref())
+                })
+                .map(ServerSummary::from);
+            Ok(StartupStatus::Ready { server })
         }
         Err(LoadError::Unavailable { .. }) => Ok(StartupStatus::DistributionUnavailable),
         Err(LoadError::CacheWrite(_)) => Err("No se pudo guardar el índice de distribución."),
@@ -137,11 +166,9 @@ fn run_launch(
         .map_err(|_| "No se pudieron recuperar los archivos temporales de Minecraft.")?;
     let layout = Layout::new(app_data.to_path_buf(), settings)
         .map_err(|_| "Los ajustes del launcher no son válidos.")?;
-    let server = match settings.selected_server.as_deref() {
-        Some(id) => distribution.servers.iter().find(|server| server.id == id),
-        None => distribution.main_server(),
-    }
-    .ok_or("El servidor seleccionado no está disponible.")?;
+    let server = distribution
+        .selected_server(settings.selected_server.as_deref())
+        .ok_or("El servidor seleccionado no está disponible.")?;
     let prepared =
         prepare_neoforge_game(&layout, server, None, &Default::default()).map_err(|error| {
             if error

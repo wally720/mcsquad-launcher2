@@ -34,6 +34,12 @@
       let reject;
       let finishGame;
       let failGame;
+      const server = {
+        name: "QA <strong>Server</strong>",
+        description: "<b>Test description</b>",
+        version: "5.1",
+        minecraftVersion: "1.21.1",
+      };
       await showAccounts(async (command, args) => {
         switch (command) {
           case "list_accounts":
@@ -65,7 +71,7 @@
           default:
             throw new Error(`Unexpected command: ${command}`);
         }
-      });
+      }, server);
 
       assert(account.parentElement.hidden && !signIn.disabled, "Empty account list");
       assert(arcade.hidden, "Arcade is hidden without profiles");
@@ -84,6 +90,16 @@
       await tick();
       assert(!account.parentElement.hidden && account.value === "player", "Selected profile");
       assert(!arcade.hidden, "Arcade is shown with the account");
+      assert(find("arcade-game-title").textContent === server.name, "Server name renders as text");
+      assert(
+        find("arcade-game-description").textContent === server.description,
+        "Server description renders as text",
+      );
+      assert(
+        find("arcade-game-versions").textContent === "Minecraft: 1.21.1 · Pack: 5.1",
+        "Game and pack versions",
+      );
+      assert(find("arcade-game-unavailable").hidden, "Available catalog hides the fallback");
       assert(account.selectedOptions[0].textContent === "<b>Player</b>", "Names render as text");
       themeButton.focus();
       themeButton.click();
@@ -129,6 +145,19 @@
       forget.click();
       await tick();
       assert(arcade.hidden, "Signing out of the last account hides Arcade");
+
+      find("accounts").remove();
+      document.body.append(
+        new DOMParser().parseFromString(html, "text/html").querySelector("#accounts"),
+      );
+      await showAccounts(async (command) => {
+        assert(command === "list_accounts", "No launch when the selected server is missing");
+        return { profiles: { player: { id: "player", name: "Player" } }, selected: "player" };
+      }, null);
+      assert(!find("arcade-game-unavailable").hidden, "Missing server has an explicit state");
+      assert(find("arcade-game-versions").hidden, "Missing server has no invented versions");
+      assert(find("play").disabled, "Missing server disables Play");
+      assert(!find("account").disabled, "Accounts remain usable without a selected server");
       output.textContent = "PASS: account controls";
     } catch (error) {
       output.textContent = `FAIL: ${error}`;

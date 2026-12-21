@@ -1,4 +1,4 @@
-export async function showAccounts(invoke) {
+export async function showAccounts(invoke, server) {
   const section = document.querySelector("#accounts");
   const arcade = section.querySelector(".arcade");
   const themeButton = section.querySelector("#open-theme");
@@ -13,11 +13,22 @@ export async function showAccounts(invoke) {
   const status = section.querySelector("#account-status");
   const controls = [signIn, account, forget, play];
 
+  if (server) {
+    const description = section.querySelector("#arcade-game-description");
+    const versions = section.querySelector("#arcade-game-versions");
+    const display = (value) => value.trim() || "No disponible";
+    section.querySelector("#arcade-game-title").textContent = display(server.name);
+    section.querySelector("#arcade-game-unavailable").hidden = true;
+    description.textContent = display(server.description);
+    versions.textContent = `Minecraft: ${display(server.minecraftVersion)} · Pack: ${display(server.version)}`;
+    description.hidden = versions.hidden = false;
+  }
+
   function unlock() {
     controls.forEach((control) => (control.disabled = false));
     const hasActiveAccount = !actions.hidden && Boolean(account.value);
     arcade.hidden = actions.hidden;
-    play.disabled = !hasActiveAccount;
+    play.disabled = !hasActiveAccount || !server;
     forget.disabled = !hasActiveAccount;
   }
 

@@ -20,6 +20,13 @@ impl Distribution {
             .find(|server| server.main_server)
             .or_else(|| self.servers.first())
     }
+
+    pub fn selected_server(&self, id: Option<&str>) -> Option<&Server> {
+        match id {
+            Some(id) => self.servers.iter().find(|server| server.id == id),
+            None => self.main_server(),
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -251,6 +258,27 @@ mod tests {
             "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
         ))
         .unwrap()
+    }
+
+    #[test]
+    fn selected_server_uses_default_only_without_a_saved_id() {
+        let mut distribution = fixture();
+        let mut alternative = fixture().servers.remove(0);
+        alternative.id = "alternative".into();
+        alternative.main_server = false;
+        distribution.servers.push(alternative);
+
+        assert!(distribution.selected_server(None).unwrap().main_server);
+        assert_eq!(
+            distribution
+                .selected_server(Some("alternative"))
+                .unwrap()
+                .id,
+            "alternative"
+        );
+        assert!(distribution.selected_server(Some("missing")).is_none());
+        distribution.servers.clear();
+        assert!(distribution.selected_server(None).is_none());
     }
 
     #[test]
