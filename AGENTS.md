@@ -1,4 +1,5 @@
 # Instrucciones permanentes para Codex
+- Dirección vigente de interfaz (ADR-007): leer docs/ARCADE_ROADMAP.md y docs/FRONTEND_AUDIT.md antes de implementar. Trabajar en codex/port-frontend-original. Portar presentación original autorizada antes de conectar IPC; no continuar la reconstrucción A–D ni copiar código excluido.
 - Trabajar exclusivamente en este repositorio. Clonar referencias originales en modo de consulta; nunca escribir en ellas. Excluir MCSquadDEV.
 - Informar directorio absoluto, rama, HEAD y estado git al iniciar. No sobrescribir cambios ajenos.
 - Leer docs/ARCHITECTURE.md, DECISIONS.md, MIGRATION_PLAN.md, PARITY_MATRIX.md, QA_POLICY.md y PROGRESS.md. Mantener decisiones trazables; no cambiar stack por preferencia personal.

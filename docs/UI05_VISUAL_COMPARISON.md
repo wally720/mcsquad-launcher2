@@ -95,4 +95,4 @@ El script `measure.cjs`, los cuatro registros JSON cuadro a cuadro y los PNG est
 
 **Cómo revisar el siguiente corte.** Comparar capturas nativas estables de pantalla completa, con el mismo viewport, escala, tema Overworld, servidor, idioma y perfil sintético. Marcar cada zona por separado como cumplida o pendiente y citar el PNG que lo demuestra. Verificar además el foco y el estado no disponible de Jugar, y que su rectángulo siga en torno a `(22, 420, 936, 84)` sin desplazamiento durante la entrada ni desbordamiento a 980 × 552. Guardar también un registro con movimiento reducido. Una coincidencia geométrica no compensa un criterio visual pendiente.
 
-El siguiente corte empieza por estas tres zonas. El panel del jugador, el prólogo, la navegación restante y la fidelidad de los recursos siguen abiertos incluso si las tres pasan. El selector se valida por separado y este corte no cambia `launch_game`.
+Los cortes anteriores son históricos. Para las siguientes entregas rige [el port original P0–P4](ARCADE_ROADMAP.md), no la reconstrucción por zonas.

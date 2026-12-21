@@ -1,5 +1,11 @@
 # Seguimiento
 
+## Relevo vigente · port original, no reconstrucción
+
+Base limpia `830963f`, respaldo remoto `backup/pre-port-830963f`. Implementar solo en `codex/port-frontend-original`. [Auditoría `6a843a4`](FRONTEND_AUDIT.md): se verificaron los 99 archivos de app/ por tipo en `bb83228`, procedencia de los bloques clave, dependencias y comandos actuales. [Orden al ejecutor](ARCADE_ROADMAP.md): P0, resolver procedencia de Inicio; P1–P2, demostrar vista original en WebView2 antes de integrar. Sin cambios de producto, importación de recursos, pruebas de ejecución ni autorización adicional de activos. F1 y UI-05 siguen abiertos.
+
+## Historial anterior a ADR-007 · no ejecutar sus próximos pasos
+
 **UI-05 · OAuth real confirmado:** el usuario vio la página de confirmación de la versión `75c7b6c` y el perfil QA aislado registró una cuenta activa. `fce846c` localiza en español las respuestas del navegador, con voz de MCSquad Arcade y sin anunciar que la sesión terminó antes de que el launcher la valide. Pasaron las 10 pruebas de autenticación; la regresión comprueba texto UTF-8 y longitud en bytes. Siguiente: seleccionar el servidor real, abrir NeoForge y verificar su cierre normal y limpieza antes de C.
 
 **UI-05 · Entrega B (`75c7b6c`):** durante QA de OAuth el navegador mostró un error aunque el perfil aislado pasó a tener una cuenta activa. Se reprodujo en Windows que el callback respondía después de recibir solo la línea HTTP inicial. Ahora espera las cabeceras completas con límite y conserva la validación y el intercambio existentes. Diez pruebas de autenticación y Clippy de la biblioteca aprobados; la regresión descarta una petición truncada sin consumir el intento y comprueba la recepción completa del 200 al enviar una petición válida con cabeceras largas. Falta repetir OAuth real en navegador con el binario corregido antes de ejecutar NeoForge.

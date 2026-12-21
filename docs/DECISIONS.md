@@ -1,4 +1,8 @@
 # Decisiones técnicas
+
+## ADR-007 — Portar primero la presentación original (aceptada)
+
+Se ratifica ADR-001 sin excepciones a ADR-005/006. La prueba del fatal y la reconstrucción de Inicio no validaron que el frontend original pudiera ejecutarse en Tauri. El [análisis del original](FRONTEND_AUDIT.md) separa presentación y dependencias del escritorio. Primero demostrar en WebView2 una vista original autorizada con datos sintéticos, después integrar el IPC existente. La prueba aislada no cierra F1. No sustituir presentación por aproximaciones sin obstáculo concreto y decisión explícita. Se conserva el núcleo y se reemplaza el orden A–D por [P0–P4](ARCADE_ROADMAP.md).
 ## ADR-001 — Migración selectiva (aceptada)
 Conservar frontend y recursos; sustituir Electron/Helios por Tauri/Rust. No reescritura visual ni adopción de otro launcher. Auditoría previa: 38 archivos principales, 510388 bytes; CSS 138171, EJS 56875, JS interfaz 201106, otros JS 114236. 77.6% es superficie frontend, no porcentaje probado de reutilización. Helios Core 2.3.0: 34 archivos ~148 KB; Nebula: 57 ~195 KB; Distribution Types 1.3.0: 9 ~12 KB. Datos de auditoría previa, reproducir en fase 0.
 ## ADR-002 — Nebula (aceptada)

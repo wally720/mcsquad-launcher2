@@ -1,6 +1,6 @@
 # Matriz de paridad
 
-**UI-05: composición de Inicio recuperada en Windows; paridad abierta.** La [entrega A](UI05_ARCADE_A.md) compara la ventana completa con v1.1.12. B empezó con teclado y selección de servidor en WebView2; faltan OAuth y regresión de Jugar. El inventario del original todavía no es exhaustivo. Ninguna fila se declara cerrada con evidencia parcial.
+**UI-05 pendiente: port original no demostrado.** La [entrega A](UI05_ARCADE_A.md) evalúa una reconstrucción, no la plantilla fuente. OAuth confirmado en el prototipo; no repetirlo como requisito de la prueba visual aislada. Los resultados históricos no certifican la integración nueva.
 
 | ID | Funcionalidad | Criterio |
 |---|---|---|
@@ -39,10 +39,10 @@ La evidencia corresponde a la plataforma, versión y alcance indicados. Una prue
 
 ### Corte de aceptación UI-05 — Windows
 
-Aplicar el [orden A–C y los controles de ventana completa](ARCADE_ROADMAP.md) a este corte. La geometría de Jugar es evidencia parcial; también se evalúan P1, pie y separación entre acceso y sesión activa.
+Aplicar [P0–P4 y sus criterios de salida](ARCADE_ROADMAP.md). Registrar por separado origen autorizado, port aislado, integración y fidelidad final. Los puntos 2 y 3 se verifican respectivamente en P2 y P3.
 
 1. Usar la pantalla autenticada de v1.1.12 como referencia. Consultar el [inventario UI-05](UI05_ASSET_INVENTORY.md) antes de incorporar recursos. Si falta evidencia de licencia, no copiar el recurso ni presentar un sustituto como paridad.
-2. Aplicar primero los [criterios visuales de marquesina, cartucho y Jugar](UI05_VISUAL_COMPARISON.md#criterios-visuales-para-la-marquesina-el-cartucho-y-jugar). Comparar capturas en condiciones equivalentes y registrar un resultado por zona separado de la geometría. Recuperar los controles y transiciones sin cambiar los contratos de cuentas ni `launch_game`; verificar foco y activación por teclado.
+2. Demostrar que se renderiza la presentación original trazable en WebView2. Comparar ventana completa y estados, no solo medidas o tres zonas. No cambiar launch_game ni las cuentas durante la prueba aislada.
 3. Desde la pantalla recuperada, abrir NeoForge con el perfil aislado de QA y confirmar el cierre normal y la limpieza. La prueba anterior de Jugar valida el backend, no el nuevo punto de entrada. Guardar el commit y la evidencia sin datos de cuenta.
 
 La prueba interactiva en Linux/macOS sigue pendiente y no bloquea este corte de Windows. La actualización firmada y el rollback quedan en F6; conservar los paquetes actuales como apoyo de QA.
