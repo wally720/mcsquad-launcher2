@@ -7,3 +7,5 @@ Pendientes: distribución real saneada, inventario exhaustivo, baseline visual y
 
 ## Registro por sesión
 Añadir fecha, directorio, rama, SHA, tareas completadas, evidencia, comandos/pruebas y resultados, bloqueos, esfuerzo/tokens si disponibles y siguiente tarea. Actualizar antes de finalizar sesión y antes de cada push relevante.
+
+Decisiones aprobadas: MIT, repositorio público como destino, primera instalación manual, sin migración Electron, actualizador oficial completo, sin deltas. Visibilidad efectiva pendiente de verificar/cambiar por administrador.
