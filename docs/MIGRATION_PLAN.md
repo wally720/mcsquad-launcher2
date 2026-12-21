@@ -1,4 +1,7 @@
 # Plan de migración
+
+**Prioridad visual F0/F1 → UI-05:** seguir la [hoja de ruta de Arcade](ARCADE_ROADMAP.md). La próxima entrega es Inicio autenticado completo en Overworld (A), después interacción (B), fidelidad y funciones (C) y resto del recorrido (D). No cerrar F1 por geometría ni reabrir el núcleo por diferencias de presentación.
+
 - [ ] F0 Caracterización: fijar SHAs y versiones reales; inventario de pantallas/funciones, distribución real saneada, comandos Java redactados, baseline visual/rendimiento, licencias. Cierre: matriz completa con referencias y fixtures.
 - [ ] F1 Tauri/Vite+: prueba vertical con pantalla original, IPC real, build reproducible. Cierre: aplicación ejecutable sin Electron y comparación visual.
 - [ ] F2 Núcleo: contratos de distribución, caché, rutas, configuración, instancias. Cierre: fixtures comparados con comportamiento original, incluidos errores.

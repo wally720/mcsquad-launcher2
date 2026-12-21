@@ -1,5 +1,7 @@
 # Seguimiento
 
+**Relevo visual · base `ce030b4`:** [diagnóstico y próxima entrega A](ARCADE_ROADMAP.md). Revisados PNG nativos de `bb83228` y `39d2761`, historial, HTML, CSS y estados de cuenta. Pendiente la ventana autenticada completa, incluido P1 y el acceso fuera de contexto bajo el pie. Coordinar el selector local no incluido en las capturas. Sin cambios de producto ni nueva ejecución. Este orden prevalece sobre los «siguientes pasos» históricos de UI-05.
+
 F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase. La siguiente entrega es recuperar la pantalla principal autenticada de Squad Arcade en Windows según el [corte UI-05](PARITY_MATRIX.md#corte-de-aceptación-ui-05--windows). La evidencia existente y sus límites quedan registrados en la matriz; la actualización firmada y el rollback siguen pendientes según el [plan](MIGRATION_PLAN.md).
 
 | Fase | Tareas verificables pendientes |
