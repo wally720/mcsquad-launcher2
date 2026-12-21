@@ -54,11 +54,13 @@ main {
   place-items: center;
 }
 
+.startup-status,
 .startup-error {
   max-width: 310px;
   text-align: center;
 }
 
+.startup-status h1,
 .startup-error h1 {
   max-width: 290px;
   margin: 0 auto 18px;

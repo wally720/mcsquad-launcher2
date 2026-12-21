@@ -17,6 +17,6 @@ npm ci
 npm run tauri -- dev
 ```
 
-Esta prueba vertical reproduce deliberadamente el estado fatal de distribución de v1.1.12. Los controles actúan sobre la ventana nativa. La pantalla usa tipografía del sistema hasta verificar los permisos de las fuentes originales.
+Al arrancar, el launcher consulta el catálogo de producción y recurre a la última copia válida si falla la conexión. La vista de arranque muestra el resultado de esa consulta. El binario acepta `--preview-startup-error` para reproducir el error fatal de v1.1.12 durante QA. La pantalla usa tipografía del sistema hasta verificar los permisos de las fuentes originales.
 
 Para verificar el frontend, ejecutar `npm run check` y `npm run build`. Para construir el binario de escritorio sin instalador, ejecutar `npm run tauri -- build --no-bundle -- --locked`.

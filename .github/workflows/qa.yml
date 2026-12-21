@@ -32,7 +32,7 @@ jobs:
         run: |
           xvfb-run -s "-screen 0 1920x1080x24" bash -e <<'SH'
           export GDK_BACKEND=x11 GDK_SCALE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
-          src-tauri/target/release/mcsquad-launcher &
+          src-tauri/target/release/mcsquad-launcher --preview-startup-error &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
           clicked=false

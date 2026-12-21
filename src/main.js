@@ -5,8 +5,28 @@ import "./style.css";
 const minimize = document.querySelector("#minimize");
 const maximize = document.querySelector("#maximize");
 const closeButtons = document.querySelectorAll("[data-close]");
+const status = document.querySelector("#startup-status");
+const statusHeading = status.querySelector("h1");
+const startupError = document.querySelector(".startup-error");
 
 if (isTauri()) {
+  startupError.hidden = true;
+  status.hidden = false;
+
+  invoke("initialize_launcher")
+    .then((result) => {
+      if (result === "ready") {
+        statusHeading.textContent = "Launcher listo";
+      } else {
+        status.hidden = true;
+        startupError.hidden = false;
+      }
+    })
+    .catch((error) => {
+      statusHeading.textContent =
+        typeof error === "string" ? error : "No se pudo iniciar el launcher.";
+    });
+
   const window = getCurrentWindow();
   minimize.addEventListener("click", () => window.minimize());
   maximize.addEventListener("click", () => window.toggleMaximize());
