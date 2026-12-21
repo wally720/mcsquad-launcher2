@@ -13,7 +13,9 @@ Nebula existente → distribution.json/Firebase → núcleo Rust → IPC Tauri 2
 | Auth | OAuth2/PKCE si registro Microsoft lo permite; cadena Xbox/Minecraft completa |
 | Credenciales | Almacén seguro del SO |
 | Logs | tracing, redacción de secretos |
-| Actualizaciones | Tauri Updater, transición Electron por validar |
+| Actualizaciones | Tauri Updater, paquetes completos firmados; primera instalación manual, sin migración Electron |
 | CI | GitHub Actions, Cargo test y QA frontend |
 
 Versiones concretas de crates pendientes de validación y bloqueo. Núcleo modular independiente de IPC, sin fragmentación prematura en crates. Módulos: auth, distribution, downloads, repair, java, launch, config, mods, server status, Discord, updates. IPC tipado y permisos mínimos. Extracción segura, descargas atómicas, validación de integridad, cancelación y recuperación. Windows x64, macOS Intel/ARM y Linux; comprobar WebView2/WKWebView/WebKitGTK. No exigir Node.js en ejecución.
+
+Distribución: GitHub Actions por tag, matriz multiplataforma, GitHub Releases de este repositorio, manifiesto latest.json y firmas del actualizador. Una fuente de versión sincronizada. Sin actualizaciones diferenciales ni migración Electron.
