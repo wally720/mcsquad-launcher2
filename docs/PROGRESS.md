@@ -75,3 +75,9 @@ F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - Reqwest en worker síncrono: sólo HTTPS al bucket de producción de Nebula, sin redirecciones y con límites de conexión/transferencia. El flujo se valida en un temporal, no reemplaza archivos sanos y no publica respuestas inválidas.
 - Windows: 19/19 pruebas y Clippy sin avisos. HTTP local cubre descarga, corrupción, respuesta truncada, 302 y 404. El catálogo 1.0.116 de producción se verificó con un File real de 87 bytes en directorio aislado: instalación desde cero, omisión cuando válido y reparación tras corrupción inducida. No se tocó ninguna instalación existente.
+
+## F3 · Lote Nebula limpio y reparación
+
+- Plan previo de destinos/URLs del servidor y módulos anidados, con rechazo de destinos duplicados y enlaces o puntos de reanálisis existentes dentro del directorio de juego. Transferencia atómica por artefacto, no por lote. Se recorren también los mods opcionales que permanecen en el almacén común.
+- QA Windows, catálogo real 1.0.116 (804 492 348 bytes declarados) en un árbol nuevo: 170/170 archivos instalados en 50,8 s; tras dañar un archivo de la instancia de QA, 1 reparado y 169 intactos en 8,9 s. Una tercera pasada omitió los 170. Tiempos de una muestra local, no benchmark. No se escribió en la instalación original.
+- Pruebas Rust del lote y transporte: 20/20 y Clippy sin avisos. Este lote sólo instala artefactos Nebula; no incluye todavía assets/bibliotecas base de Mojang, extracción ni Java automático.

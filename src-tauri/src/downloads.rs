@@ -1,6 +1,8 @@
-use crate::distribution::Artifact;
+use crate::distribution::{Artifact, Module, Server};
+use crate::layout::Layout;
 use md5::{Digest, Md5};
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
+use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
@@ -115,18 +117,65 @@ impl ArtifactDownloader {
             .map_err(|error| io::Error::other(error.without_url()))
     }
 
+    /// Install or repair all catalog artifacts (including optional mods kept in the shared store).
+    /// Catalog paths are preflighted before the first transfer. Writes are atomic per artifact.
+    pub fn repair_server(&self, layout: &Layout, server: &Server) -> io::Result<RepairReport> {
+        let artifacts = server_artifacts(layout, server)?;
+        let mut report = RepairReport::default();
+        for (path, artifact, url) in artifacts {
+            if repair_from(&self.0, &path, artifact, url)? {
+                report.repaired += 1;
+            } else {
+                report.unchanged += 1;
+            }
+        }
+        Ok(report)
+    }
+
     /// Repair a file in a trusted game directory. Returns false when no transfer was needed.
     pub fn repair(&self, path: &Path, artifact: &Artifact) -> io::Result<bool> {
-        let url = Url::parse(&artifact.url)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid artifact URL"))?;
-        if !trusted_artifact_url(&url) {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidData,
-                "untrusted artifact URL",
-            ));
-        }
+        let url = artifact_url(artifact)?;
         repair_from(&self.0, path, artifact, url)
     }
+}
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RepairReport {
+    pub repaired: usize,
+    pub unchanged: usize,
+}
+
+fn server_artifacts<'a>(
+    layout: &Layout,
+    server: &'a Server,
+) -> io::Result<Vec<(std::path::PathBuf, &'a Artifact, Url)>> {
+    let mut pending: Vec<&Module> = server.modules.iter().rev().collect();
+    let mut paths = HashSet::new();
+    let mut artifacts = Vec::new();
+    while let Some(module) = pending.pop() {
+        let path = layout.artifact_file_for_write(&server.id, module)?;
+        if !paths.insert(path.to_string_lossy().to_lowercase()) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "duplicate artifact destination",
+            ));
+        }
+        artifacts.push((path, &module.artifact, artifact_url(&module.artifact)?));
+        pending.extend(module.sub_modules.iter().rev());
+    }
+    Ok(artifacts)
+}
+
+fn artifact_url(artifact: &Artifact) -> io::Result<Url> {
+    let url = Url::parse(&artifact.url)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid artifact URL"))?;
+    if !trusted_artifact_url(&url) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "untrusted artifact URL",
+        ));
+    }
+    Ok(url)
 }
 
 fn trusted_artifact_url(url: &Url) -> bool {
@@ -365,5 +414,45 @@ mod tests {
 
         let offline = Url::parse("http://127.0.0.1:1").unwrap();
         assert!(!repair_from(&client, &path, &expected, offline).unwrap());
+    }
+
+    #[test]
+    fn preflights_nested_paths_and_never_writes_through_an_unusable_directory() {
+        use crate::{distribution::Distribution, settings::Settings};
+        let tmp = tempfile::tempdir().unwrap();
+        let layout = Layout::new(tmp.path().to_path_buf(), &Settings::default()).unwrap();
+        let mut distribution = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let server = &mut distribution.servers[0];
+        server.modules.truncate(1);
+        server.modules[0].sub_modules.truncate(1);
+        server.modules[0].sub_modules[0].sub_modules.clear();
+        server.modules[0].artifact.url =
+            "https://storage.googleapis.com/launcher-2f69b.firebasestorage.app/launcher/l.jar"
+                .into();
+        server.modules[0].sub_modules[0].artifact.url = server.modules[0].artifact.url.clone();
+        let plan = server_artifacts(&layout, server).unwrap();
+        assert_eq!(plan.len(), 2);
+        assert!(
+            plan[0]
+                .0
+                .starts_with(tmp.path().join("game/common/libraries"))
+        );
+        assert!(
+            plan[1]
+                .0
+                .starts_with(tmp.path().join("game/common/versions"))
+        );
+        assert!(!tmp.path().join("game").exists());
+        let root = tmp.path().join("game");
+        fs::create_dir(&root).unwrap();
+        fs::write(root.join("common"), b"existing").unwrap();
+        assert_eq!(
+            server_artifacts(&layout, server).unwrap_err().kind(),
+            io::ErrorKind::InvalidInput
+        );
+        assert_eq!(fs::read(root.join("common")).unwrap(), b"existing");
     }
 }

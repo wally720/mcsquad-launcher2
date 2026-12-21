@@ -1,6 +1,7 @@
 use crate::distribution::{ArtifactRoot, LocationError, Module, checked_component};
 use crate::settings::{Settings, SettingsError};
 use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 #[derive(Debug)]
 pub struct Layout {
@@ -45,6 +46,56 @@ impl Layout {
         };
         Ok(base.join(artifact.relative_path))
     }
+    /// Resolve a remote artifact under the chosen game root without traversing existing links.
+    pub(crate) fn artifact_file_for_write(
+        &self,
+        server: &str,
+        module: &Module,
+    ) -> io::Result<PathBuf> {
+        let file = self.artifact_file(server, module).map_err(|_| {
+            io::Error::new(io::ErrorKind::InvalidData, "invalid catalog artifact path")
+        })?;
+        for ancestor in file.ancestors().skip(1) {
+            if !ancestor.starts_with(&self.game_data) {
+                break;
+            }
+            match fs::symlink_metadata(ancestor) {
+                Ok(metadata) if metadata.is_dir() && !is_link(&metadata) => {}
+                Ok(_) => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        "artifact parent is not a regular directory",
+                    ));
+                }
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+        }
+        match fs::symlink_metadata(&file) {
+            Ok(metadata) if metadata.is_file() && !is_link(&metadata) => {}
+            Ok(_) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "artifact destination is not a regular file",
+                ));
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        Ok(file)
+    }
+}
+
+#[cfg(windows)]
+fn is_link(metadata: &fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
+#[cfg(not(windows))]
+fn is_link(metadata: &fs::Metadata) -> bool {
+    metadata.file_type().is_symlink()
 }
 
 #[cfg(test)]
