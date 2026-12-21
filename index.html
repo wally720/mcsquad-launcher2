@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCSquad Launcher Arcade</title>
+  </head>
+  <body>
+    <header class="titlebar" data-tauri-drag-region>
+      <span class="title" data-tauri-drag-region>MCSquad Launcher Arcade</span>
+      <div class="window-actions" aria-label="Controles de ventana">
+        <button type="button" id="minimize" aria-label="Minimizar">−</button>
+        <button type="button" id="maximize" aria-label="Maximizar o restaurar">□</button>
+        <button type="button" data-close aria-label="Cerrar ventana">×</button>
+      </div>
+    </header>
+    <main>
+      <section class="startup-error" aria-labelledby="error-heading">
+        <h1 id="error-heading">Error Fatal: No se Pudo Cargar el Índice de Distribución</h1>
+        <p>
+          No se pudo establecer una conexión con nuestros servidores para descargar el índice de
+          distribución. No había copias locales disponibles para cargar.
+        </p>
+        <p>
+          El índice de distribución es un archivo esencial que proporciona la información más
+          reciente del servidor. El launcher no puede iniciar sin él. Asegúrate de estar conectado a
+          internet y reinicia la aplicación.
+        </p>
+        <button type="button" class="close-button" data-close>Cerrar</button>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

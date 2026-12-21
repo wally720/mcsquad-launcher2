@@ -1,0 +1,95 @@
+:root {
+  color: #fff;
+  background: #171614;
+  font-family: system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.titlebar {
+  display: flex;
+  position: absolute;
+  inset: 0 0 auto;
+  justify-content: space-between;
+  align-items: center;
+  height: 22px;
+  user-select: none;
+}
+
+.title {
+  padding-left: 12px;
+  font-size: 14px;
+  letter-spacing: 0.1px;
+}
+
+.window-actions {
+  display: flex;
+}
+
+.window-actions button {
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font:
+    16px / 1 system-ui,
+    sans-serif;
+}
+
+.window-actions button:not(:disabled):hover {
+  background: #ffffff24;
+}
+
+main {
+  display: grid;
+  min-height: 100vh;
+  padding: 32px 16px 8px;
+  box-sizing: border-box;
+  place-items: center;
+}
+
+.startup-error {
+  max-width: 310px;
+  text-align: center;
+}
+
+.startup-error h1 {
+  max-width: 290px;
+  margin: 0 auto 18px;
+  font-size: 21px;
+  line-height: 1.26;
+  letter-spacing: 0.3px;
+}
+
+.startup-error p {
+  margin: 0 auto 16px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.close-button {
+  padding: 0 8px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  color: inherit;
+  background: transparent;
+  font:
+    600 13px / 18px system-ui,
+    sans-serif;
+}
+
+.close-button:not(:disabled):hover {
+  background: #fff;
+  color: #171614;
+}
+
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

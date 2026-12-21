@@ -29,3 +29,10 @@ F0 en curso. F1–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGR
 - El usuario autorizó las pruebas de cuenta y aplazó el inicio de sesión manual. Se cerró el launcher de prueba y se eliminó el perfil temporal creado para el ingreso. Sin autenticación ni datos de cuenta registrados.
 - QA incremental. Siete casos del lector original en HTTP local aprobados. Se verificaron los manifiestos Mojang 1.21.1 y 26.4.1 y NeoForge 21.1.248. Se ejecutó el constructor de argumentos original con entradas sintéticas, con cinco exclusiones de classpath confirmadas. Se corrigió la descripción previa del módulo sin MD5.
 - Pendientes de F0. Ingreso interactivo, revisión de pantallas autenticadas, lanzamiento Java real con argumentos redactados, medición de reparación y autorización de redistribución de recursos. El ejercicio sintético sirve de referencia para F4. Repositorio aún privado y sin publicación de release. Esfuerzo y tokens sin medición fiable.
+
+## Desarrollo autónomo del 21 de diciembre de 2026 UTC
+
+- Directorio `/workspace/mcsquad-launcher2`, rama `codex/f0-caracterizacion`, base `f2cc8ecf3cc88188e9fd2ed6e1a230ffc2f56091` y árbol inicial limpio.
+- El usuario pidió continuar sin intervención. F0 conserva pendientes las pruebas autenticadas y la autorización de recursos. Se inició F1 con el estado de error de distribución, reproducible sin cuenta ni recursos heredados.
+- Se añadió la base de Tauri 2 y Vite+ con lockfiles, controles de ventana por IPC, permisos acotados a la ventana principal y QA en Linux sin publicación. La prueba muestra el error de distribución de forma deliberada. Usa tipografía del sistema e icono provisional propio. En fase F2 el núcleo de distribución deberá conducir los estados reales.
+- Verificados `npm run check`, `npm run build` y `cargo fmt --check`. Compilación nativa, cierre por IPC y comparación visual pendientes en este bloque.
