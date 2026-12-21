@@ -248,3 +248,8 @@ F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase.
 
 - Sobre `7b60153`, CSS añade una entrada escalonada de cabecera, tarjetas, Jugar y pie. Sólo se activa con `prefers-reduced-motion: no-preference`; Jugar aumenta su opacidad sin trasladarse ni cambiar de tamaño.
 - [Medición desde el índice en Edge para Windows](UI05_VISUAL_COMPARISON.md#cuarta-medición-entrada-de-arcade): cinco animaciones activas con movimiento normal y cero con reducción. En 44 muestras por escenario, Jugar siguió en `(22, 420)` con 936 × 84 px. Pasaron formato y `git diff --cached --check`. No cambiaron el selector local ni `launch_game`. Siguiente: comparación nativa; no se verificó la intro completa.
+
+## UI-05 — Comparación de ventanas nativas en Windows
+
+- [Medición nativa](UI05_VISUAL_COMPARISON.md#quinta-medición-ventanas-nativas-de-windows) de Electron v1.1.12 (`bb83228`) y Tauri (`39d2761`): cuatro escenarios a 980 × 552 CSS px, escala 1,25 y perfiles sintéticos. Jugar no se movió en ninguna muestra visible; el rectángulo de Tauri difiere del original como máximo 0,4 px CSS. El original conserva un fundido de pantalla con reducción de movimiento; Tauri no.
+- La comparación no abarca el prólogo completo, juego ni paquetes candidatos. No se modificaron el producto, el selector local ni `launch_game`. Siguiente: verificar el selector de servidor en un bloque separado.

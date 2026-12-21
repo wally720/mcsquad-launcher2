@@ -64,4 +64,19 @@ El área cliente y la de desplazamiento midieron 980 × 552 px; los controles de
 
 El comparador leyó el índice sin el selector local (`ARCADE_REF=INDEX`, `ARCADE_HEIGHT=1`, `ARCADE_ENTRANCE=1`). Midió Jugar cuadro a cuadro durante los primeros 700 ms, a 980 × 552. No se detectó desbordamiento en el estado estable y ambos PNG finales coinciden con el corte anterior. `entrance/metrics.json` y las capturas quedan en el directorio local de evidencia.
 
-Es una aproximación a la secuencia de v1.1.12, no una réplica de todas sus transiciones. Siguiente: comparar los clientes nativos y mantener fuera los recursos sin permiso acreditado del [inventario UI-05](UI05_ASSET_INVENTORY.md).
+## Quinta medición: ventanas nativas de Windows
+
+**Jugar conserva casi exactamente la geometría original, pero la entrada visible todavía difiere.** A 980 × 552 CSS px y escala nativa **1,25**, la mayor diferencia del rectángulo estable fue 0,4 px CSS. En el original quedó un fundido de la pantalla aun con movimiento reducido; Tauri mostró Arcade inmediatamente con esa preferencia.
+
+- Original: fuentes sin cambios de `bb83228` (v1.1.12), ejecutadas en Electron 45.5.0, Chromium `156.0.8078.109`. Se usó el modo de desarrollo y se desactivó el prólogo para medir el acceso directo a Arcade.
+- Tauri: compilación local de depuración de `39d2761`, sin empaquetar, con identidad aislada de QA y WebView2 `159.0.4402.72`. Ambos clientes usaron perfiles sintéticos en disco; no se simuló IPC, no se usaron credenciales reales ni se pulsó Jugar.
+- La captura se conectó a la ventana visible y se comprobó el área cliente del documento. Fue necesario ajustar el tamaño de contenido de Electron para llegar a 980 × 552 sin emular el viewport. Sólo se emuló la preferencia de movimiento. Se registraron la animación de cabecera antes y después de aparecer la pantalla y el rectángulo de Jugar en cada cuadro visible.
+
+| Cliente y preferencia | Cuadros visibles | Entrada observada | Jugar `(x, y, ancho, alto)` |
+|---|---:|---|---|
+| Electron, normal | 107 | Cabecera animada en 21 muestras antes de mostrarse Arcade; fundido de la pantalla visible durante unos 984 ms. | `(22, 420, 936, 84)`, sin cambios |
+| Electron, reducida | 108 | Cabecera sin animación; el fundido de la pantalla siguió activo durante unos 984 ms. | `(22, 420, 936, 84)`, sin cambios |
+| Tauri, normal | 99 | Cabecera animada en 16 muestras ya visibles. El contenedor no cambia de opacidad. | `(21,8; 419,8; 936,4; 84)`, sin cambios |
+| Tauri, reducida | 104 | Cabecera y contenedor visibles de inmediato, sin transición observada. | `(21,8; 419,8; 936,4; 84)`, sin cambios |
+
+El script `measure.cjs`, los cuatro registros JSON cuadro a cuadro y los PNG estables quedan sólo en `%LOCALAPPDATA%\Temp\opencode\arcade-native-39d2761` (registros y capturas en `evidence/`). Esta medición no cubre el prólogo, la fidelidad de fuente y arte, ni una instalación candidata. Se mantiene la omisión total de animación en Tauri con movimiento reducido; no se agrega el fundido residual del original. El [inventario UI-05](UI05_ASSET_INVENTORY.md) sigue delimitando los recursos pendientes de permiso.
