@@ -48,7 +48,13 @@ async fn initialize_launcher(
             .map(|loaded| *catalog = Some(loaded)),
     };
     match result {
-        Ok(()) => Ok(StartupStatus::Ready),
+        Ok(()) => {
+            #[cfg(debug_assertions)]
+            if let Some(loaded) = catalog.as_ref() {
+                eprintln!("Startup catalog: {:?}", loaded.source);
+            }
+            Ok(StartupStatus::Ready)
+        }
         Err(LoadError::Unavailable { .. }) => Ok(StartupStatus::DistributionUnavailable),
         Err(LoadError::CacheWrite(_)) => Err("No se pudo guardar el índice de distribución."),
         Err(LoadError::Worker(_)) => Err("No se pudo cargar el índice de distribución."),

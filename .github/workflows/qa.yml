@@ -62,6 +62,33 @@ jobs:
           echo "The launcher did not exit after clicking Cerrar" >&2
           exit 1
           SH
+      - name: Verify normal startup uses disk cache without network
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash -e <<'SH'
+          profile=$(mktemp -d)
+          export XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache"
+          export GDK_BACKEND=x11 GDK_SCALE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+          export HTTPS_PROXY=http://127.0.0.1:1 NO_PROXY=
+          cache="$XDG_DATA_HOME/com.mcsquad.launcher/catalog/distribution.json"
+          fixture=docs/fixtures/distribution-v1.0.116.sanitized.json
+          mkdir -p "$(dirname "$cache")"
+          cp "$fixture" "$cache"
+          src-tauri/target/debug/mcsquad-launcher >"$profile/startup.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            kill -0 "$app_pid" 2>/dev/null || break
+            if grep -qx 'Startup catalog: Cache' "$profile/startup.log"; then
+              cmp "$fixture" "$cache"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$profile/startup.log"
+          echo "Normal startup did not load the isolated disk cache." >&2
+          exit 1
+          SH
+
       - name: Upload startup screenshot
         uses: actions/upload-artifact@v7
         if: always()
