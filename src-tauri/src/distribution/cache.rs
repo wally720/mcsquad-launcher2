@@ -1,7 +1,8 @@
 use super::{Distribution, LocationError, Module, checked_component};
+use crate::storage::write_atomically;
 use std::fs;
-use std::io::{self, Write};
-use std::path::{Path, PathBuf};
+use std::io;
+use std::path::PathBuf;
 
 const CATALOG_FILE: &str = "distribution.json";
 
@@ -31,8 +32,7 @@ impl CatalogCache {
 
     pub fn replace(&self, bytes: &[u8]) -> Result<Distribution, CacheError> {
         let catalog = validated_catalog(bytes)?;
-        fs::create_dir_all(&self.directory).map_err(CacheError::Io)?;
-        write_catalog(&self.directory, &self.path(), bytes).map_err(CacheError::Io)?;
+        write_atomically(&self.path(), bytes).map_err(CacheError::Io)?;
         Ok(catalog)
     }
 
@@ -55,16 +55,6 @@ fn validated_catalog(bytes: &[u8]) -> Result<Distribution, CacheError> {
         validate_modules(&server.modules).map_err(CacheError::Location)?;
     }
     Ok(catalog)
-}
-
-fn write_catalog(directory: &Path, destination: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut temporary = tempfile::NamedTempFile::new_in(directory)?;
-    temporary.write_all(bytes)?;
-    temporary.as_file().sync_all()?;
-    temporary
-        .persist(destination)
-        .map_err(|failure| failure.error)?;
-    Ok(())
 }
 
 #[cfg(test)]

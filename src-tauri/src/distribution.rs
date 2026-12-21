@@ -213,7 +213,7 @@ fn maven_path(id: &str) -> Result<PathBuf, LocationError> {
 }
 
 // Catalog paths use forward slashes and must map to a single safe component on all target OSes.
-fn checked_component(component: &str) -> Result<&str, LocationError> {
+pub(crate) fn checked_component(component: &str) -> Result<&str, LocationError> {
     let stem = component
         .split('.')
         .next()

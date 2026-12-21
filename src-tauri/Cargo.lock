@@ -1753,6 +1753,7 @@ dependencies = [
  "tauri-build",
  "tempfile",
  "tokio",
+ "toml",
 ]
 
 [[package]]
