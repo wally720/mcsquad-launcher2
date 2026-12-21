@@ -17,14 +17,43 @@
     <main>
       <section id="startup-status" class="startup-status" hidden>
         <div role="status"><h1>Iniciando MCSquad Launcher…</h1></div>
-        <section id="accounts" aria-labelledby="accounts-heading" hidden>
-          <h2 id="accounts-heading">Cuentas de Minecraft</h2>
-          <div class="account-actions" hidden>
-            <label for="account">Cuenta activa</label>
-            <select id="account"></select>
-            <button type="button" id="forget-account">Cerrar sesión local</button>
+        <section id="accounts" aria-label="MCSquad Arcade" hidden>
+          <div class="arcade" data-theme="overworld" hidden>
+            <header class="arcade-header">
+              <h2>MCSquad <span>Arcade</span></h2>
+              <span aria-current="page">Inicio</span>
+              <button type="button" id="open-theme" aria-haspopup="dialog">Tema</button>
+            </header>
+            <div class="arcade-stage">
+              <article class="arcade-game" aria-labelledby="arcade-game-title">
+                <span>Partida seleccionada</span>
+                <h3 id="arcade-game-title">Minecraft</h3>
+                <button type="button" id="play" disabled>Jugar</button>
+              </article>
+              <div class="account-actions" hidden>
+                <span class="arcade-player" aria-hidden="true">P1</span>
+                <label for="account">Cuenta activa</label>
+                <select id="account"></select>
+                <button type="button" id="forget-account">Cerrar sesión local</button>
+              </div>
+            </div>
+            <footer class="arcade-footer">
+              MCSquad Network <span aria-hidden="true">1UP</span>
+            </footer>
+            <dialog id="theme-dialog" aria-labelledby="theme-title">
+              <form method="dialog">
+                <h3 id="theme-title">Tema de la cabina</h3>
+                <label for="arcade-theme">Paleta</label>
+                <select id="arcade-theme" autofocus>
+                  <option value="overworld">Overworld Daybreak</option>
+                  <option value="creeper">Creeper Circuit</option>
+                  <option value="nether">Nether Forge</option>
+                  <option value="ender">Ender Rift</option>
+                </select>
+                <button type="submit">Cerrar</button>
+              </form>
+            </dialog>
           </div>
-          <button type="button" id="play" disabled>Jugar</button>
           <button type="button" id="sign-in">Iniciar sesión con Microsoft</button>
           <button type="button" id="cancel-sign-in" hidden>Cancelar inicio de sesión</button>
           <p id="account-status" role="status"></p>

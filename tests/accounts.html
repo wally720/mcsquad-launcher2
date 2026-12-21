@@ -17,6 +17,10 @@
       const html = await (await fetch("../index.html")).text();
       const page = new DOMParser().parseFromString(html, "text/html");
       document.body.append(page.querySelector("#accounts"));
+      const arcade = document.querySelector(".arcade");
+      const themeDialog = find("theme-dialog");
+      const themeButton = find("open-theme");
+      const theme = find("arcade-theme");
       const account = find("account");
       const signIn = find("sign-in");
       const cancel = find("cancel-sign-in");
@@ -43,7 +47,7 @@
             reject("Sign-in cancelled.");
             return;
           case "select_account":
-            assert(args.account === "other", "Selection must send the profile ID");
+            assert(Object.hasOwn(profiles, args.account), "Selection must send the profile ID");
             if (rejectSelection) throw "Selection failed.";
             selected = args.account;
             return;
@@ -64,6 +68,7 @@
       });
 
       assert(account.parentElement.hidden && !signIn.disabled, "Empty account list");
+      assert(arcade.hidden, "Arcade is hidden without profiles");
       assert(play?.disabled, "Play is disabled without an active account");
       signIn.click();
       assert(signIn.disabled && !cancel.hidden, "Sign-in is cancellable and cannot be repeated");
@@ -78,7 +83,16 @@
       finish();
       await tick();
       assert(!account.parentElement.hidden && account.value === "player", "Selected profile");
+      assert(!arcade.hidden, "Arcade is shown with the account");
       assert(account.selectedOptions[0].textContent === "<b>Player</b>", "Names render as text");
+      themeButton.focus();
+      themeButton.click();
+      assert(themeDialog.open && document.activeElement === theme, "Theme dialog focuses palette");
+      theme.value = "ender";
+      theme.dispatchEvent(new Event("change"));
+      assert(arcade.dataset.theme === "ender", "Palette changes the arcade theme");
+      themeDialog.close();
+      assert(document.activeElement === themeButton, "Theme dialog restores focus");
       account.value = "other";
       account.dispatchEvent(new Event("change"));
       await tick();
@@ -108,6 +122,13 @@
       await tick();
       assert(account.value === "" && forget.disabled, "Signing out clears the active profile");
       assert(play.disabled, "Signing out disables Play");
+      assert(!arcade.hidden, "The remaining profile can still be selected");
+      account.value = "player";
+      account.dispatchEvent(new Event("change"));
+      await tick();
+      forget.click();
+      await tick();
+      assert(arcade.hidden, "Signing out of the last account hides Arcade");
       output.textContent = "PASS: account controls";
     } catch (error) {
       output.textContent = `FAIL: ${error}`;

@@ -1,5 +1,9 @@
 export async function showAccounts(invoke) {
   const section = document.querySelector("#accounts");
+  const arcade = section.querySelector(".arcade");
+  const themeButton = section.querySelector("#open-theme");
+  const themeDialog = section.querySelector("#theme-dialog");
+  const theme = section.querySelector("#arcade-theme");
   const actions = section.querySelector(".account-actions");
   const account = section.querySelector("#account");
   const forget = section.querySelector("#forget-account");
@@ -12,9 +16,15 @@ export async function showAccounts(invoke) {
   function unlock() {
     controls.forEach((control) => (control.disabled = false));
     const hasActiveAccount = !actions.hidden && Boolean(account.value);
+    arcade.hidden = actions.hidden;
     play.disabled = !hasActiveAccount;
     forget.disabled = !hasActiveAccount;
   }
+
+  themeButton.addEventListener("click", () => themeDialog.showModal());
+  theme.addEventListener("change", () => {
+    arcade.dataset.theme = theme.value;
+  });
 
   async function refresh() {
     try {
@@ -71,7 +81,12 @@ export async function showAccounts(invoke) {
     }
     unlock();
     if (playing && !play.disabled && document.activeElement === document.body) play.focus();
-    if (signingIn && document.activeElement === document.body) signIn.focus();
+    if (signingIn && document.activeElement === document.body) {
+      (arcade.hidden ? signIn : play.disabled ? account : play).focus();
+    }
+    if (command === "forget_account" && arcade.hidden && document.activeElement === document.body) {
+      signIn.focus();
+    }
   }
 
   signIn.addEventListener("click", () => run("sign_in_microsoft"));

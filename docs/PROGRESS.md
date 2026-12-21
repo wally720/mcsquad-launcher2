@@ -215,3 +215,9 @@ F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase.
 
 - [Inventario UI-05](UI05_ASSET_INVENTORY.md) contrastado con el Git de referencia `bb83228`: existen las seis referencias gráficas locales únicas de la plantilla y 37 fondos JPG. Los avisos disponibles no acreditan el permiso de redistribución del sello, los SVG, las fuentes, los fondos ni el audio. No se incorporaron recursos ni se cambió la ejecución nativa.
 - Siguiente: reconstruir la composición con código propio y recursos autorizados sin sustituir `launch_game`. Mantener la paridad visual abierta hasta resolver los recursos retenidos y verificar el corte en Windows.
+
+## UI-05 — Primer corte autenticado de Squad Arcade
+
+- Cabecera, tarjeta de partida, panel de cuenta y selector modal de las cuatro paletas, con HTML y CSS propios. El selector nativo conserva el foco al cerrar. El mismo botón invoca `launch_game` sin argumentos; no hubo cambios en Rust. No se incorporaron recursos retenidos ni dependencias.
+- Windows: compilación web y binario QA con frontend empotrado aprobados. La prueba de cuentas en Edge pasó con IPC simulado. En WebView2 real, Espacio abrió Tema, Escape devolvió el foco, Tab llegó a Jugar y Espacio inició la preparación desde la pantalla autenticada.
+- Sigue abierta la paridad visual: el tema no persiste, y faltan los recursos autorizados, datos de servidor, avatar, animaciones y destinos de navegación restantes. No se publicó un release.

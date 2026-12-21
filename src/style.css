@@ -79,14 +79,126 @@ main {
   margin-bottom: 13px;
 }
 
-#accounts h2 {
-  font-size: 16px;
+.startup-status:has(.arcade:not([hidden])) {
+  width: min(100%, 54rem);
+  max-width: none;
 }
 
-.account-actions:not([hidden]) {
-  display: grid;
-  gap: 6px;
+.arcade {
+  --arcade-accent: #91e6c4;
+  --arcade-glow: #285780;
   margin-bottom: 12px;
+  border: 1px solid var(--arcade-accent);
+  background: #101923;
+  color: #fff;
+  text-align: left;
+}
+
+.arcade[data-theme="creeper"] {
+  --arcade-accent: #b7ed77;
+  --arcade-glow: #34561f;
+}
+
+.arcade[data-theme="nether"] {
+  --arcade-accent: #ffad82;
+  --arcade-glow: #772d21;
+}
+
+.arcade[data-theme="ender"] {
+  --arcade-accent: #dec0ff;
+  --arcade-glow: #54327a;
+}
+
+.arcade-header,
+.arcade-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 20px;
+}
+
+.arcade-header h2 {
+  margin: 0;
+}
+
+.arcade-header h2 span,
+.arcade-footer,
+.arcade-player,
+.arcade-game > span,
+.arcade-header [aria-current] {
+  color: var(--arcade-accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arcade-stage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 16px;
+  padding: clamp(16px, 4vw, 40px);
+  background:
+    linear-gradient(#ffffff13 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, #ffffff13 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(ellipse at top left, var(--arcade-glow), #151b2b 80%);
+}
+
+.arcade-game,
+.account-actions:not([hidden]),
+#theme-dialog form {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.arcade-game,
+.account-actions {
+  min-width: 0;
+  border: 1px solid #ffffff40;
+  background: #101923;
+  padding: 18px;
+}
+
+.arcade-game h3,
+#theme-dialog h3 {
+  margin: 0;
+}
+
+.arcade button,
+.arcade select {
+  min-height: 36px;
+  max-width: 100%;
+  border: 1px solid var(--arcade-accent);
+  background: #101923;
+  color: #fff;
+  padding: 4px 10px;
+  font: inherit;
+}
+
+#play {
+  min-height: 54px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+#play:not(:disabled) {
+  background: var(--arcade-accent);
+  color: #101923;
+}
+
+#play:disabled {
+  opacity: 0.65;
+}
+
+#theme-dialog {
+  border: 1px solid var(--arcade-accent);
+  background: #101923;
+  color: #fff;
+}
+
+#theme-dialog::backdrop {
+  background: #000a;
 }
 
 #account-status {
@@ -110,7 +222,8 @@ main {
   color: #171614;
 }
 
-button:focus-visible {
+button:focus-visible,
+select:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
