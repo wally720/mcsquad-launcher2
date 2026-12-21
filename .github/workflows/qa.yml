@@ -19,11 +19,42 @@ jobs:
       - name: Install Linux WebView build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev xvfb xauth xdotool imagemagick
       - run: npm ci
       - run: npm run check
       - run: npm run build
       - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
-      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --all-targets -- -D warnings
-      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --release
-      - run: cargo build --manifest-path src-tauri/Cargo.toml --locked --release
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --release --features tauri/custom-protocol --all-targets -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --release --features tauri/custom-protocol
+      - run: cargo build --manifest-path src-tauri/Cargo.toml --locked --release --features tauri/custom-protocol
+
+      - name: Run the Linux window and close it using IPC
+        run: |
+          xvfb-run -s "-screen 0 1920x1080x24" bash -e <<'SH'
+          export GDK_BACKEND=x11
+          src-tauri/target/release/mcsquad-launcher &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          window=$(timeout 30s xdotool search --sync --onlyvisible --name '^MCSquad Launcher Arcade$' | head -n 1)
+          test -n "$window"
+
+          for attempt in {1..20}; do
+            import -window "$window" startup-linux.png
+            xdotool mousemove --window "$window" 490 409 click 1
+            sleep 0.5
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              wait "$app_pid"
+              exit 0
+            fi
+          done
+
+          echo "The launcher did not exit after clicking Cerrar" >&2
+          exit 1
+          SH
+      - name: Upload startup screenshot
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: startup-linux
+          path: startup-linux.png
+          if-no-files-found: ignore
