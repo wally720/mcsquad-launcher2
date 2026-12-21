@@ -115,3 +115,8 @@ F0–F4 en curso. F5–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - La preparación incluye ahora la configuración de logging de Mojang verificada por checksum. El plan expande variables JVM conocidas, conserva argumentos con espacios y aplica condiciones de plataforma; no consume credenciales ni construye argumentos de sesión en esta prueba.
 - Windows, Java 21 administrado, catálogo real NeoForge 21.1.248 sobre Minecraft 1.21.1: `java --dry-run` cargó BootstrapLauncher y devolvió 0, con 27 argumentos (incluido el propio modo de prueba), 82 entradas en classpath y 8 en module path. No ejecutó el punto de entrada, no abrió el juego ni se conectó a un servidor. 31/31 pruebas Rust y Clippy sin avisos.
+
+## F4 · Argumentos completos de prueba y selección de mods
+
+- Selector único para librerías y mods: requeridos no se desactivan, opcionales respetan la preferencia y las dependencias de un módulo deshabilitado quedan fuera. Se escribe una lista propia de coordenadas Maven sin tocar mods del usuario. Los parámetros de juego aplican reglas del manifiesto, resolución, fullscreen, datos de cuenta entregados por el backend y autoconexión sólo si ambos ajustes la habilitan.
+- Verificación con perfil sintético, sin cuenta real: NeoForge 21.1.248 reconstruyó 98 mods, 27 argumentos JVM y 40 de juego; `java --dry-run` con archivo temporal de argumentos devolvió 0 y el archivo se eliminó. No se emitió el token sintético por stdout ni por la línea de comandos. 34/34 pruebas Rust en Windows y Clippy sin avisos. No se ejecutó el punto de entrada ni se certificó el launcher autenticado.

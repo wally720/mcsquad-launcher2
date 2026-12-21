@@ -1,10 +1,18 @@
 use crate::{
-    distribution::{Module, ModuleType, Server},
+    distribution::{Module, ModuleType, Server, checked_component},
+    java::JavaRuntime,
     layout::Layout,
-    mojang::{ArgumentValue, ManifestArgument, VersionMetadata, matches_host_rules},
+    mojang::{ArgumentValue, ManifestArgument, VersionMetadata, matches_host_rules, matches_rules},
+    settings::GameSettings,
+    storage::write_atomically,
 };
 use serde::Deserialize;
-use std::{collections::HashSet, fs, io, path::PathBuf};
+use std::io::Write as _;
+use std::{
+    collections::{BTreeMap, HashSet},
+    fs, io,
+    path::PathBuf,
+};
 
 const NEOFORGE_MAIN: &str = "cpw.mods.bootstraplauncher.BootstrapLauncher";
 
@@ -15,6 +23,7 @@ pub struct NeoForgePaths {
     pub main_class: &'static str,
     loader_version: String,
     loader_jvm: Vec<serde_json::Value>,
+    loader_game: Vec<ManifestArgument>,
 }
 
 #[derive(Deserialize)]
@@ -29,6 +38,8 @@ struct LoaderManifest {
 #[derive(Deserialize)]
 struct LoaderArguments {
     jvm: Vec<serde_json::Value>,
+    #[serde(default)]
+    game: Vec<ManifestArgument>,
 }
 
 /// Resolve paths for the modern hosted NeoForge format used by the current catalog.
@@ -37,6 +48,7 @@ pub fn plan_neoforge_paths(
     layout: &Layout,
     server: &Server,
     vanilla: &VersionMetadata,
+    optional_mods: &BTreeMap<String, bool>,
 ) -> io::Result<NeoForgePaths> {
     if vanilla.id != server.minecraft_version {
         return Err(invalid("base Minecraft metadata does not match the server"));
@@ -87,11 +99,7 @@ pub fn plan_neoforge_paths(
             add_classpath(&mut paths, &library.name, path)?;
         }
     }
-    let mut pending: Vec<&Module> = server.modules.iter().rev().collect();
-    while let Some(module) = pending.pop() {
-        if !module.is_enabled_by_default() {
-            continue;
-        }
+    for module in selected_modules(&server.modules, optional_mods) {
         if matches!(module.kind, ModuleType::ForgeHosted | ModuleType::Library) {
             let path = layout.artifact_file_for_write(&server.id, module)?;
             if module.includes_in_classpath() {
@@ -100,7 +108,6 @@ pub fn plan_neoforge_paths(
                 excluded.insert(path);
             }
         }
-        pending.extend(module.sub_modules.iter().rev());
     }
     // The vanilla client JAR is intentionally not included for modern NeoForge.
     let classpath: Vec<PathBuf> = paths
@@ -122,6 +129,7 @@ pub fn plan_neoforge_paths(
         main_class: NEOFORGE_MAIN,
         loader_version: metadata.id,
         loader_jvm: metadata.arguments.jvm,
+        loader_game: metadata.arguments.game,
     })
 }
 
@@ -248,6 +256,273 @@ fn expand(mut raw: &str, values: &[(&str, &str)]) -> io::Result<String> {
     Ok(expanded)
 }
 
+/// Authenticated Minecraft profile supplied by the account subsystem. Not Debug or Serializable.
+pub struct MinecraftIdentity<'a> {
+    pub username: &'a str,
+    pub uuid: &'a str,
+    pub access_token: &'a str,
+    pub client_id: &'a str,
+    pub xuid: &'a str,
+}
+
+/// Game arguments contain credentials; do not expose or log them.
+pub struct GameArguments(Vec<String>);
+
+impl GameArguments {
+    pub fn count(&self) -> usize {
+        self.0.len()
+    }
+}
+
+impl NeoForgePaths {
+    pub fn game_arguments(
+        &self,
+        layout: &Layout,
+        server: &Server,
+        vanilla: &VersionMetadata,
+        settings: &GameSettings,
+        identity: &MinecraftIdentity<'_>,
+        mods: Option<&NeoForgeMods>,
+    ) -> io::Result<GameArguments> {
+        if !(3..=16).contains(&identity.username.len())
+            || !identity
+                .username
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+        {
+            return Err(invalid("invalid Minecraft profile name"));
+        }
+        let uuid = identity.uuid.replace('-', "");
+        if uuid.len() != 32
+            || !uuid.bytes().all(|b| b.is_ascii_hexdigit())
+            || identity.xuid.is_empty()
+            || !identity.xuid.bytes().all(|b| b.is_ascii_digit())
+            || ![identity.access_token, identity.client_id]
+                .iter()
+                .all(|value| valid_launch_value(value))
+        {
+            return Err(invalid("invalid Minecraft account fields"));
+        }
+        let instance = layout
+            .instance_directory(&server.id)
+            .map_err(|_| invalid("invalid instance identifier"))?;
+        let assets_marker = layout.common_file_for_write("assets/indexes/placeholder.json")?;
+        let assets = assets_marker
+            .parent()
+            .and_then(std::path::Path::parent)
+            .ok_or_else(|| invalid("invalid assets directory"))?;
+        let width = settings.width.to_string();
+        let height = settings.height.to_string();
+        let values = [
+            ("auth_player_name", identity.username),
+            ("auth_uuid", uuid.as_str()),
+            ("auth_access_token", identity.access_token),
+            ("clientid", identity.client_id),
+            ("auth_xuid", identity.xuid),
+            ("version_name", server.id.as_str()),
+            (
+                "version_type",
+                vanilla.version_type.as_deref().unwrap_or("release"),
+            ),
+            ("user_type", "msa"),
+            ("game_directory", utf8_path(&instance)?),
+            ("assets_root", utf8_path(assets)?),
+            ("assets_index_name", vanilla.asset_index.id.as_str()),
+            ("resolution_width", width.as_str()),
+            ("resolution_height", height.as_str()),
+        ];
+        let features: &[&str] = if settings.fullscreen {
+            &[]
+        } else {
+            &["has_custom_resolution"]
+        };
+        let mut args = Vec::new();
+        for value in &vanilla.arguments.game {
+            append_game_argument(&mut args, value, features, &values)?;
+        }
+        if settings.fullscreen {
+            args.extend(["--fullscreen".into(), "true".into()]);
+        }
+        if settings.auto_connect && server.autoconnect {
+            if !valid_launch_value(&server.address)
+                || server
+                    .address
+                    .bytes()
+                    .any(|byte| byte.is_ascii_whitespace())
+            {
+                return Err(invalid("invalid server address"));
+            }
+            args.extend(["--quickPlayMultiplayer".into(), server.address.clone()]);
+        }
+        for value in &self.loader_game {
+            append_game_argument(&mut args, value, features, &values)?;
+        }
+        if let Some(mods) = mods {
+            args.extend([
+                "--fml.mavenRoots".into(),
+                utf8_path(&mods.maven_root)?.into(),
+                "--fml.modLists".into(),
+                utf8_path(&mods.list)?.into(),
+            ]);
+        }
+        Ok(GameArguments(args))
+    }
+}
+
+fn valid_launch_value(value: &str) -> bool {
+    !value.is_empty()
+        && !value.starts_with(['-', '@'])
+        && value.bytes().all(|byte| byte.is_ascii_graphic())
+}
+
+fn append_game_argument(
+    args: &mut Vec<String>,
+    argument: &ManifestArgument,
+    features: &[&str],
+    values: &[(&str, &str)],
+) -> io::Result<()> {
+    match argument {
+        ManifestArgument::Literal(text) => args.push(expand(text, values)?),
+        ManifestArgument::Conditional { rules, value } if matches_rules(Some(rules), features)? => {
+            match value {
+                ArgumentValue::One(text) => args.push(expand(text, values)?),
+                ArgumentValue::Many(items) => {
+                    for item in items {
+                        args.push(expand(item, values)?);
+                    }
+                }
+            }
+        }
+        ManifestArgument::Conditional { .. } => {}
+    }
+    Ok(())
+}
+
+/// Verify the complete argument file without executing the game. A private temporary
+/// file prevents game credentials from appearing in the process command line.
+pub fn verify_java_arguments(
+    runtime: &JavaRuntime,
+    instance: &std::path::Path,
+    private_staging: &std::path::Path,
+    probe_args: &[String],
+    game_args: &GameArguments,
+) -> io::Result<std::process::ExitStatus> {
+    use std::process::{Command, Stdio};
+
+    if probe_args.first().map(String::as_str) != Some("--dry-run") {
+        return Err(invalid("argument verification requires Java dry-run"));
+    }
+    let args = argument_file(private_staging, probe_args.iter().chain(&game_args.0))?;
+    let mut reference = std::ffi::OsString::from("@");
+    reference.push(args.path());
+    Command::new(&runtime.executable)
+        .current_dir(instance)
+        .env_remove("JDK_JAVA_OPTIONS")
+        .env_remove("JAVA_TOOL_OPTIONS")
+        .env_remove("_JAVA_OPTIONS")
+        .arg(reference)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+}
+
+fn argument_file<'a>(
+    directory: &std::path::Path,
+    values: impl IntoIterator<Item = &'a String>,
+) -> io::Result<tempfile::NamedTempFile> {
+    let mut file = tempfile::NamedTempFile::new_in(directory)?;
+    for value in values {
+        if value.chars().any(char::is_control) {
+            return Err(invalid("control character in Java argument"));
+        }
+        file.write_all(b"\"")?;
+        for char in value.chars() {
+            if matches!(char, '\\' | '"') {
+                file.write_all(b"\\")?;
+            }
+            write!(file, "{char}")?;
+        }
+        file.write_all(b"\"\n")?;
+    }
+    file.flush()?;
+    Ok(file)
+}
+
+fn selected_modules<'a>(
+    modules: &'a [Module],
+    optional: &BTreeMap<String, bool>,
+) -> Vec<&'a Module> {
+    let mut pending: Vec<_> = modules.iter().rev().collect();
+    let mut selected = Vec::new();
+    while let Some(module) = pending.pop() {
+        if module.is_required()
+            || optional
+                .get(&module.id)
+                .copied()
+                .unwrap_or_else(|| module.is_enabled_by_default())
+        {
+            selected.push(module);
+            pending.extend(module.sub_modules.iter().rev());
+        }
+    }
+    selected
+}
+
+pub struct NeoForgeMods {
+    pub maven_root: PathBuf,
+    pub list: PathBuf,
+    pub count: usize,
+}
+
+/// Materialize the selected shared Forge mods without modifying user mods or config files.
+pub fn write_neoforge_mods(
+    layout: &Layout,
+    server: &Server,
+    optional: &BTreeMap<String, bool>,
+) -> io::Result<Option<NeoForgeMods>> {
+    let mut coordinates = Vec::new();
+    let mut unique = HashSet::new();
+    for module in selected_modules(&server.modules, optional) {
+        if module.kind != ModuleType::ForgeMod {
+            continue;
+        }
+        let file = layout.artifact_file_for_write(&server.id, module)?;
+        if !file.is_file() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                "selected mod has not been installed",
+            ));
+        }
+        let coordinate = module.id.strip_suffix("@jar").unwrap_or(&module.id);
+        let parts = coordinate.split(':').collect::<Vec<_>>();
+        if !(3..=4).contains(&parts.len())
+            || parts
+                .iter()
+                .any(|value| value.contains('@') || checked_component(value).is_err())
+            || !unique.insert(coordinate)
+        {
+            return Err(invalid("invalid or duplicate NeoForge mod coordinate"));
+        }
+        coordinates.push(coordinate);
+    }
+    if coordinates.is_empty() {
+        return Ok(None);
+    }
+    let list = layout.instance_file_for_write(&server.id, ".mcsquad-neoforge-mods.list")?;
+    let placeholder = layout.common_file_for_write("modstore/placeholder.jar")?;
+    let maven_root = placeholder
+        .parent()
+        .ok_or_else(|| invalid("invalid modstore root"))?
+        .to_path_buf();
+    write_atomically(&list, coordinates.join("\n").as_bytes())?;
+    Ok(Some(NeoForgeMods {
+        maven_root,
+        list,
+        count: coordinates.len(),
+    }))
+}
+
 fn neoforge_module_path(
     layout: &Layout,
     arguments: &[serde_json::Value],
@@ -367,5 +642,124 @@ mod tests {
         assert_eq!(value, "-Ddir=/path with space");
         assert!(expand("${auth_access_token}", &[]).is_err());
         assert!(expand("${unclosed", &[]).is_err());
+    }
+
+    #[test]
+    fn creates_a_mod_list_for_required_and_selected_optional_mods_only() {
+        let folder = tempfile::tempdir().unwrap();
+        let layout = Layout::new(
+            folder.path().to_path_buf(),
+            &crate::settings::Settings::default(),
+        )
+        .unwrap();
+        let distro = crate::distribution::Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let server = distro.main_server().unwrap();
+        let mods: Vec<_> = server
+            .modules
+            .iter()
+            .filter(|item| item.kind == ModuleType::ForgeMod)
+            .collect();
+        let optional = mods.iter().find(|item| !item.is_required()).unwrap();
+        let required = mods.iter().find(|item| item.is_required()).unwrap();
+        let preferences =
+            BTreeMap::from([(optional.id.clone(), false), (required.id.clone(), false)]);
+        for module in &mods {
+            if module.id != optional.id {
+                let path = layout.artifact_file_for_write(&server.id, module).unwrap();
+                fs::create_dir_all(path.parent().unwrap()).unwrap();
+                fs::write(path, b"qa").unwrap();
+            }
+        }
+        let list = write_neoforge_mods(&layout, server, &preferences)
+            .unwrap()
+            .unwrap();
+        assert_eq!(list.count, mods.len() - 1);
+        let contents = fs::read_to_string(list.list).unwrap();
+        assert!(
+            !contents
+                .lines()
+                .any(|line| line == optional.id.trim_end_matches("@jar"))
+        );
+        assert!(
+            contents
+                .lines()
+                .any(|line| line == required.id.trim_end_matches("@jar"))
+        );
+    }
+
+    #[test]
+    fn game_arguments_use_profile_fields_without_enabling_quick_play_by_default() {
+        let fixture = r#"{
+          "id":"1.21.1","type":"release","javaVersion":{"component":"java","majorVersion":21},
+          "downloads":{"client":{"sha1":"","size":0,"url":""}},
+          "libraries":[],"assetIndex":{"id":"17","sha1":"","size":0,"url":""},
+          "arguments":{"game":["--username","${auth_player_name}","--uuid","${auth_uuid}","--accessToken","${auth_access_token}",
+            {"rules":[{"action":"allow","features":{"has_custom_resolution":true}}],"value":["--width","${resolution_width}"]},
+            {"rules":[{"action":"allow","features":{"is_quick_play_multiplayer":true}}],"value":["--quickPlayMultiplayer","bad.example"]}]}
+        }"#;
+        let vanilla: VersionMetadata = serde_json::from_str(fixture).unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let layout = Layout::new(
+            root.path().to_path_buf(),
+            &crate::settings::Settings::default(),
+        )
+        .unwrap();
+        let distro = crate::distribution::Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let server = distro.main_server().unwrap();
+        let plan = NeoForgePaths {
+            classpath: vec![],
+            module_path: vec![],
+            main_class: NEOFORGE_MAIN,
+            loader_version: "test".into(),
+            loader_jvm: vec![],
+            loader_game: vec![
+                ManifestArgument::Literal("--launchTarget".into()),
+                ManifestArgument::Literal("forgeclient".into()),
+            ],
+        };
+        let profile = MinecraftIdentity {
+            username: "QaTest",
+            uuid: "01234567-0123-0123-0123-0123456789ab",
+            access_token: "synthetic-test",
+            client_id: "qa-client",
+            xuid: "1234",
+        };
+        let settings = GameSettings {
+            auto_connect: false,
+            ..GameSettings::default()
+        };
+        let args = plan
+            .game_arguments(&layout, server, &vanilla, &settings, &profile, None)
+            .unwrap();
+        assert_eq!(args.count(), 10);
+        assert!(args.0.windows(2).any(|pair| pair == ["--width", "1280"]));
+        assert!(
+            args.0
+                .windows(2)
+                .any(|pair| pair == ["--uuid", "012345670123012301230123456789ab"])
+        );
+        assert!(!args.0.iter().any(|arg| arg == "--quickPlayMultiplayer"));
+        assert_eq!(&args.0[8..], &["--launchTarget", "forgeclient"]);
+    }
+
+    #[test]
+    fn writes_java_argfile_quotes_and_removes_temporary_credentials() {
+        let root = tempfile::tempdir().unwrap();
+        let a = r#"C:\path with space\value "quoted""#.to_string();
+        let file = argument_file(root.path(), [&a]).unwrap();
+        let expected = r#""C:\\path with space\\value \"quoted\"""#;
+        assert_eq!(
+            fs::read_to_string(file.path()).unwrap().trim_end(),
+            expected
+        );
+        drop(file);
+        assert!(argument_file(root.path(), [&"embedded\nnewline".to_string()]).is_err());
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
     }
 }

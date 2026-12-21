@@ -30,6 +30,8 @@ pub struct MojangMetadata {
 pub struct VersionMetadata {
     pub id: String,
     pub java_version: JavaMetadata,
+    #[serde(rename = "type")]
+    pub version_type: Option<String>,
     pub downloads: VersionDownloads,
     pub libraries: Vec<Library>,
     pub asset_index: AssetIndex,
@@ -42,6 +44,8 @@ pub struct VersionMetadata {
 pub struct VersionArguments {
     #[serde(default)]
     pub jvm: Vec<ManifestArgument>,
+    #[serde(default)]
+    pub game: Vec<ManifestArgument>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -153,6 +157,8 @@ pub struct RuleOs {
     pub name: Option<String>,
     pub arch: Option<String>,
     pub version: Option<String>,
+    #[serde(rename = "versionRange")]
+    pub version_range: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -333,6 +339,13 @@ fn is_sha1(value: &str) -> bool {
 }
 
 pub(crate) fn matches_host_rules(rules: Option<&[LibraryRule]>) -> io::Result<bool> {
+    matches_rules(rules, &[])
+}
+
+pub(crate) fn matches_rules(
+    rules: Option<&[LibraryRule]>,
+    active_features: &[&str],
+) -> io::Result<bool> {
     let Some(rules) = rules else {
         return Ok(true);
     };
@@ -366,13 +379,17 @@ pub(crate) fn matches_host_rules(rules: Option<&[LibraryRule]>) -> io::Result<bo
                     continue;
                 }
             }
-            if os.version.is_some() {
+            if os.version.is_some() || os.version_range.is_some() {
                 return Err(invalid(
                     "OS version patterns in library rules are not yet supported",
                 ));
             }
         }
-        if rule.features.values().any(|required| *required) {
+        if rule
+            .features
+            .iter()
+            .any(|(name, required)| active_features.contains(&name.as_str()) != *required)
+        {
             continue;
         }
         allow = matches!(rule.action, RuleAction::Allow);
