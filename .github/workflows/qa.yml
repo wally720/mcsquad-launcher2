@@ -31,23 +31,30 @@ jobs:
       - name: Run the Linux window and close it using IPC
         run: |
           xvfb-run -s "-screen 0 1920x1080x24" bash -e <<'SH'
-          export GDK_BACKEND=x11
+          export GDK_BACKEND=x11 GDK_SCALE=1
           src-tauri/target/release/mcsquad-launcher &
           app_pid=$!
           trap 'kill "$app_pid" 2>/dev/null || true' EXIT
-          window=$(timeout 30s xdotool search --sync --onlyvisible --name '^MCSquad Launcher Arcade$' | head -n 1)
-          test -n "$window"
-
-          for attempt in {1..20}; do
-            import -window "$window" startup-linux.png
-            xdotool mousemove --window "$window" 490 409 click 1
-            sleep 0.5
+          clicked=false
+          for attempt in {1..40}; do
             if ! kill -0 "$app_pid" 2>/dev/null; then
               wait "$app_pid"
+              test "$clicked" = true
               exit 0
             fi
+            window=$(xdotool search --onlyvisible --name '^MCSquad Launcher Arcade$' | tail -n 1)
+            if [ -n "$window" ] && geometry=$(xdotool getwindowgeometry --shell "$window" 2>/dev/null); then
+              eval "$geometry"
+              if [ "$WIDTH" -eq 980 ] && [ "$HEIGHT" -eq 552 ]; then
+                import -window root -crop "${WIDTH}x${HEIGHT}+${X}+${Y}" +repage startup-linux.png
+                xdotool mousemove "$((X + 490))" "$((Y + 409))" click 1
+                clicked=true
+              fi
+            fi
+            sleep 0.5
           done
 
+          xwininfo -root -tree
           echo "The launcher did not exit after clicking Cerrar" >&2
           exit 1
           SH
