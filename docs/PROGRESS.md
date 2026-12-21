@@ -21,3 +21,11 @@ F0 en curso. F1–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGR
 - Bloqueos de cierre F0. Hace falta autorización y acceso a una cuenta de prueba con Minecraft para caracterizar pantallas autenticadas y ejecutar Java. Para reutilizar fuentes, imágenes y audio hacen falta términos verificables de redistribución o autorización para tratar los recursos afectados. La reproducción del audio también requiere una salida disponible.
 - GitHub informa visibilidad privada. El destino aprobado es público. El cambio de visibilidad queda pendiente de autorización para exponer el historial existente. Sin release.
 - Siguiente tarea. Con los permisos indicados, completar el baseline original y el inventario F0 antes de incorporar la pantalla original en F1. Esfuerzo y tokens de sesión sin medición fiable.
+
+
+## Continuación del 21 de diciembre de 2026 UTC
+
+- Directorio `/workspace/mcsquad-launcher2`, rama `codex/f0-caracterizacion`, base de sesión `e260996efae63c4e8dc2194524b6e1a0625b84d8`, árbol inicial limpio. El SHA de este bloque se identifica por su commit Git.
+- El usuario autorizó las pruebas de cuenta y aplazó el inicio de sesión manual. Se cerró el launcher de prueba y se eliminó el perfil temporal creado para el ingreso. Sin autenticación ni datos de cuenta registrados.
+- QA incremental. Siete casos del lector original en HTTP local aprobados. Se verificaron los manifiestos Mojang 1.21.1 y 26.4.1 y NeoForge 21.1.248. Se ejecutó el constructor de argumentos original con entradas sintéticas, con cinco exclusiones de classpath confirmadas. Se corrigió la descripción previa del módulo sin MD5.
+- Pendientes de F0. Ingreso interactivo, revisión de pantallas autenticadas, lanzamiento Java real con argumentos redactados, medición de reparación y autorización de redistribución de recursos. El ejercicio sintético sirve de referencia para F4. Repositorio aún privado y sin publicación de release. Esfuerzo y tokens sin medición fiable.

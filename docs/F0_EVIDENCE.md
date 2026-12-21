@@ -15,11 +15,33 @@ El árbol `app/` contiene 6 CSS (138 171 bytes), 8 EJS (56 875 bytes), 10 JS en 
 
 HTTP 200 desde la URL de producción de `app/assets/js/distromanager.js`. La respuesta tenía 80 469 bytes y SHA-256 `7436af3e8ed3f0add63167091bef5dca1a53bfd74ac0e45dd1de94fa48f8842f`.
 
-El catálogo 1.0.116 incluye un servidor versión 5.1, Minecraft 1.21.1 y Java 21 (`>=21 <22`). Hay 118 módulos de primer nivel y 170 en total. El cargador del catálogo está representado por `ForgeHosted`; hay 5 entradas con `classpath: false`, 4 mods explícitamente opcionales, 19 artefactos con rutas explícitas y un manifiesto de versión sin MD5. No se observó 26.4.1 en esta consulta.
+El catálogo 1.0.116 incluye un servidor versión 5.1, Minecraft 1.21.1 y Java 21 (`>=21 <22`). Hay 118 módulos de primer nivel y 170 en total. El cargador del catálogo está representado por `ForgeHosted`; hay 5 entradas con `classpath: false`, 4 mods explícitamente opcionales, 19 artefactos con rutas explícitas y un módulo `File` sin MD5. No se observó 26.4.1 en esta consulta.
 
 La [distribución saneada](fixtures/distribution-v1.0.116.sanitized.json) sustituye las direcciones por dominios reservados, reemplaza IDs y nombres operativos, rutas particulares, datos de Discord y valores MD5. Conserva el puerto explícito, tipos, presencia de campos, tamaños, anidamiento, versión y sintaxis de las coordenadas. Sirve para pruebas de carga y resolución de contratos. La prueba de descargas requerirá artefactos de prueba con hashes calculados para esos archivos.
 
 El lector del original 2.3.0 aceptó ambos JSON. Una comparación recursiva verificó 170 módulos por catálogo, los mismos tipos y profundidad, indicadores de classpath y opcionalidad, sintaxis de coordenadas, presencia de rutas y MD5, tamaños, puerto explícito y Java efectivo. El script y el original están en `/workspace/references/evidence/`.
+
+## Prueba repetible del lector original
+
+Ejecutar con Node y las dependencias instaladas con el lockfile original en una copia desechable. Los siete casos pasan con el catálogo saneado y el lector 2.3.0 sobre HTTP local. Cubren escritura de caché tras respuesta válida; raíces, Java y módulos; respaldo por HTTP 404 y por JSON remoto malformado; respaldo en memoria al refrescar con caché corrupta; error de inicio con ambas fuentes corruptas; y catálogo local separado en modo de desarrollo. Este script es una referencia de QA para reproducir los casos de F2.
+
+```sh
+MCSQUAD_REFERENCE=/workspace/references/evidence/source-qa \
+MCSQUAD_QA_SCRATCH=/workspace/references/evidence \
+node --test docs/fixtures/verify-original-distribution.cjs
+```
+
+## Metadatos de lanzamiento
+
+| Manifiesto | Resultado observado | SHA-256 |
+|---|---|---|
+| Minecraft 1.21.1 | Java 21, 97 bibliotecas; SHA-1 contrastado con el índice de Mojang | `1f5f480e653e64eef1a7b68641b7c28dbf3b2a7f2884847a9058c21a7919d991` |
+| NeoForge 21.1.248 | Hereda 1.21.1, clase principal `cpw.mods.bootstraplauncher.BootstrapLauncher`, 47 bibliotecas declaradas; tamaño y MD5 contrastados con el catálogo | `2efcab9382329f83752e8b8b42a4c6b17cec28a5684c6462bef8466e4b259bd9` |
+| Minecraft 26.4.1 | Existe en el índice de Mojang, Java 25 y 115 bibliotecas; SHA-1 contrastado con el índice. Sin entrada correspondiente en el catálogo de producción observado. | `357e97fcea9159ae972397c8dcc6936b54725a203f9058f92cff145f87b4fcf2` |
+
+Se ejecutó el constructor de argumentos original con los manifiestos 1.21.1 y 21.1.248, el catálogo real, preferencias controladas, JAR nativos vacíos y una cuenta sintética. Produjo 66 argumentos, 83 rutas en classpath y 8 en module path. La prueba verificó la clase principal, la ausencia del JAR vanilla y de los cinco módulos marcados `classpath: false` en classpath, y los argumentos FML para una lista de prueba con los 98 mods declarados. La lista ejercita el generador de archivos; la selección real de mods habilitados sigue pendiente.
+
+La captura redactada y el script de caracterización se conservan en `/workspace/references/evidence/`. SHA-256 de `launch-arguments.redacted.json`: `7ad6607d577749d6ffabcdd8bf0e4b8df9843ffe180c9935e4d6b2d420c89fe7`. La ejecución real de Java y la extracción de nativos quedan pendientes.
 
 ## Instaladores y arranque original
 
@@ -53,8 +75,8 @@ La prueba conserva la caché de distribución local de un arranque normal. La la
 
 ## Licencias y acceso a flujos
 
-La licencia del proyecto nuevo cubre su código propio. El aviso del original corresponde al instalador Windows v1.1.11 y advierte que las fuentes Avenir y Ringbearer, el arte y el audio aún requieren confirmar su procedencia y autorización de redistribución. Aplicar esta revisión por recurso a v1.1.12 antes de incorporar recursos. La inspección local confirmó las familias Avenir y Ringbearer; el WAV dura 3,75 s y no trae etiquetas de procedencia según ffprobe. La licencia MIT del original exige preservar sus avisos cuando correspondan.
+La licencia del proyecto nuevo cubre su código propio. El aviso del original corresponde al instalador Windows v1.1.11 y advierte que las fuentes Avenir y Ringbearer, el arte y el audio aún requieren confirmar su procedencia y autorización de redistribución. Aplicar esta revisión por recurso a v1.1.12 antes de incorporar recursos. La inspección local confirmó doce TTF Avenir con copyright Linotype GmbH (2007) y Ringbearer 1.00 con copyright Pete Klassen (2002). Los TTF inspeccionados carecen de campos OpenType de descripción y URL de licencia. El WAV dura 3,75 s y no trae etiquetas de procedencia según ffprobe. La licencia MIT del original exige preservar sus avisos cuando correspondan.
 
 Nebula declara MIT. Helios Core 2.3.0 declara LGPL-3.0-only y Distribution Types 1.3.0 declara UNLICENSED. Ambos sirven como referencias de comportamiento. El auditor del producto nuevo deberá comprobar exclusión de estos componentes y de PackXZExtract, cuyo permiso de redistribución tampoco figura verificado en el aviso original. [Aviso del proyecto original](https://github.com/wally720/MCSquad/blob/bb83228f65b2aaee4faa44af55bb48462ebf60a7/THIRD_PARTY_NOTICES.md)
 
-Los casos posteriores a la pantalla de login requieren autorización para usar una cuenta de prueba Microsoft con Minecraft, en un perfil aislado. La captura del proceso Java debe excluir tokens, UUID, nombres de cuenta y rutas personales. En el análisis estático, `processbuilder.js` distingue ramas hasta 1.12 y desde 1.13, resuelve argumentos del cargador, reglas del SO, nativos y classpath. Queda por comprobar el comando efectivo y su relación con los artefactos del catálogo.
+El usuario autorizó las pruebas de cuenta y aplazó el ingreso interactivo. Los casos posteriores a la pantalla de login requieren que el usuario complete el ingreso de Microsoft en un perfil aislado. La captura del proceso Java debe excluir tokens, UUID, nombres de cuenta y rutas personales. En el análisis estático, `processbuilder.js` distingue ramas hasta 1.12 y desde 1.13, resuelve argumentos del cargador, reglas del SO, nativos y classpath. Queda por comprobar el comando efectivo y su relación con los artefactos del catálogo.
