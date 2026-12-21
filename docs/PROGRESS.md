@@ -1,6 +1,6 @@
 # Seguimiento
 
-F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
+F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase. La siguiente entrega es recuperar la pantalla principal autenticada de Squad Arcade en Windows según el [corte UI-05](PARITY_MATRIX.md#corte-de-aceptación-ui-05--windows). La evidencia existente y sus límites quedan registrados en la matriz; la actualización firmada y el rollback siguen pendientes según el [plan](MIGRATION_PLAN.md).
 
 | Fase | Tareas verificables pendientes |
 |---|---|
@@ -209,3 +209,4 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - La rama genera un instalador NSIS por usuario, con la misma identidad de QA aislada de los otros sistemas. CI comprueba la instalación silenciosa en un directorio nuevo, la presencia del desinstalador y la apertura y cierre normales del launcher instalado. El perfil aislado se inicia con un catálogo saneado y sin acceso al endpoint de distribución. No se usa una cuenta real ni se inicia Minecraft.
 - El instalador es de depuración y no está firmado para distribución. No se publica un release; la actualización firmada, la vuelta a la versión anterior y la validación integral siguen pendientes.
+- [CI de `97a339c`](https://github.com/wally720/mcsquad-launcher2/actions/runs/50864052651): Windows Server 2025 x64 aprobó instalación limpia por usuario, apertura con caché aislada intacta y cierre normal. El instalador verificado está disponible como `native-play-windows-nsis-X64`. Linux y macOS también pasaron en esa corrida.

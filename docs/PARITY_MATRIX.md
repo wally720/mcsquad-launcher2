@@ -1,5 +1,6 @@
-# Matriz de paridad inicial
-Estado de todas las filas: pendiente de caracterización; no es inventario exhaustivo. Codex debe añadir IDs por función/pantalla, archivo original, caso de prueba, evidencia y resultado.
+# Matriz de paridad
+
+**Siguiente entrega: recuperar la pantalla principal autenticada de Squad Arcade en Windows (UI-05), sin reemplazar el flujo nativo de Jugar.** El inventario del original todavía no es exhaustivo. Ninguna fila se declara cerrada con evidencia parcial.
 
 | ID | Funcionalidad | Criterio |
 |---|---|---|
@@ -19,9 +20,34 @@ No cerrar una fila sin evidencia reproducible. Ampliar inventario desde código 
 
 La migración de instalaciones Electron y los parches diferenciales quedan fuera de alcance. Verificar instalación manual inicial y actualización completa firmada entre versiones Rust.
 
+## Evidencia de la migración y brechas
+
+La evidencia corresponde a la plataforma, versión y alcance indicados. Una prueba del núcleo, una prueba con IPC simulado o un instalador que abre la ventana no sustituyen una prueba de paridad de la interfaz.
+
+| ID | Estado verificado | Qué falta para cerrar |
+|---|---|---|
+| UI-01–04, UI-06–07 | Prototipo de error de arranque comparado con v1.1.12; ventana nativa y cierre por IPC en Linux ([F1](F1_EVIDENCE.md)). | Controles completos, intro, bienvenida, overlays, navegación e idiomas. La tipografía y el icono provisionales no acreditan fidelidad. |
+| UI-05 | El frontend actual ofrece cuentas y Jugar, no la pantalla principal de Arcade (`97a339c`, `index.html`). | Recuperar la composición original y verificarla contra v1.1.12 con el corte de aceptación de abajo. |
+| AUTH-01–02 | Ingreso real en Windows (`829fac8`) y renovación real ([registro](https://github.com/wally720/mcsquad-launcher2/commit/2b59713)); cancelación, selección fallida y cierre local cubiertos con IPC simulado. | Comparar expiración, cancelación, selección y cierre en el flujo nativo; no dar por verificados los almacenes de Linux/macOS. |
+| DIST-01–03 | Consulta y caché en Windows (`c5f6279`); fallback desde disco con arranque nativo Linux (`6acdad8`); 170 destinos del catálogo 1.0.116 contrastados con una instalación Windows (`a12ac08`). | Variantes restantes de Nebula y selector de servidor original. |
+| DL-01–02 | QA Windows instaló los 170 artefactos Nebula y reparó uno sin reemplazar los otros (`a33e6ed`); preparación real de la base 1.21.1 registrada en [F3](PROGRESS.md#f3--preparación-completa-sin-iniciar-el-juego-en-windows). | Progreso, cancelación y errores desde la interfaz; preparación real en las plataformas restantes. |
+| JAVA-01–02 | Windows x64 aprovisionó y reutilizó Java 21 (`dc43f5f`); se añadieron ubicaciones de detección para Linux/macOS (`17a43d7`). | Verificar selección y preferencias desde ajustes y preparación real por plataforma/arquitectura. Detectar un runtime no equivale a aprovisionarlo. |
+| RUN-01–02 | NeoForge 1.21.1 abrió desde Jugar en Windows y siguió activo al cerrar el launcher en modo desacoplado (`1ecae33`, `aa8f236`). [CI de recuperación](https://github.com/wally720/mcsquad-launcher2/actions/runs/50859031504/attempts/2) probó Java con datos sintéticos en Linux/macOS. | Comparación semántica completa de argumentos, cancelación y diagnóstico, variantes y Jugar real en otros escritorios. 26.4.1/Java 25 queda condicionado al catálogo objetivo; no se observó en Nebula 1.0.116. |
+| MOD-01–03, CFG-01–03 | El núcleo aplica selección de módulos al construir el plan (`b1ea56e`) y lee ajustes propios; el modo desacoplado se verificó con juego real en Windows. | Pantallas originales de ajustes, mods locales, opcionales, shaderpacks y persistencia desde la UI. |
+| SVC-01–03 | Sin evidencia de paridad en el cliente nuevo. | Skin y alternativa estática, estado de servidor, Discord y enlaces. |
+| UPD-01–02, OS-01–02 | [QA del `97a339c`](https://github.com/wally720/mcsquad-launcher2/actions/runs/50864052651): NSIS Windows x64 instalado y launcher abierto con caché aislada; `.deb` Linux x64 y `.dmg` macOS ARM64 verificados como paquetes. | Jugar desde paquetes, arquitecturas restantes, firma de distribución, actualización completa y rollback. Los paquetes de depuración no son candidatos. |
+
+### Corte de aceptación UI-05 — Windows
+
+1. Usar la pantalla autenticada de v1.1.12 como referencia. Inventariar los recursos de esa pantalla y verificar qué se puede redistribuir antes de incorporarlos. Si falta evidencia de licencia, registrar el recurso; no copiarlo ni presentar un sustituto como paridad.
+2. Recuperar composición, controles, transiciones y navegación de la pantalla principal sin cambiar el contrato nativo de cuentas ni `launch_game`. Verificar foco y activación por teclado y comparar capturas con el original en condiciones equivalentes.
+3. Desde la pantalla recuperada, abrir NeoForge con el perfil aislado de QA y confirmar el cierre normal y la limpieza. La prueba anterior de Jugar valida el backend, no el nuevo punto de entrada. Guardar el commit y la evidencia sin datos de cuenta.
+
+La prueba interactiva en Linux/macOS sigue pendiente y no bloquea este corte de Windows. La actualización firmada y el rollback quedan en F6; conservar los paquetes actuales como apoyo de QA.
+
 ## Inventario F0
 
-Rutas relativas a `app/` del original salvo indicación. «Observado» se refiere al launcher 1.1.12. La comparación con el launcher nuevo queda pendiente en todas las filas.
+Rutas relativas a `app/` del original salvo indicación. «Observado» se refiere al launcher 1.1.12. Esta tabla conserva los casos de referencia; el avance del cliente nuevo se registra arriba.
 
 | ID | Función o pantalla | Referencia original | Caso y estado F0 |
 |---|---|---|---|
