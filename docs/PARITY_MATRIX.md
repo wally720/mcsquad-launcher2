@@ -10,9 +10,11 @@ Estado de todas las filas: pendiente de caracterización; no es inventario exhau
 | JAVA-01 | Detección, descarga, selección y validación Java | Runtimes compatibles por plataforma |
 | RUN-01 | Vanilla/NeoForge y variantes soportadas | Argumentos, classpath:false, módulos y lanzamiento real |
 | MOD-01 | Mods locales y opcionales | Selección, persistencia y archivos correctos |
-| CFG-01 | Ajustes, rutas y migración | Sin pérdida de datos, respaldo y rollback |
+| CFG-01 | Ajustes y rutas | Persistencia propia, respaldo y rollback |
 | SVC-01 | Estado servidores, Discord, skins | Comportamiento y errores equivalentes |
-| UPD-01 | Actualizaciones e instaladores | Firma, actualización segura y transición desde Electron |
+| UPD-01 | Actualizaciones e instaladores | Firma y actualización segura entre versiones Rust; primera instalación manual |
 | OS-01 | Windows, macOS Intel/ARM, Linux | Build, instalación y ejecución reales |
 
 No cerrar una fila sin evidencia reproducible. Ampliar inventario desde código y ejecución original en F0.
+
+La migración de instalaciones Electron y los parches diferenciales quedan fuera de alcance. Verificar instalación manual inicial y actualización completa firmada entre versiones Rust.
