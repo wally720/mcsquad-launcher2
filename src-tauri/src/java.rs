@@ -1,0 +1,308 @@
+use crate::distribution::JavaOptions;
+use std::{
+    env, fs, io,
+    path::{Path, PathBuf},
+};
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct JavaRuntime {
+    pub executable: PathBuf,
+    pub major: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct JavaRequirement {
+    range: String,
+    suggested_major: u32,
+}
+
+impl JavaRequirement {
+    /// Mojang's version manifest supplies the fallback when Nebula omits Java options.
+    pub fn from_catalog(options: Option<&JavaOptions>, minecraft_major: u32) -> io::Result<Self> {
+        let (platform, architecture) = host_keys();
+        let matches_platform =
+            |item: &&crate::distribution::JavaPlatformOptions| item.platform == platform;
+        let platform_options = options
+            .into_iter()
+            .flat_map(|item| item.platform_options.iter());
+        let exact = platform_options
+            .clone()
+            .filter(matches_platform)
+            .rfind(|item| item.architecture.as_deref() == Some(architecture));
+        let generic = platform_options
+            .filter(matches_platform)
+            .rfind(|item| item.architecture.is_none());
+        let overrides = exact.into_iter().chain(generic);
+        let suggested_major = overrides
+            .clone()
+            .find_map(|item| item.suggested_major)
+            .or(options.and_then(|item| item.suggested_major))
+            .unwrap_or(minecraft_major);
+        if suggested_major == 0 {
+            return Err(invalid("invalid recommended Java major"));
+        }
+        let range = overrides
+            .filter_map(|item| item.supported.as_deref())
+            .next()
+            .or(options.and_then(|item| item.supported.as_deref()))
+            .map(str::to_owned)
+            .unwrap_or_else(|| minecraft_major.to_string());
+        let requirement = Self {
+            range,
+            suggested_major,
+        };
+        if !requirement.matches(suggested_major)? {
+            return Err(invalid("recommended Java major outside supported range"));
+        }
+        Ok(requirement)
+    }
+
+    pub fn matches(&self, major: u32) -> io::Result<bool> {
+        // shortcut: Nebula's production range uses major comparisons; extend before accepting minor ranges.
+        if self.range.trim() == "*" {
+            return Ok(true);
+        }
+        let mut seen = false;
+        let mut matches = true;
+        for raw in self.range.split_whitespace() {
+            seen = true;
+            let raw = raw.trim_end_matches(',');
+            let (operator, number) = [">=", "<=", ">", "<", "="]
+                .into_iter()
+                .find_map(|op| raw.strip_prefix(op).map(|value| (op, value)))
+                .unwrap_or(("=", raw));
+            let number = number.strip_suffix(".x").unwrap_or(number);
+            let bound = number
+                .parse::<u32>()
+                .map_err(|_| invalid("unsupported Java major range"))?;
+            matches &= match operator {
+                ">=" => major >= bound,
+                "<=" => major <= bound,
+                ">" => major > bound,
+                "<" => major < bound,
+                _ => major == bound,
+            };
+        }
+        if !seen {
+            return Err(invalid("empty Java major range"));
+        }
+        Ok(matches)
+    }
+}
+
+impl JavaRuntime {
+    /// Read the runtime's release metadata without executing candidate binaries.
+    pub fn probe(executable: &Path) -> io::Result<Self> {
+        if !executable.is_absolute() {
+            return Err(invalid("Java executable path must be absolute"));
+        }
+        let executable = executable.canonicalize()?;
+        if !executable.is_file()
+            || !executable
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(java_filename()))
+        {
+            return Err(invalid("not a Java executable"));
+        }
+        let home = executable
+            .parent()
+            .and_then(Path::parent)
+            .ok_or_else(|| invalid("no Java home"))?;
+        let release = fs::read_to_string(home.join("release"))?;
+        let major = compatible_release(&release)?;
+        Ok(Self { executable, major })
+    }
+}
+
+pub fn system_candidates() -> impl Iterator<Item = PathBuf> {
+    let home =
+        env::var_os("JAVA_HOME").map(|home| PathBuf::from(home).join("bin").join(java_filename()));
+    let path = env::var_os("PATH").unwrap_or_default();
+    home.into_iter()
+        .chain(
+            env::split_paths(&path)
+                .map(|dir| dir.join(java_filename()))
+                .collect::<Vec<_>>(),
+        )
+        .filter(|path| path.is_absolute())
+}
+
+pub fn select_runtime(
+    candidates: impl IntoIterator<Item = PathBuf>,
+    requirement: &JavaRequirement,
+) -> io::Result<Option<JavaRuntime>> {
+    let mut fallback = None;
+    for candidate in candidates {
+        let Ok(runtime) = JavaRuntime::probe(&candidate) else {
+            continue;
+        };
+        if requirement.matches(runtime.major)? {
+            if runtime.major == requirement.suggested_major {
+                return Ok(Some(runtime));
+            }
+            if fallback.is_none() {
+                fallback = Some(runtime);
+            }
+        }
+    }
+    Ok(fallback)
+}
+
+fn java_filename() -> &'static str {
+    if cfg!(windows) { "java.exe" } else { "java" }
+}
+
+fn host_keys() -> (&'static str, &'static str) {
+    let platform = match env::consts::OS {
+        "windows" => "win32",
+        "macos" => "darwin",
+        other => other,
+    };
+    let architecture = match env::consts::ARCH {
+        "x86_64" => "x64",
+        "x86" => "ia32",
+        "aarch64" => "arm64",
+        other => other,
+    };
+    (platform, architecture)
+}
+
+fn compatible_release(release: &str) -> io::Result<u32> {
+    let value = |name: &str| {
+        release
+            .lines()
+            .filter_map(|line| line.split_once('='))
+            .find_map(|(field, value)| (field == name).then(|| value.trim().trim_matches('"')))
+            .ok_or_else(|| invalid("Java release metadata incomplete"))
+    };
+    let version = value("JAVA_VERSION")?;
+    let version = version.strip_prefix("1.").unwrap_or(version);
+    let major = version
+        .split(['.', '+', '-'])
+        .next()
+        .unwrap_or_default()
+        .parse::<u32>()
+        .ok()
+        .filter(|major| *major > 0)
+        .ok_or_else(|| invalid("invalid Java release version"))?;
+    if version.contains("-ea") {
+        return Err(invalid("early-access Java is not supported"));
+    }
+    let os = match value("OS_NAME")? {
+        "Windows" => "win32",
+        "Darwin" | "Mac OS X" => "darwin",
+        "Linux" => "linux",
+        _ => return Err(invalid("unsupported Java operating system")),
+    };
+    let arch = match value("OS_ARCH")? {
+        "amd64" | "x86_64" => "x64",
+        "i386" | "i686" | "x86" => "ia32",
+        "aarch64" | "arm64" => "arm64",
+        _ => return Err(invalid("unsupported Java architecture")),
+    };
+    if (os, arch) != host_keys() {
+        return Err(invalid(
+            "Java release targets a different operating system or architecture",
+        ));
+    }
+    Ok(major)
+}
+
+fn invalid(message: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::distribution::{Distribution, JavaPlatformOptions};
+
+    #[test]
+    fn uses_catalog_range_and_only_matching_platform_overrides() {
+        let distribution = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let mut options = distribution
+            .servers
+            .into_iter()
+            .next()
+            .unwrap()
+            .java_options
+            .unwrap();
+        let base = JavaRequirement::from_catalog(Some(&options), 21).unwrap();
+        assert!(base.matches(21).unwrap());
+        assert!(!base.matches(25).unwrap());
+        let (platform, architecture) = host_keys();
+        options.platform_options.push(JavaPlatformOptions {
+            platform: platform.into(),
+            architecture: Some("unrelated-cpu".into()),
+            distribution: None,
+            supported: Some(">=99".into()),
+            suggested_major: Some(99),
+        });
+        assert_eq!(
+            JavaRequirement::from_catalog(Some(&options), 21).unwrap(),
+            base
+        );
+        options.platform_options.push(JavaPlatformOptions {
+            platform: platform.into(),
+            architecture: Some(architecture.into()),
+            distribution: None,
+            supported: Some(">=25 <26".into()),
+            suggested_major: Some(25),
+        });
+        let exact = JavaRequirement::from_catalog(Some(&options), 21).unwrap();
+        assert!(exact.matches(25).unwrap());
+        assert!(!exact.matches(21).unwrap());
+        assert!(
+            JavaRequirement::from_catalog(None, 25)
+                .unwrap()
+                .matches(25)
+                .unwrap()
+        );
+    }
+
+    #[test]
+    fn reads_metadata_and_selects_preferred_major_without_running_programs() {
+        let tmp = tempfile::tempdir().unwrap();
+        let make_java = |version: &str, arch: &str| {
+            let home = tmp.path().join(format!("{version}-{arch}"));
+            fs::create_dir_all(home.join("bin")).unwrap();
+            let binary = home.join("bin").join(java_filename());
+            fs::write(&binary, b"this is not executable").unwrap();
+            let os = match env::consts::OS {
+                "windows" => "Windows",
+                "macos" => "Darwin",
+                _ => "Linux",
+            };
+            fs::write(
+                home.join("release"),
+                format!("JAVA_VERSION=\"{version}\"\nOS_NAME=\"{os}\"\nOS_ARCH=\"{arch}\"\n"),
+            )
+            .unwrap();
+            binary
+        };
+        let wrong_arch = make_java("21.0.12.1", "unsupported-arch");
+        let compatible = make_java("21.0.12.1", env::consts::ARCH);
+        let newer = make_java("25.0.1", env::consts::ARCH);
+        assert!(JavaRuntime::probe(&wrong_arch).is_err());
+        let requirement = JavaRequirement {
+            range: ">=21.x".into(),
+            suggested_major: 21,
+        };
+        let runtime = select_runtime([wrong_arch, newer, compatible.clone()], &requirement)
+            .unwrap()
+            .unwrap();
+        assert_eq!(runtime.major, 21);
+        assert_eq!(runtime.executable, compatible.canonicalize().unwrap());
+        assert!(
+            JavaRequirement {
+                range: ">=21.1".into(),
+                suggested_major: 21
+            }
+            .matches(21)
+            .is_err()
+        );
+    }
+}

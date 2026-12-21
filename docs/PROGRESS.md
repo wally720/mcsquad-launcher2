@@ -81,3 +81,8 @@ F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 - Plan previo de destinos/URLs del servidor y módulos anidados, con rechazo de destinos duplicados y enlaces o puntos de reanálisis existentes dentro del directorio de juego. Transferencia atómica por artefacto, no por lote. Se recorren también los mods opcionales que permanecen en el almacén común.
 - QA Windows, catálogo real 1.0.116 (804 492 348 bytes declarados) en un árbol nuevo: 170/170 archivos instalados en 50,8 s; tras dañar un archivo de la instancia de QA, 1 reparado y 169 intactos en 8,9 s. Una tercera pasada omitió los 170. Tiempos de una muestra local, no benchmark. No se escribió en la instalación original.
 - Pruebas Rust del lote y transporte: 20/20 y Clippy sin avisos. Este lote sólo instala artefactos Nebula; no incluye todavía assets/bibliotecas base de Mojang, extracción ni Java automático.
+
+## F3 · Selección de Java instalado
+
+- El núcleo lee metadata local `release` sin ejecutar los candidatos, valida SO/arquitectura, aplica opciones Nebula de plataforma y compara rangos por versión mayor. Se prefiere la mayor sugerida si está presente. Formatos no admitidos se rechazan en vez de usar un runtime incorrecto; el caso de versión base sin opciones de Nebula usa la mayor del manifiesto Mojang.
+- Windows: 22/22 pruebas y Clippy sin avisos. Validación local de JDK instalados: catálogo 1.0.116 seleccionó Java 21.0.12.1, rechazó Java 25.0.5 por el rango `>=21 <22` y el ejecutable seleccionado respondió a `-version`. Pendientes descarga de runtime y UI/selección persistida.
