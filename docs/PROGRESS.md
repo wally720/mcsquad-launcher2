@@ -2,6 +2,20 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P0–P1 · Autorización del titular y primer arranque nativo
+
+El titular de MCSquad confirmó que autoriza adaptar y subir su código Arcade y sus recursos gráficos propios de `bb83228`. Se aplica solo al material propio listado abajo. No se incorporaron código de Helios, el marco de `frame.ejs`, las hojas base heredadas, ni binarios de fuentes de terceros; ADR-006 sigue vigente.
+
+| Origen en `bb83228f65b2aaee4faa44af55bb48462ebf60a7` | Uso en `tests/arcade-port/` |
+|---|---|
+| `app/landing.ejs`, sección Arcade (2–107) | DOM y contenido originales; sin contenedor ni scripts de escritorio heredados, solo cierres estructurales en el marcado mixto. Enlaces resueltos desde las claves `landing.media*URL` del original, sin navegación externa en QA. |
+| `app/assets/css/squad-arcade.css` | Cascada original íntegra. `base.css` aporta el contenedor y el marco de 22 px a partir del marco propio existente, no de `launcher.css`. |
+| `app/assets/js/scripts/squad-arcade.js` 17–19, 25–34, 39–42, 48–111, 123–135, 147–156, 205–238, 458–477 | Entrada, tema, foco y reacción de Jugar extraídos. Sin persistencia ni gestores de escritorio. Adaptador local solo para datos de prueba. |
+| `app/assets/images/{SealCircle.png,backgrounds/0.jpg,icons/{github,discord,instagram,x,youtube}.svg}` | Originales autorizados, sin modificación. El sello cubre el icono de servidor y el P1 usa el respaldo textual original sin solicitar skin. |
+| `animejs@4.5.0` (MIT) | Misma versión que la referencia, fijada como dependencia de compilación. Aviso del paquete exacto en `public/THIRD_PARTY_NOTICES.txt`, incluido en el frontend QA. No se añadió el visor 3D ni sus dependencias. |
+
+`npm run tauri -- build --debug --no-bundle --config tests/arcade-port/tauri.conf.json` produjo `src-tauri/target/debug/mcsquad-arcade-port-qa.exe`. El binario abrió el Inicio original con ArcadeQA y AxiosMC simulados; no replica ni lee sesiones, no inicia Minecraft y la vista QA no invoca comandos nativos. El build de producción mantiene su entrada y no incluye esta vista. Captura/estados comparativos y QA de foco en P2; no se declara paridad final.
+
 Base limpia `830963f`, respaldo remoto `backup/pre-port-830963f`. Implementar solo en `codex/port-frontend-original`. [Auditoría `6a843a4`](FRONTEND_AUDIT.md): se verificaron los 99 archivos de app/ por tipo en `bb83228`, procedencia de los bloques clave, dependencias y comandos actuales. [Orden al ejecutor](ARCADE_ROADMAP.md): P0, resolver procedencia de Inicio; P1–P2, demostrar vista original en WebView2 antes de integrar. Sin cambios de producto, importación de recursos, pruebas de ejecución ni autorización adicional de activos. F1 y UI-05 siguen abiertos.
 
 ### P0 · Procedencia pendiente; baseline de P2 verificado

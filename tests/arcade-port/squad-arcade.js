@@ -1,0 +1,229 @@
+import * as anime from "animejs";
+import fixture from "../arcade-visual-fixture.txt?raw";
+
+const root = document.querySelector("[data-squad-arcade]");
+const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+const activeAnimations = new Map();
+let reducedMotion = motionPreference.matches;
+const themes = {
+  overworld: "Overworld Daybreak",
+  creeper: "Creeper Circuit",
+  nether: "Nether Forge",
+  ender: "Ender Rift",
+};
+const get = (selector) => root.querySelector(selector);
+const getAll = (selector) => Array.from(root.querySelectorAll(selector));
+const playButton = get("[data-sa-play]");
+const playReadyDetail = get("[data-sa-play-ready-detail]");
+const liveRegion = get("[data-sa-live]");
+const themeDialog = get("[data-sa-theme-dialog]");
+const themeTrigger = get("[data-sa-theme-trigger]");
+const versionLabel = get("[data-sa-version]");
+function stopAnimation(name) {
+  const animation = activeAnimations.get(name);
+  if (animation != null) {
+    animation.cancel();
+    activeAnimations.delete(name);
+  }
+}
+
+function rememberAnimation(name, animation) {
+  activeAnimations.set(name, animation);
+  return animation;
+}
+
+function animateOnce(name, targets, parameters) {
+  if (reducedMotion) {
+    return null;
+  }
+  stopAnimation(name);
+  let animation;
+  const onComplete = parameters.onComplete;
+  animation = anime.animate(targets, {
+    ...parameters,
+    onComplete: () => {
+      if (activeAnimations.get(name) === animation) {
+        activeAnimations.delete(name);
+      }
+      onComplete?.();
+    },
+  });
+  return rememberAnimation(name, animation);
+}
+
+function createSequence(name, parameters = {}) {
+  if (reducedMotion) {
+    return null;
+  }
+  stopAnimation(name);
+  let timeline;
+  timeline = anime.createTimeline({
+    ...parameters,
+    onComplete: () => {
+      if (activeAnimations.get(name) === timeline) {
+        activeAnimations.delete(name);
+      }
+    },
+  });
+  return rememberAnimation(name, timeline);
+}
+
+function runEntrance() {
+  const timeline = createSequence("entrance", { defaults: { ease: "out(4)" } });
+  if (timeline == null) {
+    return;
+  }
+  timeline
+    .add(get(".sa-marquee"), { opacity: [0, 1], y: [-58, 0], duration: 430 }, 0)
+    .add(
+      getAll(".sa-brand, .sa-marquee nav button, .sa-theme-trigger"),
+      { opacity: [0, 1], y: [-18, 0], scale: [0.72, 1], delay: anime.stagger(42), duration: 360 },
+      90,
+    )
+    .add(
+      get(".sa-cartridge"),
+      { opacity: [0, 1], y: [-42, 0], scale: [0.9, 1], rotate: [-1.5, 0], duration: 520 },
+      150,
+    )
+    .add(
+      get(".sa-server-icon-stage"),
+      { opacity: [0, 1], scale: [0.28, 1.08, 1], rotate: [-14, 3, 0], duration: 560 },
+      270,
+    )
+    .add(get(".sa-server-copy"), { opacity: [0, 1], x: [-26, 0], duration: 390 }, 330)
+    .add(get(".sa-player"), { opacity: [0, 1], x: [45, 0], scale: [0.88, 1], duration: 470 }, 260)
+    .add(
+      getAll(".sa-actions > button"),
+      { opacity: [0, 1], y: [38, 0], scale: [0.78, 1], delay: anime.stagger(85), duration: 480 },
+      420,
+    )
+    .add(get(".sa-footer"), { opacity: [0, 1], y: [24, 0], duration: 320 }, 560);
+}
+function runThemePulse() {
+  animateOnce("themePulse", get(".sa-theme-pulse"), {
+    opacity: [0, 0.58, 0],
+    scale: [0.72, 1.12],
+    duration: 520,
+    ease: "out(3)",
+  });
+  animateOnce("themeFrame", get(".sa-cartridge"), {
+    scale: [0.985, 1.008, 1],
+    duration: 460,
+    ease: "out(4)",
+  });
+}
+function runPlayImpact() {
+  const timeline = createSequence("playImpact", { defaults: { ease: "out(6)" } });
+  if (timeline == null) {
+    return;
+  }
+  timeline
+    .add(playButton, { scale: [1, 0.9, 1.035, 1], y: [0, 7, -2, 0], duration: 360 }, 0)
+    .add(
+      get(".sa-play-shockwave"),
+      { opacity: [0, 0.9, 0], scale: [0.75, 1.22], duration: 390 },
+      20,
+    )
+    .add(get(".sa-play-icon"), { x: [0, 13, -2, 0], scale: [1, 1.45, 1], duration: 330 }, 25);
+}
+function setText(selector, value, fallback = "--") {
+  const element = get(selector);
+  if (element != null) {
+    element.textContent = value == null || value === "" ? fallback : value;
+  }
+}
+
+function announce(message) {
+  if (liveRegion != null) {
+    liveRegion.textContent = message;
+  }
+}
+
+function syncThemeControls(theme) {
+  getAll("[data-sa-theme]").forEach((option) => {
+    option.setAttribute("aria-checked", String(option.dataset.saTheme === theme));
+  });
+  themeTrigger.setAttribute("aria-label", `Cambiar tema. Tema actual: ${themes[theme]}`);
+}
+
+function applyTheme(theme, notify = true) {
+  const sanitizedTheme = Object.prototype.hasOwnProperty.call(themes, theme) ? theme : "overworld";
+  const changed = root.dataset.theme !== sanitizedTheme;
+  root.dataset.theme = sanitizedTheme;
+  syncThemeControls(sanitizedTheme);
+  if (changed && notify) {
+    runThemePulse();
+  }
+  if (notify) {
+    announce(`Tema aplicado: ${themes[sanitizedTheme]}.`);
+  }
+}
+const scenario = new URLSearchParams(location.search).get("state");
+const signedOut = scenario === "signed-out";
+const [name, description] = fixture.split(/\r?\n/);
+const server =
+  scenario === "unavailable"
+    ? null
+    : {
+        id: "AxiosMC-1.21.1",
+        name,
+        description,
+        minecraftVersion: "1.21.1",
+        version: "5.1",
+      };
+
+function render() {
+  versionLabel.textContent = "QA";
+  setText("[data-sa-server-id]", server?.id, "SIN SELECCIÓN");
+  setText("[data-sa-server-name]", server?.name.replace(/^AxiosMC/, "AXIOSMC"), "Sin servidor");
+  setText("[data-sa-server-description]", server?.description, "Elegí un servidor para jugar.");
+  setText("[data-sa-minecraft-version]", server?.minecraftVersion);
+  setText("[data-sa-pack-version]", server?.version);
+  setText("[data-sa-status]", server ? "En línea" : "Sin servidor");
+  setText("[data-sa-players]", server ? "0/20" : null);
+  setText("[data-sa-account-name]", signedOut ? null : "ArcadeQA", "Sin cuenta");
+  playButton.disabled = signedOut || !server;
+  playReadyDetail.textContent = playButton.disabled ? "Esperando servidor" : "Listo para iniciar";
+  document.querySelector("#signed-out").hidden = !signedOut;
+  root.hidden = signedOut;
+}
+
+themeTrigger.addEventListener("click", () => {
+  themeDialog.showModal();
+  get(`[data-sa-theme='${root.dataset.theme}']`)?.focus();
+});
+getAll("[data-sa-theme]").forEach((option) => {
+  option.addEventListener("click", () => applyTheme(option.dataset.saTheme));
+});
+getAll("[data-sa-theme-close]").forEach((button) => {
+  button.addEventListener("click", () => {
+    themeDialog.close();
+    themeTrigger.focus();
+  });
+});
+themeDialog.addEventListener("click", (event) => {
+  if (event.target === themeDialog) {
+    themeDialog.close();
+    themeTrigger.focus();
+  }
+});
+themeDialog.addEventListener("close", () => themeTrigger.focus());
+
+// No external navigation, session, or game launch in the isolated build.
+root
+  .querySelectorAll("a")
+  .forEach((link) => link.addEventListener("click", (event) => event.preventDefault()));
+playButton.addEventListener("click", () => {
+  runPlayImpact();
+  announce("Jugar simulado. No se inició Minecraft.");
+});
+motionPreference.addEventListener("change", (event) => {
+  reducedMotion = event.matches;
+  if (reducedMotion) {
+    activeAnimations.forEach((animation) => animation.complete(true));
+    activeAnimations.clear();
+  }
+});
+applyTheme("overworld", false);
+render();
+if (!signedOut) runEntrance();
