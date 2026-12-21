@@ -233,3 +233,8 @@ F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase.
 
 - [Evidencia visual](UI05_VISUAL_COMPARISON.md): comparación de `bb83228` con `1d0f033` en el mismo Edge de Windows a 980 × 552, escala 1, Overworld y con datos sintéticos. Se aislaron los renderers y se verificó movimiento normal y reducido. No se incluyó el selector de servidor de trabajo local ni se subieron imágenes del original.
 - Prioridad: recuperar la composición a ancho completo, la proporción de partida/cuenta y la franja inferior de Jugar. La paridad visual sigue abierta; falta repetir la comparación con clientes nativos.
+
+## UI-05 — Franja de Jugar y composición de Arcade
+
+- En 980 × 552, la tarjeta de partida pasó de 384 a 739 px de ancho y la cuenta quedó en 185 px. Jugar es una franja inferior de 936 × 84 px, del mismo tamaño que en v1.1.12. El escenario medido ya no desborda la ventana. [Medidas y evidencia](UI05_VISUAL_COMPARISON.md#segunda-medición-composición).
+- El cambio no modifica `launch_game` ni los controladores JavaScript. Pasó la regresión de cuentas y Jugar con IPC simulado. El selector local quedó fuera de este bloque. Pendientes la altura equivalente, la tipografía, las animaciones y la comparación nativa.

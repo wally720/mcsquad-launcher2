@@ -1,6 +1,6 @@
 # UI-05 · Comparación visual en Windows
 
-**La pantalla autenticada aún no tiene paridad visual con v1.1.12.** La primera corrección debe ser la composición: devolver a Arcade el ancho útil completo, recuperar la proporción entre partida y cuenta, y situar **Jugar** en una franja inferior independiente. No hace falta incorporar recursos con licencia pendiente para corregir esa geometría.
+**La pantalla autenticada aún no tiene paridad visual con v1.1.12.** El primer corte de composición ya recupera la proporción entre partida y cuenta y la franja de **Jugar** a ancho completo, sin añadir recursos con licencia pendiente.
 
 ## Condiciones
 
@@ -28,4 +28,16 @@ Se verificó que los componentes medidos fueran visibles, que la pantalla de arr
 | `legacy-no-preference-stable.png` | `e29928e06f0f62f54023d6ee2d7516c80ede5fe176134885e75f29e2312ddf23` |
 | `modern-no-preference-stable.png` | `eb441e5cdfe7ac4e8d3f62312ef557b178c9deaf530213d6d791db3fed2f2d11` |
 
-Orden recomendado: (1) restituir la distribución y la jerarquía tipográfica sin tocar `launch_game`; (2) reproducir la entrada respetando movimiento reducido; (3) repetir las capturas y revisar los recursos del [inventario UI-05](UI05_ASSET_INVENTORY.md) antes del cierre visual.
+## Segunda medición: composición
+
+Mismo escenario en Windows; se probó la revisión preparada para commit, sin los cambios locales del selector. Las medidas están en píxeles CSS; el origen es la esquina superior izquierda del viewport.
+
+| Región | v1.1.12 | Antes (`1d0f033`) | Corrección |
+|---|---|---|---|
+| Partida | 735 × 310 en `(22, 99)` | 384 × 284 en `(91, 181)` | 739 × 254 en `(22, 99)` |
+| Cuenta | 190 × 310 en `(768, 99)` | 384 × 284 en `(491, 181)` | 185 × 254 en `(773, 99)` |
+| **Jugar** | 936 × 84 en `(22, 420)` | 346 × 54 en `(110, 392)` | 936 × 84 en `(22, 365)` |
+
+Se comprobó ausencia de desbordamiento a 980 × 552, también con movimiento reducido. El botón conserva su ID y su controlador; la prueba de cuentas en Edge pasó con IPC simulado. La franja queda 55 px más arriba que en el original: todavía no se recuperó la altura de las tarjetas. La captura estable de la corrección quedó en `composition/modern-no-preference-stable.png` en el directorio local anterior (SHA-256 `71ea7d3f3b5412c0dd68a8c438e20cb3e34c47923caa48be8882da009e56dd9e`).
+
+Siguiente: ajustar altura y jerarquía tipográfica, y reproducir la entrada respetando movimiento reducido. Repetir la comparación nativa y revisar los recursos del [inventario UI-05](UI05_ASSET_INVENTORY.md) antes del cierre visual.

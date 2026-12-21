@@ -79,15 +79,23 @@ main {
   margin-bottom: 13px;
 }
 
+main:has(.arcade:not([hidden])) {
+  padding: 22px 16px 4px;
+  place-items: start stretch;
+}
+
 .startup-status:has(.arcade:not([hidden])) {
-  width: min(100%, 54rem);
   max-width: none;
+}
+
+.startup-status:has(.arcade:not([hidden])) > [role="status"] {
+  display: none;
 }
 
 .arcade {
   --arcade-accent: #91e6c4;
   --arcade-glow: #285780;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   border: 1px solid var(--arcade-accent);
   background: #101923;
   color: #fff;
@@ -135,9 +143,9 @@ main {
 
 .arcade-stage {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: 16px;
-  padding: clamp(16px, 4vw, 40px);
+  grid-template-columns: minmax(0, 4fr) minmax(11rem, 1fr);
+  gap: 12px;
+  padding: 12px 5px;
   background:
     linear-gradient(#ffffff13 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(90deg, #ffffff13 1px, transparent 1px) 0 0 / 24px 24px,
@@ -148,25 +156,32 @@ main {
 .account-actions:not([hidden]),
 #theme-dialog form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 10px;
 }
 
 .arcade-game,
 .account-actions {
+  box-sizing: border-box;
   min-width: 0;
+  min-height: 254px;
   border: 1px solid #ffffff40;
   background: #101923;
   padding: 18px;
+  overflow-wrap: anywhere;
 }
 
 .arcade-game h3,
+.arcade-game p,
 #theme-dialog h3 {
   margin: 0;
 }
 
 .arcade button,
 .arcade select {
+  box-sizing: border-box;
+  min-width: 0;
   min-height: 36px;
   max-width: 100%;
   border: 1px solid var(--arcade-accent);
@@ -177,9 +192,21 @@ main {
 }
 
 #play {
-  min-height: 54px;
+  grid-column: 1 / -1;
+  min-height: 84px;
   font-weight: 800;
   text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .arcade-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arcade-game,
+  .account-actions {
+    min-height: auto;
+  }
 }
 
 #play:not(:disabled) {
@@ -202,7 +229,12 @@ main {
 }
 
 #account-status {
+  margin: 4px 0 0;
   font-size: 13px;
+}
+
+#account-status:empty {
+  margin: 0;
 }
 
 .close-button {
