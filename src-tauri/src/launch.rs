@@ -142,6 +142,18 @@ impl NeoForgePaths {
         vanilla: &VersionMetadata,
         native_directory: &std::path::Path,
     ) -> io::Result<Vec<String>> {
+        let mut args = self.launch_args(layout, vanilla, native_directory)?;
+        args.insert(0, "--dry-run".into());
+        Ok(args)
+    }
+
+    /// Build the JVM options and main class without game arguments or credentials.
+    pub fn launch_args(
+        &self,
+        layout: &Layout,
+        vanilla: &VersionMetadata,
+        native_directory: &std::path::Path,
+    ) -> io::Result<Vec<String>> {
         if !native_directory.is_absolute() || !native_directory.is_dir() {
             return Err(invalid(
                 "native working directory must be an absolute directory",
@@ -163,7 +175,7 @@ impl NeoForgePaths {
             ("version_name", self.loader_version.as_str()),
             ("library_directory", utf8_path(libraries)?),
         ];
-        let mut args = vec!["--dry-run".into()];
+        let mut args = Vec::new();
         for argument in &vanilla.arguments.jvm {
             match argument {
                 ManifestArgument::Literal(value) => args.push(expand(value, &values)?),
@@ -642,6 +654,46 @@ mod tests {
         assert_eq!(value, "-Ddir=/path with space");
         assert!(expand("${auth_access_token}", &[]).is_err());
         assert!(expand("${unclosed", &[]).is_err());
+    }
+
+    #[test]
+    fn launch_arguments_preserve_dry_run_order_without_the_probe_flag() {
+        let root = tempfile::tempdir().unwrap();
+        let layout = Layout::new(
+            root.path().to_path_buf(),
+            &crate::settings::Settings::default(),
+        )
+        .unwrap();
+        let vanilla: VersionMetadata = serde_json::from_value(serde_json::json!({
+            "id": "1.21.1", "type": "release",
+            "javaVersion": { "component": "java", "majorVersion": 21 },
+            "downloads": { "client": { "sha1": "", "size": 0, "url": "" } },
+            "libraries": [],
+            "assetIndex": { "id": "17", "sha1": "", "size": 0, "url": "" },
+            "arguments": { "jvm": ["-Djava.library.path=${natives_directory}"] }
+        }))
+        .unwrap();
+        let plan = NeoForgePaths {
+            classpath: vec![],
+            module_path: vec![root.path().join("loader module.jar")],
+            main_class: NEOFORGE_MAIN,
+            loader_version: "test".into(),
+            loader_jvm: vec![serde_json::json!("-p"), serde_json::json!("ignored")],
+            loader_game: vec![],
+        };
+        let args = plan.launch_args(&layout, &vanilla, root.path()).unwrap();
+        assert_eq!(
+            args,
+            [
+                format!("-Djava.library.path={}", root.path().display()),
+                "--module-path".into(),
+                root.path().join("loader module.jar").display().to_string(),
+                NEOFORGE_MAIN.into(),
+            ]
+        );
+        let dry_run = plan.dry_run_args(&layout, &vanilla, root.path()).unwrap();
+        assert_eq!(dry_run[0], "--dry-run");
+        assert_eq!(dry_run[1..], args);
     }
 
     #[test]

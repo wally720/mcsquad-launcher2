@@ -154,3 +154,13 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - Tras configurar `http://localhost/oauth/microsoft/callback` en el registro existente, una consulta anónima a `/consumers/oauth2/v2.0/authorize` con `prompt=none`, PKCE y un puerto de loopback devolvió un HTTP 302 al callback esperado, con `login_required` y el estado correcto. Confirma que Microsoft acepta la URI; no se solicitó ni canjeó un código de autorización.
 - Windows: se compiló `829fac8` con frontend empotrado y un identificador Tauri exclusivo de QA. Se abrió la ventana y se comprobó la creación del perfil WebView y la caché del catálogo bajo ese identificador. Pendiente el ingreso interactivo con una cuenta de prueba y la renovación real; el almacén de credenciales sigue asociado al Client ID y a la cuenta.
+
+## F5 — Ingreso real confirmado en Windows
+
+- En el perfil aislado de QA de `829fac8`, el usuario completó el ingreso en el navegador. El launcher mostró una cuenta activa y la lectura local confirmó un único perfil activo persistido y únicamente los campos de metadatos esperados. No se registraron datos de la cuenta ni se inspeccionó el almacén de credenciales.
+- Esto confirma el ingreso interactivo y la obtención del perfil de Minecraft Java. El perfil de QA se volvió a abrir con la red bloqueada para el proceso: la ventana quedó lista y mostró los controles de cuenta y cierre local. Esto verifica la restauración de la selección, no la renovación real ni el lanzamiento del juego.
+
+## F4 — Argumentos JVM para ejecución
+
+- `NeoForgePaths::launch_args` construye las opciones de JVM y la clase principal sin `--dry-run` y sin credenciales. `dry_run_args` antepone sólo el indicador de prueba a ese mismo plan, manteniendo el orden y las rutas con espacios.
+- Windows: 45 pruebas Rust aprobadas, incluida la comparación exacta del plan normal con el plan de prueba. `cargo fmt --check` y Clippy sin avisos. Queda integrar la preparación y ejecución nativa y verificar la renovación de la cuenta de QA antes del lanzamiento real.
