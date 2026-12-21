@@ -40,4 +40,17 @@ Mismo escenario en Windows; se probó la revisión preparada para commit, sin lo
 
 Se comprobó ausencia de desbordamiento a 980 × 552, también con movimiento reducido. El botón conserva su ID y su controlador; la prueba de cuentas en Edge pasó con IPC simulado. La franja queda 55 px más arriba que en el original: todavía no se recuperó la altura de las tarjetas. La captura estable de la corrección quedó en `composition/modern-no-preference-stable.png` en el directorio local anterior (SHA-256 `71ea7d3f3b5412c0dd68a8c438e20cb3e34c47923caa48be8882da009e56dd9e`).
 
-Siguiente: ajustar altura y jerarquía tipográfica, y reproducir la entrada respetando movimiento reducido. Repetir la comparación nativa y revisar los recursos del [inventario UI-05](UI05_ASSET_INVENTORY.md) antes del cierre visual.
+## Tercera medición: altura y tipografía
+
+**Jugar coincide con la posición y el tamaño de v1.1.12.** En Edge `159.0.4402.72`, a 980 × 552 y escala 1, el índice sin el selector local dio las mismas medidas con movimiento normal y reducido:
+
+| Región o elemento | Medida |
+|---|---|
+| Partida | 739 × 309 px en `(22, 99)` |
+| Cuenta | 185 × 309 px en `(773, 99)` |
+| **Jugar** | 936 × 84 px en `(22, 420)`; texto de 22 px |
+| Título de partida | 24 px, mayúsculas, `system-ui` (original: Avenir Medium, 24,5 px) |
+
+El área cliente y la de desplazamiento midieron 980 × 552 px; los controles de cuenta no desbordaron. La primera medición del ajuste había dado 1 px de exceso vertical y una barra que quitaba 15 px de ancho; se corrigió compactando el pie, sin ocultar el desbordamiento. `height-type/metrics.json` y los PNG se guardaron en el directorio local de evidencia; la captura estable del cliente nuevo tiene SHA-256 `2acfc5900d4c7b775c7fcc0d86e329f6f98db589289f8227bcb255337bbe7b6b` en ambas preferencias.
+
+Siguiente: reproducir la entrada respetando movimiento reducido y repetir la comparación nativa. El [inventario UI-05](UI05_ASSET_INVENTORY.md) sigue delimitando los recursos que no pueden incorporarse.

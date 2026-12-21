@@ -238,3 +238,8 @@ F0–F5 en curso. Los instaladores de F6 son evidencia de QA, no cierre de fase.
 
 - En 980 × 552, la tarjeta de partida pasó de 384 a 739 px de ancho y la cuenta quedó en 185 px. Jugar es una franja inferior de 936 × 84 px, del mismo tamaño que en v1.1.12. El escenario medido ya no desborda la ventana. [Medidas y evidencia](UI05_VISUAL_COMPARISON.md#segunda-medición-composición).
 - El cambio no modifica `launch_game` ni los controladores JavaScript. Pasó la regresión de cuentas y Jugar con IPC simulado. El selector local quedó fuera de este bloque. Pendientes la altura equivalente, la tipografía, las animaciones y la comparación nativa.
+
+## UI-05 — Altura de tarjetas y jerarquía tipográfica
+
+- Sobre `ff1af33`, el bloque modifica únicamente el CSS de producto. [Medición desde el índice en Edge para Windows](UI05_VISUAL_COMPARISON.md#tercera-medición-altura-y-tipografía): a 980 × 552, ambas tarjetas miden 309 px de alto y Jugar coincide con el original en tamaño (936 × 84 px) y posición `(22, 420)`. Título de 24 px en mayúsculas y Jugar de 22 px. Sin desbordamiento con movimiento normal ni reducido.
+- Pasaron la comprobación de formato del CSS y `git diff --cached --check`. `launch_game` y el selector local quedaron intactos. Siguiente: entrada con movimiento reducido y comparación nativa; la fuente y el arte originales siguen fuera.

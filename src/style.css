@@ -80,7 +80,7 @@ main {
 }
 
 main:has(.arcade:not([hidden])) {
-  padding: 22px 16px 4px;
+  padding: 22px 16px 2px;
   place-items: start stretch;
 }
 
@@ -95,7 +95,6 @@ main:has(.arcade:not([hidden])) {
 .arcade {
   --arcade-accent: #91e6c4;
   --arcade-glow: #285780;
-  margin-bottom: 8px;
   border: 1px solid var(--arcade-accent);
   background: #101923;
   color: #fff;
@@ -131,6 +130,12 @@ main:has(.arcade:not([hidden])) {
   margin: 0;
 }
 
+.arcade-footer {
+  padding-block: 1px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
 .arcade-header h2 span,
 .arcade-footer,
 .arcade-player,
@@ -145,7 +150,7 @@ main:has(.arcade:not([hidden])) {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(11rem, 1fr);
   gap: 12px;
-  padding: 12px 5px;
+  padding: 12px 5px 3px;
   background:
     linear-gradient(#ffffff13 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(90deg, #ffffff13 1px, transparent 1px) 0 0 / 24px 24px,
@@ -165,7 +170,7 @@ main:has(.arcade:not([hidden])) {
 .account-actions {
   box-sizing: border-box;
   min-width: 0;
-  min-height: 254px;
+  min-height: 309px;
   border: 1px solid #ffffff40;
   background: #101923;
   padding: 18px;
@@ -176,6 +181,21 @@ main:has(.arcade:not([hidden])) {
 .arcade-game p,
 #theme-dialog h3 {
   margin: 0;
+}
+
+.arcade-game h3 {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.arcade-game > span {
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+#arcade-game-versions {
+  font-size: 0.8125rem;
 }
 
 .arcade button,
@@ -194,6 +214,7 @@ main:has(.arcade:not([hidden])) {
 #play {
   grid-column: 1 / -1;
   min-height: 84px;
+  font-size: 1.375rem;
   font-weight: 800;
   text-transform: uppercase;
 }
