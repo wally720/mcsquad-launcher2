@@ -106,16 +106,23 @@ jobs:
           path: startup-linux.png
           if-no-files-found: ignore
 
-      - name: Build isolated QA executable
-        env:
-          TAURI_CONFIG: '{"identifier":"com.mcsquad.launcher.qa-native-play"}'
+      - name: Build and verify the QA Debian package
         run: |
-          cargo build --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol
-          tar -czf native-play-linux.tar.gz -C src-tauri/target/debug mcsquad-launcher
+          npm run tauri -- build --debug --ci --config src-tauri/tauri.qa.conf.json --bundles deb -- --locked
+          set -- src-tauri/target/debug/bundle/deb/*.deb
+          test "$#" -eq 1
+          test -f "$1"
+          dpkg-deb --field "$1" Package Version Architecture
+          case "$(dpkg-deb --field "$1" Package)" in *-qa) ;; *) exit 1 ;; esac
+          test "$(dpkg-deb --field "$1" Architecture)" = amd64
+          unpacked=$(mktemp -d)
+          dpkg-deb --extract "$1" "$unpacked"
+          test -x "$unpacked/usr/bin/mcsquad-launcher-qa"
+          echo "Verified: installable Debian package contains the isolated QA executable."
       - uses: actions/upload-artifact@v7
         with:
-          name: native-play-linux-${{ runner.arch }}
-          path: native-play-linux.tar.gz
+          name: native-play-linux-deb-${{ runner.arch }}
+          path: src-tauri/target/debug/bundle/deb/*.deb
           if-no-files-found: error
 
   macos-session-recovery:
@@ -139,14 +146,24 @@ jobs:
           export MCSQUAD_TEST_JAVA="$JAVA_HOME/bin/java"
           "$MCSQUAD_TEST_JAVA" -version
           cargo test --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol --lib launch::staging::tests -- --include-ignored --nocapture
-      - name: Build isolated QA executable
-        env:
-          TAURI_CONFIG: '{"identifier":"com.mcsquad.launcher.qa-native-play"}'
+      - name: Build and verify the QA macOS disk image
         run: |
-          cargo build --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol
-          tar -czf native-play-macos.tar.gz -C src-tauri/target/debug mcsquad-launcher
+          npm run tauri -- build --debug --ci --config src-tauri/tauri.qa.conf.json --bundles dmg -- --locked
+          set -- src-tauri/target/debug/bundle/dmg/*.dmg
+          test "$#" -eq 1
+          test -f "$1"
+          hdiutil verify "$1"
+          mounted=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mounted" "$1"
+          trap 'hdiutil detach "$mounted"' EXIT
+          app="$mounted/MCSquad Launcher Arcade QA.app"
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = com.mcsquad.launcher.qa-native-play
+          test -x "$app/Contents/MacOS/mcsquad-launcher-qa"
+          test "$(lipo -archs "$app/Contents/MacOS/mcsquad-launcher-qa")" = arm64
+          codesign --verify --strict "$app"
+          echo "Verified: mountable ARM64 disk image contains the isolated QA app."
       - uses: actions/upload-artifact@v7
         with:
-          name: native-play-macos-${{ runner.arch }}
-          path: native-play-macos.tar.gz
+          name: native-play-macos-dmg-${{ runner.arch }}
+          path: src-tauri/target/debug/bundle/dmg/*.dmg
           if-no-files-found: error

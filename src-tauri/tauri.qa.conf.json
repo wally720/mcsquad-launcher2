@@ -1,0 +1,11 @@
+{
+  "productName": "MCSquad Launcher Arcade QA",
+  "mainBinaryName": "mcsquad-launcher-qa",
+  "identifier": "com.mcsquad.launcher.qa-native-play",
+  "bundle": {
+    "active": true,
+    "macOS": {
+      "signingIdentity": "-"
+    }
+  }
+}
