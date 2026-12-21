@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod account_commands;
+mod detached;
 
 use mcsquad_launcher::distribution::{
     cache::CatalogCache,
@@ -70,11 +71,7 @@ async fn launch_game(
     app: tauri::AppHandle,
     state: tauri::State<'_, LauncherState>,
     accounts: tauri::State<'_, account_commands::AccountOperations>,
-) -> Result<(), &'static str> {
-    use mcsquad_launcher::{
-        auth::MCSQUAD_CLIENT_ID, launch::MinecraftIdentity, prepare::prepare_neoforge_game,
-    };
-
+) -> Result<bool, String> {
     let playing = state
         .playing
         .clone()
@@ -90,72 +87,109 @@ async fn launch_game(
     tauri::async_runtime::spawn_blocking(move || {
         let _playing = playing;
         let _account = account;
+        let settings = Settings::read(&Layout::settings_file(&app_data))
+            .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
         if store
             .read()
             .map_err(account_commands::account_error)?
             .active()
             .is_none()
         {
-            return Err("Selecciona una cuenta antes de jugar.");
+            return Err("Selecciona una cuenta antes de jugar.".into());
         }
-        let settings = Settings::read(&Layout::settings_file(&app_data))
-            .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
-        let layout = Layout::new(app_data.clone(), &settings)
-            .map_err(|_| "Los ajustes del launcher no son válidos.")?;
         let distribution = &catalog
             .as_ref()
             .ok_or("El catálogo todavía no está disponible.")?
             .distribution;
-        let server = match settings.selected_server.as_deref() {
-            Some(id) => distribution.servers.iter().find(|server| server.id == id),
-            None => distribution.main_server(),
+        if settings.game.launch_detached {
+            drop(catalog);
+            detached::start(&app_data)?;
+            return Ok(true);
         }
-        .ok_or("El servidor seleccionado no está disponible.")?;
-        let prepared = prepare_neoforge_game(&layout, server, None, &Default::default())
-            .map_err(|_| "No se pudo preparar Minecraft.")?;
-        let staging = tempfile::tempdir_in(app_data)
-            .map_err(|_| "No se pudo preparar el directorio temporal de la sesión.")?;
-        let session = store
-            .renew_selected()
-            .map_err(account_commands::account_error)?;
-        let identity = MinecraftIdentity {
-            username: &session.profile.name,
-            uuid: &session.profile.id,
-            access_token: session.access_token.secret(),
-            client_id: MCSQUAD_CLIENT_ID,
-            xuid: session.xuid.as_deref(),
-        };
-        let args = prepared
-            .launch
-            .paths
-            .game_arguments(
-                &layout,
-                server,
-                &prepared.vanilla,
-                &settings.game,
-                &identity,
-                prepared.launch.mods.as_ref(),
-            )
-            .map_err(|_| "No se pudieron preparar los argumentos de Minecraft.")?;
-        drop(session);
-        drop(catalog);
-        let status = prepared
-            .launch
-            .run_supervised(
-                &prepared.game.java,
-                &prepared.game.instance,
-                staging.path(),
-                &args,
-            )
-            .map_err(|_| "No se pudo iniciar Java.")?;
-        if status.success() {
-            Ok(())
-        } else {
-            Err("Minecraft se cerró con un error.")
-        }
+        run_launch(&app_data, &settings, distribution, &store, || {})?;
+        Ok(false)
     })
     .await
     .map_err(|_| "No se pudo completar el lanzamiento de Minecraft.")?
+}
+
+fn run_launch(
+    app_data: &std::path::Path,
+    settings: &Settings,
+    distribution: &mcsquad_launcher::distribution::Distribution,
+    store: &mcsquad_launcher::auth::accounts::AccountStore,
+    started: impl FnOnce(),
+) -> Result<(), &'static str> {
+    use mcsquad_launcher::{
+        auth::MCSQUAD_CLIENT_ID, launch::MinecraftIdentity, prepare::prepare_neoforge_game,
+    };
+    let _game = detached::reserve_game(app_data)?;
+    let layout = Layout::new(app_data.to_path_buf(), settings)
+        .map_err(|_| "Los ajustes del launcher no son válidos.")?;
+    let server = match settings.selected_server.as_deref() {
+        Some(id) => distribution.servers.iter().find(|server| server.id == id),
+        None => distribution.main_server(),
+    }
+    .ok_or("El servidor seleccionado no está disponible.")?;
+    let prepared = prepare_neoforge_game(&layout, server, None, &Default::default())
+        .map_err(|_| "No se pudo preparar Minecraft.")?;
+    let staging = tempfile::tempdir_in(app_data)
+        .map_err(|_| "No se pudo preparar el directorio temporal de la sesión.")?;
+    let session = store
+        .renew_selected()
+        .map_err(account_commands::account_error)?;
+    let identity = MinecraftIdentity {
+        username: &session.profile.name,
+        uuid: &session.profile.id,
+        access_token: session.access_token.secret(),
+        client_id: MCSQUAD_CLIENT_ID,
+        xuid: session.xuid.as_deref(),
+    };
+    let args = prepared
+        .launch
+        .paths
+        .game_arguments(
+            &layout,
+            server,
+            &prepared.vanilla,
+            &settings.game,
+            &identity,
+            prepared.launch.mods.as_ref(),
+        )
+        .map_err(|_| "No se pudieron preparar los argumentos de Minecraft.")?;
+    drop(session);
+    let status = prepared
+        .launch
+        .run_with_started(
+            &prepared.game.java,
+            &prepared.game.instance,
+            staging.path(),
+            &args,
+            started,
+        )
+        .map_err(|_| "No se pudo iniciar Java.")?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err("Minecraft se cerró con un error.")
+    }
+}
+
+fn run_detached_worker(
+    app_data: std::path::PathBuf,
+    started: &mut dyn FnMut(),
+) -> Result<(), &'static str> {
+    use mcsquad_launcher::auth::{MCSQUAD_CLIENT_ID, accounts::AccountStore};
+    let settings = Settings::read(&Layout::settings_file(&app_data))
+        .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
+    let layout = Layout::new(app_data.clone(), &settings)
+        .map_err(|_| "Los ajustes del launcher no son válidos.")?;
+    let catalog = CatalogCache::new(layout.catalog_directory())
+        .read()
+        .map_err(|_| "No se pudo leer el catálogo para iniciar Minecraft.")?;
+    let store =
+        AccountStore::new(&app_data, MCSQUAD_CLIENT_ID).map_err(account_commands::account_error)?;
+    run_launch(&app_data, &settings, &catalog, &store, started)
 }
 
 #[tauri::command]
@@ -164,6 +198,14 @@ fn close_launcher(window: tauri::WebviewWindow) -> Result<(), String> {
 }
 
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(detached::FLAG)) {
+        detached::worker(
+            std::io::stdin().lock(),
+            std::io::stdout().lock(),
+            run_detached_worker,
+        );
+        return;
+    }
     let state = LauncherState {
         preview_error: std::env::args_os().any(|arg| arg == "--preview-startup-error"),
         http: reqwest::Client::new(),

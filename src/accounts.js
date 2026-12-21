@@ -49,8 +49,9 @@ export async function showAccounts(invoke) {
         ? "Preparando o ejecutando Minecraft…"
         : "";
     let failed = false;
+    let detached = false;
     try {
-      await invoke(command, args);
+      detached = await invoke(command, args);
     } catch (error) {
       failed = true;
       report(error);
@@ -58,7 +59,13 @@ export async function showAccounts(invoke) {
     cancel.hidden = true;
     try {
       await refresh();
-      if (!failed) status.textContent = playing ? "Minecraft se cerró." : "";
+      if (!failed) {
+        status.textContent = playing
+          ? detached
+            ? "Minecraft se inició."
+            : "Minecraft se cerró."
+          : "";
+      }
     } catch (error) {
       if (!failed) report(error);
     }

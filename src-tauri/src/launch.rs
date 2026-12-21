@@ -44,6 +44,18 @@ impl NeoForgeLaunchPlan {
         private_staging: &Path,
         game_args: &GameArguments,
     ) -> io::Result<ExitStatus> {
+        self.run_with_started(runtime, instance, private_staging, game_args, || {})
+    }
+
+    /// Notify the caller after Java starts, while retaining all launch files until exit.
+    pub fn run_with_started(
+        &self,
+        runtime: &JavaRuntime,
+        instance: &Path,
+        private_staging: &Path,
+        game_args: &GameArguments,
+        started: impl FnOnce(),
+    ) -> io::Result<ExitStatus> {
         JavaInvocation::new(
             &runtime.executable,
             instance,
@@ -51,7 +63,7 @@ impl NeoForgeLaunchPlan {
             &self.jvm,
             game_args,
         )?
-        .wait()
+        .wait_with_started(started)
     }
 }
 
@@ -516,6 +528,12 @@ impl JavaInvocation {
 
     fn wait(mut self) -> io::Result<ExitStatus> {
         self.command.status()
+    }
+
+    fn wait_with_started(mut self, started: impl FnOnce()) -> io::Result<ExitStatus> {
+        let mut child = self.command.spawn()?;
+        started();
+        child.wait()
     }
 }
 

@@ -99,6 +99,10 @@
       finishGame();
       await tick();
       assert(!play.disabled && status.textContent === "Minecraft se cerró.");
+      play.click();
+      finishGame(true);
+      await tick();
+      assert(!play.disabled && status.textContent === "Minecraft se inició.");
 
       forget.click();
       await tick();
