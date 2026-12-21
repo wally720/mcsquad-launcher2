@@ -1,11 +1,23 @@
 # Seguimiento
-Estado: documentación inicial. Implementación funcional no iniciada. F0 pendiente.
 
-Referencias: MCSquad v1.1.12; Helios Core 2.3.0; Distribution Types 1.3.0; fork wally720/Nebula. Fijar SHAs exactos en F0. MCSquadDEV excluido.
+F0 en curso. F1–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
 
-Pendientes: distribución real saneada, inventario exhaustivo, baseline visual y rendimiento, licencias, validación Tauri/Vite+, medición de esfuerzo/tokens. Ningún test ni build ejecutado todavía.
+| Fase | Tareas verificables pendientes |
+|---|---|
+| F0 | Completar recorridos del original con una cuenta de prueba, registrar comando Java redactado, repetir mediciones, confirmar licencias de recursos y cerrar inventario. |
+| F1 | Fijar versiones y lockfiles, compilar Tauri 2 con Vite+, conectar una pantalla original al IPC, capturar comparación. |
+| F2 | Probar distribución, caché, configuración, rutas e instancias contra fixture y fallos observados. |
+| F3 | Verificar descargas, integridad, Maven, extracción segura, recuperación, Java e instalación limpia. |
+| F4 | Comparar argumentos, reglas de plataforma, classpath, NeoForge y módulos; ejecutar juego real. |
+| F5 | Verificar autenticación, cuentas, skins, mods, ajustes, estado y Discord con casos positivos y negativos. |
+| F6 | Construir instaladores para los SO objetivo y probar instalación manual, actualización completa firmada y rollback; preparar candidato. |
+| F7 | Ejecutar QA integral del candidato, auditorías de seguridad/licencias/identidad, comparación de rendimiento y revisión de paridad. |
 
-## Registro por sesión
-Añadir fecha, directorio, rama, SHA, tareas completadas, evidencia, comandos/pruebas y resultados, bloqueos, esfuerzo/tokens si disponibles y siguiente tarea. Actualizar antes de finalizar sesión y antes de cada push relevante.
+## Sesión del 21 de diciembre de 2026 UTC
 
-Decisiones aprobadas: MIT, repositorio público como destino, primera instalación manual, sin migración Electron, actualizador oficial completo, sin deltas. Visibilidad efectiva pendiente de verificar/cambiar por administrador.
+- Directorio `/workspace/mcsquad-launcher2`. Base `main` en `5c4c33e4150e3d3723b4a28e39a3328346e818fc`, clon limpio. Rama de trabajo `codex/f0-caracterizacion`. El SHA de este bloque se identifica con su commit Git.
+- [Evidencias F0](F0_EVIDENCE.md). Lectura íntegra de AGENTS.md, README.md y documentación inicial, cuatro referencias fijadas, inventario inicial ampliado, catálogo real recuperado y saneado, tamaños de release contrastados, capturas Linux y una muestra preliminar de memoria.
+- QA incremental del original. `npm ci --ignore-scripts --no-audit --no-fund` en una copia desechable y `npm test` con 2/2 pruebas aprobadas (render EJS localizado y API Adm-Zip). Advertencia de motor con Node 24/npm 11 frente a Node 26/npm 12 declarados. Se verificó también la comparación de los JSON con el lector original y la ejecución de la AppImage con perfil vacío y caché sembrada.
+- Bloqueos de cierre F0. Hace falta autorización y acceso a una cuenta de prueba con Minecraft para caracterizar pantallas autenticadas y ejecutar Java. Para reutilizar fuentes, imágenes y audio hacen falta términos verificables de redistribución o autorización para tratar los recursos afectados. La reproducción del audio también requiere una salida disponible.
+- GitHub informa visibilidad privada. El destino aprobado es público. El cambio de visibilidad queda pendiente de autorización para exponer el historial existente. Sin release.
+- Siguiente tarea. Con los permisos indicados, completar el baseline original y el inventario F0 antes de incorporar la pantalla original en F1. Esfuerzo y tokens de sesión sin medición fiable.
