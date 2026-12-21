@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P2 · Inicio original demostrado en WebView2
+
+Sobre el port `45bcdac`, el ejecutable Tauri QA mostró Inicio original con ArcadeQA, AxiosMC, Minecraft 1.21.1 y pack 5.1. La [prueba nativa y comparación](UI05_PORT_QA.md) cubre seis capturas de ventana completa y teclado en Tema. Jugar quedó en `(21,6; 420; 936,8; 84)` CSS medido por accesibilidad nativa, con diferencia máxima de 0,8 px frente a Electron. Se comprobó que el CSS y los siete recursos coinciden por objeto Git con la revisión de origen; el build normal mantiene su entrada anterior.
+
+**Siguiente P3:** integrar el Inicio portado detrás de un corte de QA con `initialize_launcher`, `list_accounts`, `select_server` y `launch_game` existentes. Probar estados, errores, cancelación y bloqueo primero sin credenciales; usar cuenta QA autorizada para comprobar el lanzamiento y cierre real antes de retirar el prototipo. P4 y cierre de UI-05/F1 pendientes. No hay cambios en Rust, IPC, credenciales ni paquetes publicados.
+
 ### P0–P1 · Autorización del titular y primer arranque nativo
 
 El titular de MCSquad confirmó que autoriza adaptar y subir su código Arcade y sus recursos gráficos propios de `bb83228`. Se aplica solo al material propio listado abajo. No se incorporaron código de Helios, el marco de `frame.ejs`, las hojas base heredadas, ni binarios de fuentes de terceros; ADR-006 sigue vigente.
@@ -16,9 +22,9 @@ El titular de MCSquad confirmó que autoriza adaptar y subir su código Arcade y
 
 `npm run tauri -- build --debug --no-bundle --config tests/arcade-port/tauri.conf.json` produjo `src-tauri/target/debug/mcsquad-arcade-port-qa.exe`. El binario abrió el Inicio original con ArcadeQA y AxiosMC simulados; no replica ni lee sesiones, no inicia Minecraft y la vista QA no invoca comandos nativos. El build de producción mantiene su entrada y no incluye esta vista. Captura/estados comparativos y QA de foco en P2; no se declara paridad final.
 
-Base limpia `830963f`, respaldo remoto `backup/pre-port-830963f`. Implementar solo en `codex/port-frontend-original`. [Auditoría `6a843a4`](FRONTEND_AUDIT.md): se verificaron los 99 archivos de app/ por tipo en `bb83228`, procedencia de los bloques clave, dependencias y comandos actuales. [Orden al ejecutor](ARCADE_ROADMAP.md): P0, resolver procedencia de Inicio; P1–P2, demostrar vista original en WebView2 antes de integrar. Sin cambios de producto, importación de recursos, pruebas de ejecución ni autorización adicional de activos. F1 y UI-05 siguen abiertos.
+### P0 · Registro previo a la autorización
 
-### P0 · Procedencia pendiente; baseline de P2 verificado
+Base del relevo `830963f`, respaldo remoto `backup/pre-port-830963f`. [Auditoría `6a843a4`](FRONTEND_AUDIT.md): se verificaron los 99 archivos de app/ por tipo en `bb83228`, procedencia de los bloques clave, dependencias y comandos actuales. Las notas de bloqueo siguientes describen ese momento, no el estado actual.
 
 Reanudación en `D:\MCSquadLaunchers\ProdV2`, rama `codex/port-frontend-original`, base limpia `6e2ab1ee5a33ea6141e87ec5792348759c8eee8b`. El commit de esta entrada añade únicamente QA y seguimiento. Fuente verificada en lectura local: `bb83228f65b2aaee4faa44af55bb48462ebf60a7`.
 

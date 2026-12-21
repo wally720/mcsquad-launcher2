@@ -1,5 +1,7 @@
 # UI-05 · Recursos de la pantalla principal de Squad Arcade
 
+**Actualización P0:** el titular autorizó el código y los gráficos propios que enumera [el corte P1](PROGRESS.md#p0p1--autorización-del-titular-y-primer-arranque-nativo). La tabla de abajo conserva el estado anterior a esa autorización; no implica aprobación de fuentes, otros terceros ni servicios remotos.
+
 **Se puede recuperar la composición y el comportamiento con código propio. No se verificó permiso de redistribución para los seis archivos gráficos que referencia directamente la pantalla ni para las fuentes y fondos heredados.** No copiar estos archivos al repositorio, al bundle ni a artefactos de QA hasta resolver cada permiso. Una versión de trabajo sin esos recursos no acredita paridad visual.
 
 Referencia de solo lectura: [MCSquad v1.1.12, `bb83228`](https://github.com/wally720/MCSquad/tree/bb83228f65b2aaee4faa44af55bb48462ebf60a7). El inventario parte de `app/landing.ejs` y sigue las dependencias de la pantalla autenticada en `app.ejs`, las hojas de estilo y los scripts de interfaz. Los [avisos del original](https://github.com/wally720/MCSquad/blob/bb83228f65b2aaee4faa44af55bb48462ebf60a7/THIRD_PARTY_NOTICES.md) describen el instalador 1.1.11: sirven para identificar riesgos, no como autorización para v1.1.12.

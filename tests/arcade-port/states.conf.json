@@ -1,0 +1,32 @@
+{
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Arcade port QA: ready",
+        "width": 980,
+        "height": 552,
+        "center": true,
+        "decorations": false
+      },
+      {
+        "label": "unavailable",
+        "title": "Arcade port QA: unavailable",
+        "url": "index.html?state=unavailable",
+        "width": 980,
+        "height": 552,
+        "center": true,
+        "decorations": false
+      },
+      {
+        "label": "signed-out",
+        "title": "Arcade port QA: signed-out",
+        "url": "index.html?state=signed-out",
+        "width": 980,
+        "height": 552,
+        "center": true,
+        "decorations": false
+      }
+    ]
+  }
+}

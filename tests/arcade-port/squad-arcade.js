@@ -173,6 +173,7 @@ const server =
       };
 
 function render() {
+  document.title += reducedMotion ? " · Movimiento reducido" : " · Movimiento normal";
   versionLabel.textContent = "QA";
   setText("[data-sa-server-id]", server?.id, "SIN SELECCIÓN");
   setText("[data-sa-server-name]", server?.name.replace(/^AxiosMC/, "AXIOSMC"), "Sin servidor");
