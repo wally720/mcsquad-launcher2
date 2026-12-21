@@ -1,4 +1,5 @@
 pub mod archive;
+pub mod auth;
 pub mod distribution;
 pub mod downloads;
 pub mod java;

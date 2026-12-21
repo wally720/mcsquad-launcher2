@@ -1,6 +1,6 @@
 # Seguimiento
 
-F0–F4 en curso. F5–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
+F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
 
 | Fase | Tareas verificables pendientes |
 |---|---|
@@ -120,3 +120,9 @@ F0–F4 en curso. F5–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - Selector único para librerías y mods: requeridos no se desactivan, opcionales respetan la preferencia y las dependencias de un módulo deshabilitado quedan fuera. Se escribe una lista propia de coordenadas Maven sin tocar mods del usuario. Los parámetros de juego aplican reglas del manifiesto, resolución, fullscreen, datos de cuenta entregados por el backend y autoconexión sólo si ambos ajustes la habilitan.
 - Verificación con perfil sintético, sin cuenta real: NeoForge 21.1.248 reconstruyó 98 mods, 27 argumentos JVM y 40 de juego; `java --dry-run` con archivo temporal de argumentos devolvió 0 y el archivo se eliminó. No se emitió el token sintético por stdout ni por la línea de comandos. 34/34 pruebas Rust en Windows y Clippy sin avisos. No se ejecutó el punto de entrada ni se certificó el launcher autenticado.
+
+## F5 · Inicio de sesión Microsoft con cliente propio
+
+- Flujo nativo en navegador externo: código de autorización, PKCE S256, estado aleatorio, callback de loopback con puerto efímero, cancelación y tiempos/tamaños acotados. El callback rechaza origen, ruta, estado o parámetros duplicados inesperados. No se usa un secreto de una aplicación de escritorio ni se registran códigos o tokens.
+- 37/37 pruebas Rust en Windows y Clippy sin avisos. Canje probado con un proveedor simulado: sólo envía el código y verificador al endpoint Microsoft previsto. Pendiente autorización real con un Client ID público propio registrado/acreditado para Minecraft Services; no se reutilizará el identificador ni la sesión del launcher anterior.
+- El smoke Linux de arranque normal vía IPC y recuperación desde caché pasó en `6acdad8` y `57d6681`. La consulta en vivo sigue verificada en Windows; en Linux se forzó un fallo de red sólo para el proceso y se comparó el fixture sin modificaciones.
