@@ -55,11 +55,34 @@ impl Layout {
         let file = self.artifact_file(server, module).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidData, "invalid catalog artifact path")
         })?;
-        for ancestor in file.ancestors().skip(1) {
-            if !ancestor.starts_with(&self.game_data) {
-                break;
-            }
-            match fs::symlink_metadata(ancestor) {
+        self.checked_destination(file)
+    }
+
+    pub(crate) fn common_file_for_write(&self, relative: &str) -> io::Result<PathBuf> {
+        let relative = relative
+            .split('/')
+            .map(checked_component)
+            .collect::<Result<PathBuf, _>>()
+            .map_err(|_| {
+                io::Error::new(io::ErrorKind::InvalidData, "invalid common artifact path")
+            })?;
+        self.checked_destination(self.game_data.join("common").join(relative))
+    }
+
+    fn checked_destination(&self, file: PathBuf) -> io::Result<PathBuf> {
+        let relative = file
+            .parent()
+            .and_then(|path| path.strip_prefix(&self.game_data).ok())
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "artifact is outside the game directory",
+                )
+            })?;
+        let mut components = relative.components();
+        let mut ancestor = self.game_data.clone();
+        loop {
+            match fs::symlink_metadata(&ancestor) {
                 Ok(metadata) if metadata.is_dir() && !is_link(&metadata) => {}
                 Ok(_) => {
                     return Err(io::Error::new(
@@ -70,6 +93,8 @@ impl Layout {
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error),
             }
+            let Some(part) = components.next() else { break };
+            ancestor.push(part.as_os_str());
         }
         match fs::symlink_metadata(&file) {
             Ok(metadata) if metadata.is_file() && !is_link(&metadata) => {}
@@ -143,5 +168,24 @@ mod tests {
             layout.instance_directory("../outside"),
             Err(LocationError::UnsafePath)
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rejects_existing_link_before_inspecting_child_paths() {
+        let tmp = tempfile::tempdir().unwrap();
+        let layout = Layout::new(tmp.path().join("app"), &Settings::default()).unwrap();
+        fs::create_dir_all(tmp.path().join("app/game")).unwrap();
+        fs::create_dir(tmp.path().join("unused")).unwrap();
+        std::os::unix::fs::symlink(
+            tmp.path().join("unused"),
+            tmp.path().join("app/game/common"),
+        )
+        .unwrap();
+        let error = layout
+            .common_file_for_write("versions/qa/qa.json")
+            .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidInput);
+        assert_eq!(fs::read_dir(tmp.path().join("unused")).unwrap().count(), 0);
     }
 }

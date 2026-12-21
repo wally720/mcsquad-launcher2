@@ -3,6 +3,7 @@ use crate::layout::Layout;
 use md5::{Digest, Md5};
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
 use std::collections::HashSet;
+use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::Path;
@@ -16,18 +17,31 @@ pub enum LocalArtifact {
     ChecksumMismatch,
 }
 
-/// Inspect an existing file without changing it. MD5 is only the legacy Nebula checksum,
+#[derive(Clone, Copy)]
+enum Checksum<'a> {
+    Md5(&'a str),
+    Sha1(&'a str),
+}
+
+/// Inspect an existing file without changing it. MD5 is a legacy checksum,
 /// not proof of authenticity. The caller resolves the path against a trusted game directory.
 pub fn check_local_artifact(path: &Path, checksum: Option<&str>) -> io::Result<LocalArtifact> {
-    if checksum.is_some_and(|value| {
-        value.len() != 32 || !value.bytes().all(|byte| byte.is_ascii_hexdigit())
-    }) {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidData,
-            "invalid catalog MD5",
-        ));
-    }
+    check_file(path, checksum.map(Checksum::Md5))
+}
 
+fn check_file(path: &Path, checksum: Option<Checksum<'_>>) -> io::Result<LocalArtifact> {
+    if let Some(checksum) = checksum {
+        let (expected, length) = match checksum {
+            Checksum::Md5(hash) => (hash, 32),
+            Checksum::Sha1(hash) => (hash, 40),
+        };
+        if expected.len() != length || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "invalid artifact checksum",
+            ));
+        }
+    }
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.is_file() => {}
         Ok(_) => {
@@ -39,12 +53,23 @@ pub fn check_local_artifact(path: &Path, checksum: Option<&str>) -> io::Result<L
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(LocalArtifact::Missing),
         Err(error) => return Err(error),
     }
-
-    let Some(expected) = checksum else {
+    let Some(checksum) = checksum else {
         return Ok(LocalArtifact::PresentWithoutChecksum);
     };
     let mut file = File::open(path)?;
-    let mut hasher = Md5::new();
+    let matches = match checksum {
+        Checksum::Md5(expected) => stream_matches::<Md5>(&mut file, expected)?,
+        Checksum::Sha1(expected) => stream_matches::<sha1::Sha1>(&mut file, expected)?,
+    };
+    Ok(if matches {
+        LocalArtifact::MatchesChecksum
+    } else {
+        LocalArtifact::ChecksumMismatch
+    })
+}
+
+fn stream_matches<D: Digest>(file: &mut File, expected: &str) -> io::Result<bool> {
+    let mut hasher = D::new();
     let mut buffer = [0; 16 * 1024];
     loop {
         let read = file.read(&mut buffer)?;
@@ -53,19 +78,31 @@ pub fn check_local_artifact(path: &Path, checksum: Option<&str>) -> io::Result<L
         }
         hasher.update(&buffer[..read]);
     }
-    let actual = format!("{:032x}", u128::from_be_bytes(hasher.finalize().into()));
-    Ok(if actual.eq_ignore_ascii_case(expected) {
-        LocalArtifact::MatchesChecksum
-    } else {
-        LocalArtifact::ChecksumMismatch
-    })
+    let mut actual = String::with_capacity(expected.len());
+    for byte in hasher.finalize() {
+        write!(actual, "{byte:02x}").expect("formatting into a String does not fail");
+    }
+    Ok(actual.eq_ignore_ascii_case(expected))
 }
 
 /// Publish a completed download only after its size and optional Nebula checksum match.
 /// The destination must be inside a trusted game directory with writes serialized by the caller.
-pub fn install_artifact(path: &Path, artifact: &Artifact, mut source: impl Read) -> io::Result<()> {
-    let checksum = artifact.md5.as_deref();
-    match check_local_artifact(path, checksum)? {
+pub fn install_artifact(path: &Path, artifact: &Artifact, source: impl Read) -> io::Result<()> {
+    install_with_checksum(
+        path,
+        artifact.size,
+        artifact.md5.as_deref().map(Checksum::Md5),
+        source,
+    )
+}
+
+fn install_with_checksum(
+    path: &Path,
+    size: u64,
+    checksum: Option<Checksum<'_>>,
+    mut source: impl Read,
+) -> io::Result<()> {
+    match check_file(path, checksum)? {
         LocalArtifact::MatchesChecksum | LocalArtifact::PresentWithoutChecksum => return Ok(()),
         LocalArtifact::Missing | LocalArtifact::ChecksumMismatch => {}
     }
@@ -76,16 +113,15 @@ pub fn install_artifact(path: &Path, artifact: &Artifact, mut source: impl Read)
         .unwrap_or(Path::new("."));
     fs::create_dir_all(directory)?;
     let mut staged = tempfile::NamedTempFile::new_in(directory)?;
-    let written = io::copy(&mut source.by_ref().take(artifact.size), &mut staged)?;
-    if written != artifact.size || source.read(&mut [0])? != 0 {
+    let written = io::copy(&mut source.by_ref().take(size), &mut staged)?;
+    if written != size || source.read(&mut [0])? != 0 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "artifact size mismatch",
         ));
     }
     staged.as_file().sync_all()?;
-    if checksum.is_some()
-        && check_local_artifact(staged.path(), checksum)? != LocalArtifact::MatchesChecksum
+    if checksum.is_some() && check_file(staged.path(), checksum)? != LocalArtifact::MatchesChecksum
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -107,14 +143,7 @@ pub struct ArtifactDownloader(Client);
 
 impl ArtifactDownloader {
     pub fn new() -> io::Result<Self> {
-        Client::builder()
-            .https_only(true)
-            .redirect(Policy::none())
-            .connect_timeout(Duration::from_secs(10))
-            .timeout(Duration::from_secs(300))
-            .build()
-            .map(Self)
-            .map_err(|error| io::Error::other(error.without_url()))
+        blocking_client().map(Self)
     }
 
     /// Install or repair all catalog artifacts (including optional mods kept in the shared store).
@@ -189,8 +218,44 @@ fn trusted_artifact_url(url: &Url) -> bool {
             .starts_with("/launcher-2f69b.firebasestorage.app/launcher/")
 }
 
+pub(crate) fn blocking_client() -> io::Result<Client> {
+    Client::builder()
+        .https_only(true)
+        .redirect(Policy::none())
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(300))
+        .build()
+        .map_err(|error| io::Error::other(error.without_url()))
+}
+
 fn repair_from(client: &Client, path: &Path, artifact: &Artifact, url: Url) -> io::Result<bool> {
-    match check_local_artifact(path, artifact.md5.as_deref())? {
+    repair_from_url(
+        client,
+        path,
+        artifact.size,
+        artifact.md5.as_deref().map(Checksum::Md5),
+        url,
+    )
+}
+
+pub(crate) fn repair_sha1(
+    client: &Client,
+    path: &Path,
+    size: u64,
+    expected: &str,
+    url: Url,
+) -> io::Result<bool> {
+    repair_from_url(client, path, size, Some(Checksum::Sha1(expected)), url)
+}
+
+fn repair_from_url(
+    client: &Client,
+    path: &Path,
+    size: u64,
+    checksum: Option<Checksum<'_>>,
+    url: Url,
+) -> io::Result<bool> {
+    match check_file(path, checksum)? {
         LocalArtifact::MatchesChecksum | LocalArtifact::PresentWithoutChecksum => return Ok(false),
         LocalArtifact::Missing | LocalArtifact::ChecksumMismatch => {}
     }
@@ -206,7 +271,7 @@ fn repair_from(client: &Client, path: &Path, artifact: &Artifact, url: Url) -> i
     }
     if response
         .content_length()
-        .is_some_and(|length| length != artifact.size)
+        .is_some_and(|length| length != size)
     {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -214,7 +279,7 @@ fn repair_from(client: &Client, path: &Path, artifact: &Artifact, url: Url) -> i
         ));
     }
 
-    install_artifact(path, artifact, response).map_err(|error| {
+    install_with_checksum(path, size, checksum, response).map_err(|error| {
         io::Error::new(
             error.kind(),
             "artifact download could not be validated or installed",

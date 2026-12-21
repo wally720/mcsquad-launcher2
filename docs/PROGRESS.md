@@ -86,3 +86,10 @@ F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - El núcleo lee metadata local `release` sin ejecutar los candidatos, valida SO/arquitectura, aplica opciones Nebula de plataforma y compara rangos por versión mayor. Se prefiere la mayor sugerida si está presente. Formatos no admitidos se rechazan en vez de usar un runtime incorrecto; el caso de versión base sin opciones de Nebula usa la mayor del manifiesto Mojang.
 - Windows: 22/22 pruebas y Clippy sin avisos. Validación local de JDK instalados: catálogo 1.0.116 seleccionó Java 21.0.12.1, rechazó Java 25.0.5 por el rango `>=21 <22` y el ejecutable seleccionado respondió a `-version`. Pendientes descarga de runtime y UI/selección persistida.
+
+## F3 · Base de Mojang y extracción ZIP aislada
+
+- Lectura del índice oficial de Mojang y verificación SHA-1 de los manifiestos antes de parsear. Pruebas reales de metadata: 1.21.1 / Java 21 (97 bibliotecas, 3913 referencias de assets) y 26.4.1 / Java 25 (115 bibliotecas, 5404 referencias). 26.4.1 sigue fuera del catálogo Nebula de producción observado.
+- Plan de instalación de cliente, reglas de bibliotecas del SO y assets por hash deduplicado, con descargas validadas y escritura atómica. No se admiten aún clasificadores y layouts de assets heredados ni patrones de versión del SO; el plan falla explícitamente en esos casos. Instalación base real 1.21.1 en curso al escribir esta entrada.
+- Extracción ZIP/Deflate en un temporal privado con rechazo de enlaces, rutas no portables, duplicados y límites de tamaño/cantidad. `zip` 9.10.0 (MIT), sin compresores/funciones no usados. SHA-1 0.11.0 únicamente por el checksum publicado por Mojang (MIT OR Apache-2.0). Windows: 26/26 pruebas Rust y Clippy en verde.
+- CI Linux del bloque previo detectó `ENOTDIR` al inspeccionar un descendiente antes de su padre. La validación ahora recorre desde la raíz elegida hacia el destino y rechaza un padre inválido antes de consultar hijos; se añadió una prueba Unix. Pendiente confirmar corrida Linux posterior.
