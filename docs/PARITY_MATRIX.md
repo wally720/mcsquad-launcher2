@@ -1,6 +1,6 @@
 # Matriz de paridad
 
-**Siguiente entrega: recuperar la pantalla principal autenticada de Squad Arcade en Windows (UI-05), sin reemplazar el flujo nativo de Jugar.** El inventario del original todavía no es exhaustivo. Ninguna fila se declara cerrada con evidencia parcial.
+**UI-05: composición de Inicio recuperada en Windows; paridad abierta.** La [entrega A](UI05_ARCADE_A.md) compara la ventana completa con v1.1.12. B empezó con teclado y selección de servidor en WebView2; faltan OAuth y regresión de Jugar. El inventario del original todavía no es exhaustivo. Ninguna fila se declara cerrada con evidencia parcial.
 
 | ID | Funcionalidad | Criterio |
 |---|---|---|
