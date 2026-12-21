@@ -1,12 +1,12 @@
 # Seguimiento
 
-F0 en curso. F1–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
+F0, F1 y F2 en curso. F3–F7 pendientes según los criterios de [MIGRATION_PLAN.md](MIGRATION_PLAN.md).
 
 | Fase | Tareas verificables pendientes |
 |---|---|
 | F0 | Completar recorridos del original con una cuenta de prueba, registrar comando Java redactado, medir reparación, confirmar licencias de recursos y cerrar inventario. |
-| F1 | Fijar versiones y lockfiles, compilar Tauri 2 con Vite+, conectar una pantalla original al IPC, capturar comparación. |
-| F2 | Probar distribución, caché, configuración, rutas e instancias contra fixture y fallos observados. |
+| F1 | Completar revisión visual, licencias de recursos y evidencia de la ruta normal en WebKitGTK. |
+| F2 | Verificar en el ejecutable actualizado la consulta real, el arranque sin conexión y los archivos por instancia. |
 | F3 | Verificar descargas, integridad, Maven, extracción segura, recuperación, Java e instalación limpia. |
 | F4 | Comparar argumentos, reglas de plataforma, classpath, NeoForge y módulos; ejecutar juego real. |
 | F5 | Verificar autenticación, cuentas, skins, mods, ajustes, estado y Discord con casos positivos y negativos. |

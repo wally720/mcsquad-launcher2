@@ -58,7 +58,7 @@ jobs:
             sleep 0.5
           done
 
-          xwininfo -root -tree
+          xdotool getdisplaygeometry
           echo "The launcher did not exit after clicking Cerrar" >&2
           exit 1
           SH
