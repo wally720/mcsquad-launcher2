@@ -21,6 +21,7 @@ pub enum LocalArtifact {
 enum Checksum<'a> {
     Md5(&'a str),
     Sha1(&'a str),
+    Sha256(&'a str),
 }
 
 /// Inspect an existing file without changing it. MD5 is a legacy checksum,
@@ -34,6 +35,7 @@ fn check_file(path: &Path, checksum: Option<Checksum<'_>>) -> io::Result<LocalAr
         let (expected, length) = match checksum {
             Checksum::Md5(hash) => (hash, 32),
             Checksum::Sha1(hash) => (hash, 40),
+            Checksum::Sha256(hash) => (hash, 64),
         };
         if expected.len() != length || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
             return Err(io::Error::new(
@@ -60,6 +62,7 @@ fn check_file(path: &Path, checksum: Option<Checksum<'_>>) -> io::Result<LocalAr
     let matches = match checksum {
         Checksum::Md5(expected) => stream_matches::<Md5>(&mut file, expected)?,
         Checksum::Sha1(expected) => stream_matches::<sha1::Sha1>(&mut file, expected)?,
+        Checksum::Sha256(expected) => stream_matches::<sha2::Sha256>(&mut file, expected)?,
     };
     Ok(if matches {
         LocalArtifact::MatchesChecksum
@@ -246,6 +249,16 @@ pub(crate) fn repair_sha1(
     url: Url,
 ) -> io::Result<bool> {
     repair_from_url(client, path, size, Some(Checksum::Sha1(expected)), url)
+}
+
+pub(crate) fn repair_sha256(
+    client: &Client,
+    path: &Path,
+    size: u64,
+    expected: &str,
+    url: Url,
+) -> io::Result<bool> {
+    repair_from_url(client, path, size, Some(Checksum::Sha256(expected)), url)
 }
 
 fn repair_from_url(

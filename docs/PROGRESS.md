@@ -93,3 +93,8 @@ F0–F3 en curso. F4–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 - Plan de instalación de cliente, reglas de bibliotecas del SO y assets por hash deduplicado, con descargas validadas y escritura atómica. No se admiten aún clasificadores y layouts de assets heredados ni patrones de versión del SO; el plan falla explícitamente en esos casos. Instalación base real 1.21.1 en curso al escribir esta entrada.
 - Extracción ZIP/Deflate en un temporal privado con rechazo de enlaces, rutas no portables, duplicados y límites de tamaño/cantidad. `zip` 9.10.0 (MIT), sin compresores/funciones no usados. SHA-1 0.11.0 únicamente por el checksum publicado por Mojang (MIT OR Apache-2.0). Windows: 26/26 pruebas Rust y Clippy en verde.
 - CI Linux del bloque previo detectó `ENOTDIR` al inspeccionar un descendiente antes de su padre. La validación ahora recorre desde la raíz elegida hacia el destino y rechaza un padre inválido antes de consultar hijos; se añadió una prueba Unix. Pendiente confirmar corrida Linux posterior.
+
+## F3 · Java gestionado para Windows
+
+- Descarga de Temurin por la API oficial para Windows x64/ARM, limitada a repositorio del major y una redirección oficial de GitHub. Verifica tamaño y SHA-256 antes de extraer, revisa el Java resultante y lo instala sólo en directorio propio. Si ya hay uno válido, lo reutiliza sin solicitar red; si el destino es inválido, no lo reemplaza.
+- Windows x64: Java 21 se descargó y aprovisionó desde cero en directorio de QA, respondió a `java -version` y la segunda llamada lo reutilizó. No se modificaron PATH, JAVA_HOME ni runtimes del usuario. 27/27 pruebas Rust y Clippy en verde. En Windows ARM, Linux y macOS la provisión aún no se verificó.

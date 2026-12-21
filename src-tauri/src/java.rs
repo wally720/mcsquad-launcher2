@@ -1,3 +1,5 @@
+pub mod provision;
+
 use crate::distribution::JavaOptions;
 use std::{
     env, fs, io,
