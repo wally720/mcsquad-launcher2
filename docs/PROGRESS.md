@@ -169,3 +169,8 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 
 - Sobre `e110b30`, una prueba puntual autorizada ejecutó `AccountStore::renew_selected` con el perfil aislado de QA en Windows. Completó la renovación con Microsoft y el intercambio Xbox/XSTS/Minecraft. Se comprobó que la sesión devuelta corresponde al perfil activo anterior y que la selección y el número de perfiles se conservaron en disco.
 - La prueba no pidió otro inicio de sesión ni emitió credenciales o datos de la cuenta. El lanzador temporal de QA no se incluye en el producto. Sigue pendiente arrancar Minecraft desde el launcher nuevo.
+
+## F4 — Preparación y plan NeoForge integrados en Rust
+
+- `prepare_neoforge_game` repara Mojang y Nebula y construye el classpath, module path, lista de mods y opciones JVM con la misma metadata validada. No vuelve a consultar Mojang para construir el plan, no usa una cuenta y no ejecuta Java. El directorio temporal para nativos vive mientras vive el plan; los JAR nativos modernos permanecen en el classpath.
+- QA Windows con manifiesto y archivos sintéticos en un árbol temporal: plan sin `--dry-run`, module path esperado, directorio nativo disponible mientras existe el plan y eliminado al liberarlo. Suite Rust: 46 pruebas aprobadas; Clippy sin avisos. Pendiente conectar el plan a la sesión de Minecraft y al proceso Java, y verificar el arranque real.

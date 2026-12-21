@@ -26,6 +26,33 @@ pub struct NeoForgePaths {
     loader_game: Vec<ManifestArgument>,
 }
 
+pub struct NeoForgeLaunchPlan {
+    pub paths: NeoForgePaths,
+    pub jvm: Vec<String>,
+    pub mods: Option<NeoForgeMods>,
+    _natives: tempfile::TempDir,
+}
+
+/// Assemble the launch inputs after repair, before requesting an account session.
+pub fn plan_neoforge_launch(
+    layout: &Layout,
+    server: &Server,
+    vanilla: &VersionMetadata,
+    optional_mods: &BTreeMap<String, bool>,
+) -> io::Result<NeoForgeLaunchPlan> {
+    let paths = plan_neoforge_paths(layout, server, vanilla, optional_mods)?;
+    // The modern native library JARs remain on the classpath.
+    let natives = tempfile::tempdir()?;
+    let jvm = paths.launch_args(layout, vanilla, natives.path())?;
+    let mods = write_neoforge_mods(layout, server, optional_mods)?;
+    Ok(NeoForgeLaunchPlan {
+        paths,
+        jvm,
+        mods,
+        _natives: natives,
+    })
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct LoaderManifest {
@@ -642,6 +669,69 @@ mod tests {
         assert!(resolved[1].ends_with("common/libraries/b.jar"));
         let invalid_args = serde_json::json!(["-p", "${library_directory}/../other.jar"]);
         assert!(neoforge_module_path(&layout, invalid_args.as_array().unwrap()).is_err());
+    }
+
+    #[test]
+    fn stages_a_credential_free_neoforge_launch_plan() {
+        let root = tempfile::tempdir().unwrap();
+        let layout = Layout::new(root.path().to_path_buf(), &Default::default()).unwrap();
+        let mut distro = crate::distribution::Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let server = distro.servers.first_mut().unwrap();
+        server
+            .modules
+            .retain(|module| module.kind == ModuleType::ForgeHosted);
+        let loader = &mut server.modules[0];
+        loader
+            .sub_modules
+            .retain(|module| module.kind == ModuleType::VersionManifest);
+        let manifest = &loader.sub_modules[0];
+        for module in [&*loader, manifest] {
+            let path = layout.artifact_file(&server.id, module).unwrap();
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(&path, b"fixture").unwrap();
+        }
+        let library = layout
+            .common_file_for_write("libraries/qa-module.jar")
+            .unwrap();
+        fs::create_dir_all(library.parent().unwrap()).unwrap();
+        fs::write(&library, b"fixture").unwrap();
+        fs::write(
+            layout.artifact_file(&server.id, manifest).unwrap(),
+            serde_json::to_vec(&serde_json::json!({
+                "id": format!("neoforge-{}",manifest.id),
+                "inheritsFrom": server.minecraft_version,
+                "mainClass": NEOFORGE_MAIN,
+                "arguments": { "jvm": ["-p", "${library_directory}/qa-module.jar"], "game": [] }
+            }))
+            .unwrap(),
+        )
+        .unwrap();
+        let vanilla = serde_json::from_value(serde_json::json!({
+            "id": server.minecraft_version,
+            "javaVersion": { "component": "java", "majorVersion": 21 },
+            "downloads": { "client": { "sha1": "", "size": 0, "url": "" } },
+            "libraries": [],
+            "assetIndex": { "id": "17", "sha1": "", "size": 0, "url": "" },
+            "arguments": { "jvm": ["-Djava.library.path=${natives_directory}"] }
+        }))
+        .unwrap();
+        let plan = plan_neoforge_launch(&layout, server, &vanilla, &BTreeMap::new()).unwrap();
+        assert_eq!(plan.jvm.last().map(String::as_str), Some(NEOFORGE_MAIN));
+        assert_eq!(plan.paths.module_path, [library]);
+        assert!(!plan.jvm.iter().any(|arg| arg == "--dry-run"));
+        let native = plan._natives.path().to_path_buf();
+        assert!(native.is_dir());
+        assert!(
+            plan.jvm
+                .iter()
+                .any(|arg| arg.ends_with(native.to_str().unwrap()))
+        );
+        assert!(plan.mods.is_none());
+        drop(plan);
+        assert!(!native.exists());
     }
 
     #[test]

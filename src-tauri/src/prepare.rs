@@ -5,10 +5,12 @@ use crate::{
         JavaRequirement, JavaRuntime, provision::install_windows_temurin, select_runtime,
         system_candidates,
     },
+    launch::{NeoForgeLaunchPlan, plan_neoforge_launch},
     layout::Layout,
-    mojang::fetch_metadata,
+    mojang::{VersionMetadata, fetch_metadata},
 };
 use std::{
+    collections::BTreeMap,
     io,
     path::{Path, PathBuf},
 };
@@ -21,6 +23,28 @@ pub struct PreparedGame {
     pub nebula_files: RepairReport,
 }
 
+pub struct PreparedNeoForge {
+    pub game: PreparedGame,
+    pub vanilla: VersionMetadata,
+    pub launch: NeoForgeLaunchPlan,
+}
+
+/// Repair and assemble launch inputs using the same validated version metadata.
+pub fn prepare_neoforge_game(
+    layout: &Layout,
+    server: &Server,
+    configured_java: Option<&Path>,
+    optional_mods: &BTreeMap<String, bool>,
+) -> io::Result<PreparedNeoForge> {
+    let (game, vanilla) = prepare_with_metadata(layout, server, configured_java)?;
+    let launch = plan_neoforge_launch(layout, server, &vanilla, optional_mods)?;
+    Ok(PreparedNeoForge {
+        game,
+        vanilla,
+        launch,
+    })
+}
+
 /// Prepare a server in the launcher's own directories without signing in or starting Java.
 /// This online operation runs synchronously; callers must use a worker and serialize per layout.
 pub fn prepare_game(
@@ -28,6 +52,14 @@ pub fn prepare_game(
     server: &Server,
     configured_java: Option<&Path>,
 ) -> io::Result<PreparedGame> {
+    prepare_with_metadata(layout, server, configured_java).map(|(game, _)| game)
+}
+
+fn prepare_with_metadata(
+    layout: &Layout,
+    server: &Server,
+    configured_java: Option<&Path>,
+) -> io::Result<(PreparedGame, VersionMetadata)> {
     let instance = layout
         .instance_directory(&server.id)
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid instance identifier"))?;
@@ -39,12 +71,15 @@ pub fn prepare_game(
     let java = resolve_java(&requirement, configured_java, &layout.runtime_directory())?;
     let base_files = metadata.repair_base(layout)?;
     let nebula_files = ArtifactDownloader::new()?.repair_server(layout, server)?;
-    Ok(PreparedGame {
-        java,
-        instance,
-        base_files,
-        nebula_files,
-    })
+    Ok((
+        PreparedGame {
+            java,
+            instance,
+            base_files,
+            nebula_files,
+        },
+        metadata.version,
+    ))
 }
 
 fn resolve_java(
