@@ -146,7 +146,45 @@ pub fn system_candidates() -> impl Iterator<Item = PathBuf> {
                 .map(|dir| dir.join(java_filename()))
                 .collect::<Vec<_>>(),
         )
+        .chain(installed_candidates(
+            env::consts::OS,
+            env::var_os("HOME").map(PathBuf::from).as_deref(),
+        ))
         .filter(|path| path.is_absolute())
+}
+
+fn installed_candidates(os: &str, home: Option<&Path>) -> Vec<PathBuf> {
+    let (roots, executable): (Vec<PathBuf>, _) = match os {
+        "macos" => (
+            home.into_iter()
+                .map(|home| home.join("Library/Java/JavaVirtualMachines"))
+                .chain([PathBuf::from("/Library/Java/JavaVirtualMachines")])
+                .collect(),
+            "Contents/Home/bin/java",
+        ),
+        "linux" => (
+            ["/usr/lib/jvm", "/usr/lib64/jvm"].map(PathBuf::from).into(),
+            "bin/java",
+        ),
+        _ => return Vec::new(),
+    };
+    roots
+        .into_iter()
+        .flat_map(|root| java_installations(&root, executable))
+        .collect()
+}
+
+fn java_installations(root: &Path, executable: &str) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut candidates: Vec<_> = entries
+        .filter_map(Result::ok)
+        .map(|entry| entry.path().join(executable))
+        .filter(|path| path.is_file())
+        .collect();
+    candidates.sort_unstable();
+    candidates
 }
 
 pub fn select_runtime(
@@ -238,6 +276,29 @@ fn invalid(message: &'static str) -> io::Error {
 mod tests {
     use super::*;
     use crate::distribution::{Distribution, JavaPlatformOptions};
+
+    #[test]
+    fn discovers_java_in_macos_bundles_and_linux_installations_without_path() {
+        let root = tempfile::tempdir().unwrap();
+        let mac_root = root.path().join("Library/Java/JavaVirtualMachines");
+        let mac_java = mac_root.join("temurin-21.jdk/Contents/Home/bin/java");
+        let linux_root = root.path().join("usr/lib/jvm");
+        let linux_java = linux_root.join("java-21-openjdk/bin/java");
+        for binary in [&mac_java, &linux_java] {
+            fs::create_dir_all(binary.parent().unwrap()).unwrap();
+            fs::write(binary, b"not executed").unwrap();
+        }
+        fs::create_dir_all(mac_root.join("incomplete.jdk")).unwrap();
+        let mac = installed_candidates("macos", Some(root.path()));
+        assert_eq!(mac.first(), Some(&mac_java));
+        assert!(
+            !mac.iter()
+                .any(|path| path.starts_with(mac_root.join("incomplete.jdk")))
+        );
+        assert_eq!(java_installations(&linux_root, "bin/java"), [linux_java]);
+        assert!(java_installations(&root.path().join("missing"), "bin/java").is_empty());
+        assert!(installed_candidates("windows", Some(root.path())).is_empty());
+    }
 
     #[test]
     fn uses_catalog_range_and_only_matching_platform_overrides() {

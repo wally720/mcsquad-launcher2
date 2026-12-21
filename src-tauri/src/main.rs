@@ -130,7 +130,7 @@ fn run_launch(
     use mcsquad_launcher::{
         auth::MCSQUAD_CLIENT_ID,
         launch::{LaunchStaging, MinecraftIdentity, recover_launch_staging},
-        prepare::prepare_neoforge_game,
+        prepare::{MissingCompatibleJava, prepare_neoforge_game},
     };
     let _game = detached::reserve_game(app_data)?;
     recover_launch_staging(app_data)
@@ -142,8 +142,17 @@ fn run_launch(
         None => distribution.main_server(),
     }
     .ok_or("El servidor seleccionado no está disponible.")?;
-    let prepared = prepare_neoforge_game(&layout, server, None, &Default::default())
-        .map_err(|_| "No se pudo preparar Minecraft.")?;
+    let prepared =
+        prepare_neoforge_game(&layout, server, None, &Default::default()).map_err(|error| {
+            if error
+                .get_ref()
+                .is_some_and(|source| source.is::<MissingCompatibleJava>())
+            {
+                "No se encontró una instalación de Java compatible con este servidor."
+            } else {
+                "No se pudo preparar Minecraft."
+            }
+        })?;
     let staging = LaunchStaging::new(app_data)
         .map_err(|_| "No se pudo preparar el directorio temporal de la sesión.")?;
     let session = store

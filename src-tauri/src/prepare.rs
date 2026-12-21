@@ -29,6 +29,17 @@ pub struct PreparedNeoForge {
     pub launch: NeoForgeLaunchPlan,
 }
 
+#[derive(Debug)]
+pub struct MissingCompatibleJava;
+
+impl std::fmt::Display for MissingCompatibleJava {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("no compatible Java installation")
+    }
+}
+
+impl std::error::Error for MissingCompatibleJava {}
+
 /// Repair and assemble launch inputs using the same validated version metadata.
 pub fn prepare_neoforge_game(
     layout: &Layout,
@@ -99,6 +110,12 @@ fn resolve_java(
     }
     if let Some(runtime) = select_runtime(system_candidates(), requirement)? {
         return Ok(runtime);
+    }
+    if !cfg!(windows) {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            MissingCompatibleJava,
+        ));
     }
     install_windows_temurin(runtime_directory, requirement.managed_temurin_major()?)
 }

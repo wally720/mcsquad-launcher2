@@ -153,6 +153,9 @@ mod tests {
         use super::super::{GameArguments, JavaInvocation};
         const ROOT: &str = "MCSQUAD_TEST_CRASHED_SUPERVISOR_ROOT";
         let java = std::env::var_os("MCSQUAD_TEST_JAVA").expect("set the Java 21 executable");
+        let runtime = crate::java::JavaRuntime::probe(Path::new(&java))
+            .expect("launcher must recognize the installed Java runtime");
+        assert_eq!(runtime.major, 21);
         if let Some(root) = std::env::var_os(ROOT) {
             let root = Path::new(&root);
             let staging = LaunchStaging::new(root).unwrap();

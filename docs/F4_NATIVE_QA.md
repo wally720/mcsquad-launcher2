@@ -6,7 +6,7 @@ La prueba valida que **Jugar** abra Minecraft NeoForge 1.21.1 y que el cierre no
 
 Descarga el artefacto `native-play-linux-X64` o `native-play-macos-ARM64` de una corrida de **QA** de la rama de trabajo. Extrae el `.tar.gz` en un directorio nuevo. No es un instalador ni un release; en macOS es un binario de depuración sin firma de distribución. Si el equipo no permite abrirlo, compila desde el mismo commit sin cambiar la política del equipo.
 
-Antes de ejecutar el binario, comprueba que `"$JAVA_HOME/bin/java" -version` informe Java 21. Si `JAVA_HOME` no está definido, el launcher busca en el `PATH` de la terminal. En Linux también se necesita WebKitGTK 4.1.
+Instala Java 21. El launcher busca en `JAVA_HOME`, `PATH` y los directorios de instalación habituales del sistema. Si usas una instalación en otra ruta, define `JAVA_HOME` y comprueba que `"$JAVA_HOME/bin/java" -version` informe Java 21 antes de ejecutar el binario. En Linux también se necesita WebKitGTK 4.1.
 
 Define el perfil en la terminal desde la que vas a abrir el launcher:
 
