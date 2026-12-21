@@ -7,12 +7,29 @@ pub const PRODUCTION_URL: &str = "https://storage.googleapis.com/launcher-2f69b.
 pub enum CatalogSource {
     Remote,
     Cache,
+    Memory,
 }
 
 #[derive(Debug)]
 pub struct LoadedCatalog {
     pub distribution: Distribution,
     pub source: CatalogSource,
+}
+
+impl LoadedCatalog {
+    pub async fn refresh(
+        &mut self,
+        client: &reqwest::Client,
+        url: &str,
+        cache: CatalogCache,
+    ) -> Result<(), LoadError> {
+        match load_catalog(client, url, cache).await {
+            Ok(updated) => *self = updated,
+            Err(LoadError::Unavailable { .. }) => self.source = CatalogSource::Memory,
+            Err(error) => return Err(error),
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug)]
@@ -135,6 +152,23 @@ mod tests {
         let malformed = load_response(location, "200 OK", b"{").await.unwrap();
         assert_eq!(malformed.source, CatalogSource::Cache);
         assert_eq!(malformed.distribution.version, remote.distribution.version);
+    }
+
+    #[tokio::test]
+    async fn refresh_keeps_in_memory_catalog_when_both_sources_fail() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache_dir = directory.path();
+        let mut loaded = load_response(cache_dir, "200 OK", FIXTURE).await.unwrap();
+        std::fs::write(cache_dir.join("distribution.json"), b"{").unwrap();
+
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        loaded
+            .refresh(&client, "http://", CatalogCache::new(cache_dir))
+            .await
+            .unwrap();
+
+        assert_eq!(loaded.source, CatalogSource::Memory);
+        assert_eq!(loaded.distribution.version, "1.0.116");
     }
 
     #[tokio::test]
