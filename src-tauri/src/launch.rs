@@ -15,6 +15,9 @@ use std::{
     process::{Command, ExitStatus, Stdio},
 };
 
+mod staging;
+pub use staging::{LaunchStaging, recover_launch_staging};
+
 const NEOFORGE_MAIN: &str = "cpw.mods.bootstraplauncher.BootstrapLauncher";
 
 #[derive(Debug)]
@@ -44,18 +47,6 @@ impl NeoForgeLaunchPlan {
         private_staging: &Path,
         game_args: &GameArguments,
     ) -> io::Result<ExitStatus> {
-        self.run_with_started(runtime, instance, private_staging, game_args, || {})
-    }
-
-    /// Notify the caller after Java starts, while retaining all launch files until exit.
-    pub fn run_with_started(
-        &self,
-        runtime: &JavaRuntime,
-        instance: &Path,
-        private_staging: &Path,
-        game_args: &GameArguments,
-        started: impl FnOnce(),
-    ) -> io::Result<ExitStatus> {
         JavaInvocation::new(
             &runtime.executable,
             instance,
@@ -63,7 +54,26 @@ impl NeoForgeLaunchPlan {
             &self.jvm,
             game_args,
         )?
-        .wait_with_started(started)
+        .wait()
+    }
+
+    /// Notify the caller after Java starts, while retaining all launch files until exit.
+    pub fn run_with_started(
+        &self,
+        runtime: &JavaRuntime,
+        instance: &Path,
+        staging: &LaunchStaging,
+        game_args: &GameArguments,
+        started: impl FnOnce(),
+    ) -> io::Result<ExitStatus> {
+        JavaInvocation::new(
+            &runtime.executable,
+            instance,
+            staging.path(),
+            &self.jvm,
+            game_args,
+        )?
+        .wait_with_started(staging.child_input()?, started)
     }
 }
 
@@ -530,7 +540,12 @@ impl JavaInvocation {
         self.command.status()
     }
 
-    fn wait_with_started(mut self, started: impl FnOnce()) -> io::Result<ExitStatus> {
+    fn wait_with_started(
+        mut self,
+        lease: fs::File,
+        started: impl FnOnce(),
+    ) -> io::Result<ExitStatus> {
+        self.command.stdin(Stdio::from(lease));
         let mut child = self.command.spawn()?;
         started();
         child.wait()
@@ -541,7 +556,9 @@ fn argument_file<'a>(
     directory: &std::path::Path,
     values: impl IntoIterator<Item = &'a String>,
 ) -> io::Result<tempfile::NamedTempFile> {
-    let mut file = tempfile::NamedTempFile::new_in(directory)?;
+    let mut file = tempfile::Builder::new()
+        .prefix(staging::ARGS_PREFIX)
+        .tempfile_in(directory)?;
     for value in values {
         if value.chars().any(char::is_control) {
             return Err(invalid("control character in Java argument"));

@@ -42,6 +42,13 @@ async fn initialize_launcher(
         .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
     let settings = Settings::read(&Layout::settings_file(&app_data))
         .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
+    let recovery_root = app_data.clone();
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        if let Ok(_game) = detached::reserve_game(&recovery_root) {
+            let _ = mcsquad_launcher::launch::recover_launch_staging(&recovery_root);
+        }
+    })
+    .await;
     let layout =
         Layout::new(app_data, &settings).map_err(|_| "Los ajustes del launcher no son válidos.")?;
     let cache = CatalogCache::new(layout.catalog_directory());
@@ -121,9 +128,13 @@ fn run_launch(
     started: impl FnOnce(),
 ) -> Result<(), &'static str> {
     use mcsquad_launcher::{
-        auth::MCSQUAD_CLIENT_ID, launch::MinecraftIdentity, prepare::prepare_neoforge_game,
+        auth::MCSQUAD_CLIENT_ID,
+        launch::{LaunchStaging, MinecraftIdentity, recover_launch_staging},
+        prepare::prepare_neoforge_game,
     };
     let _game = detached::reserve_game(app_data)?;
+    recover_launch_staging(app_data)
+        .map_err(|_| "No se pudieron recuperar los archivos temporales de Minecraft.")?;
     let layout = Layout::new(app_data.to_path_buf(), settings)
         .map_err(|_| "Los ajustes del launcher no son válidos.")?;
     let server = match settings.selected_server.as_deref() {
@@ -133,7 +144,7 @@ fn run_launch(
     .ok_or("El servidor seleccionado no está disponible.")?;
     let prepared = prepare_neoforge_game(&layout, server, None, &Default::default())
         .map_err(|_| "No se pudo preparar Minecraft.")?;
-    let staging = tempfile::tempdir_in(app_data)
+    let staging = LaunchStaging::new(app_data)
         .map_err(|_| "No se pudo preparar el directorio temporal de la sesión.")?;
     let session = store
         .renew_selected()
@@ -163,7 +174,7 @@ fn run_launch(
         .run_with_started(
             &prepared.game.java,
             &prepared.game.instance,
-            staging.path(),
+            &staging,
             &args,
             started,
         )
