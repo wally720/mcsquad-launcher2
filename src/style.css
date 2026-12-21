@@ -64,17 +64,22 @@ main {
   margin: 0 auto 18px;
   font-size: 21px;
   line-height: 1.26;
-  letter-spacing: 0.3px;
 }
 
 .startup-error p {
+  max-width: 300px;
   margin: 0 auto 16px;
   font-size: 12px;
   line-height: 1.35;
 }
 
+.startup-error p:last-of-type {
+  margin-bottom: 13px;
+}
+
 .close-button {
-  padding: 0 8px;
+  width: 56px;
+  padding: 0;
   border: 1px solid currentColor;
   border-radius: 2px;
   color: inherit;
