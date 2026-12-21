@@ -163,4 +163,9 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 ## F4 — Argumentos JVM para ejecución
 
 - `NeoForgePaths::launch_args` construye las opciones de JVM y la clase principal sin `--dry-run` y sin credenciales. `dry_run_args` antepone sólo el indicador de prueba a ese mismo plan, manteniendo el orden y las rutas con espacios.
-- Windows: 45 pruebas Rust aprobadas, incluida la comparación exacta del plan normal con el plan de prueba. `cargo fmt --check` y Clippy sin avisos. Queda integrar la preparación y ejecución nativa y verificar la renovación de la cuenta de QA antes del lanzamiento real.
+- Windows: 45 pruebas Rust aprobadas, incluida la comparación exacta del plan normal con el plan de prueba. `cargo fmt --check` y Clippy sin avisos. Queda integrar la preparación y ejecución nativa antes del lanzamiento real.
+
+## F5 — Renovación real de la cuenta activa
+
+- Sobre `e110b30`, una prueba puntual autorizada ejecutó `AccountStore::renew_selected` con el perfil aislado de QA en Windows. Completó la renovación con Microsoft y el intercambio Xbox/XSTS/Minecraft. Se comprobó que la sesión devuelta corresponde al perfil activo anterior y que la selección y el número de perfiles se conservaron en disco.
+- La prueba no pidió otro inicio de sesión ni emitió credenciales o datos de la cuenta. El lanzador temporal de QA no se incluye en el producto. Sigue pendiente arrancar Minecraft desde el launcher nuevo.
