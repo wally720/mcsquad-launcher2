@@ -203,3 +203,4 @@ F0–F5 en curso. F6–F7 pendientes según los criterios de [MIGRATION_PLAN.md]
 ## F6 — Instaladores internos de QA para Linux y macOS
 
 - La rama de trabajo genera un `.deb` x64 y un `.dmg` ARM64 con nombre, ejecutable e identificador separados del producto. CI comprueba contenido y arquitectura del `.deb`, y montaje, identificador, ejecutable y firma ad hoc del `.dmg`. Los paquetes se conservan como artefactos de QA, no como GitHub Releases. La instalación interactiva y **Jugar** se mantienen pendientes.
+- [CI de `b1c57bd`](https://github.com/wally720/mcsquad-launcher2/actions/runs/50862365732): Ubuntu 24.04 y macOS 15 aprobaron todas las comprobaciones. Los dos instaladores validados están disponibles como `native-play-linux-deb-X64` y `native-play-macos-dmg-ARM64` en esa corrida privada.
