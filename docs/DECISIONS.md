@@ -10,3 +10,6 @@ Pesos: paridad 25%, fidelidad 20%, esfuerzo 15%, mantenibilidad 15%, riesgo 10%,
 
 ## ADR-005 — Publicación y licencia (aceptada)
 Repositorio público, MIT para código propio, avisos de terceros separados. Implementación nueva desde referencias funcionales; reutilización directa solo con licencia compatible. Primera instalación manual, sin migración desde Electron. Tauri Updater oficial descarga paquetes completos; deltas descartados. GitHub Actions y Releases en este repositorio. Esta decisión sustituye cualquier requisito previo de transición Electron.
+
+## ADR-006 — Identidad independiente (aceptada)
+El producto nuevo no trasladará código de Helios Core ni Helios Launcher, ni referencias a Helios o su creador en código, interfaz, metadatos o artefactos. Implementación propia en Rust desde referencias funcionales, compatible con Nebula. Referencias de investigación permitidas en documentación técnica; respetar avisos legales obligatorios o sustituir los recursos afectados. Verificación previa a publicación obligatoria.
