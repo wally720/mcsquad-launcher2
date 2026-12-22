@@ -61,6 +61,13 @@ Un segundo arranque con TOML inválido mostró el diagnóstico de ajustes en lug
 
 La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del `waiting.ejs` heredado no se importó. En Edge, `access-check.html` verificó transición, foco en Cancelar, un solo intento, cancelación y retorno de foco a Microsoft con IPC simulado. Queda abierta la comparación del estado de espera en WebView2 con la operación nativa.
 
+## Carpetas locales por servidor
+
+`58862ff`: recupera los controles de navegación al sistema de archivos de `bb83228:app/settings.ejs`. Solo admite Mods/Shaderpacks para la instancia seleccionada; no concede permiso genérico de apertura de rutas ni implementa arrastrar archivos, listarlos o activarlos.
+
+- `node tests/arcade-p4-visual.mjs .atl/arcade-content-comparison -content1 workspace`, con métricas de Electron reutilizadas: Cuenta, Ajustes y Mods conservaron `(214, 22, 766, 530)` CSS; Mods abrió al inicio del panel. El guardado y reinicio de un módulo del catálogo y de la resolución siguieron pasando.
+- Los dos controles estuvieron habilitados con servidor. El IPC rechazó el servidor obsoleto y el tipo inválido sin crear carpetas. Una prueba Rust creó cada carpeta en su respectiva instancia temporal y comprobó que no se reemplaza un archivo preexistente. No se comprobó el Explorador ni la carga de contenido dentro de Minecraft.
+
 ## Acerca de y Java
 
 `49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. Los cortes posteriores añadieron [edición de RAM](#memoria-jvm-por-servidor), [selección de ejecutable](#selector-nativo-de-java) y [opciones G1 tipadas](#perfil-jvm-g1-por-servidor).

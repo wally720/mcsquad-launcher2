@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Carpetas locales por servidor en Windows
+
+- `58862ff188b6977125a5521c8de881ed12272698`: «Agregar Mods» y el botón `+` de Shaderpacks solicitan al backend las carpetas de la instancia activa. Rust valida el servidor y el tipo, rechaza enlaces/puntos de reanálisis bajo el directorio de juego y no reemplaza archivos. No se exponen rutas al renderer ni se modifica el almacén de Nebula.
+- [QA de Mods](UI05_P4_VISUAL.md#carpetas-locales-por-servidor): build Tauri, 53 pruebas de biblioteca y 10 del binario, Clippy y comparación de geometría de Cuenta/Ajustes/Mods en WebView2. El IPC rechazó un servidor obsoleto y un tipo que pretendía salir de la instancia. No se abrió el Explorador en la fixture.
+- **Siguiente:** listar y activar mods locales y comprobar cómo selecciona shaders la versión de Iris que trae AxiosMC. Mantener esos cambios separados de los mods requeridos de Nebula.
+
 ### P4 · Enlaces externos y prueba del plan NeoForge en Windows
 
 - `026282f82fd0cc65c4e11e644c95bed64ea72c8b`: restaura los cinco enlaces oficiales del pie de Arcade y los destinos del proyecto/soporte en «Acerca de». Pasaron la compilación Tauri, la regresión de acceso con IPC simulado y el [recorrido de WebView2](UI05_P4_VISUAL.md#enlaces-externos) con rechazo nativo de un ID desconocido. No se abrieron páginas de terceros.
