@@ -1,5 +1,6 @@
 use crate::distribution::{Artifact, Module, Server};
 use crate::layout::Layout;
+use crate::storage::stage_file;
 use md5::{Digest, Md5};
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
 use std::collections::HashSet;
@@ -110,12 +111,7 @@ fn install_with_checksum(
         LocalArtifact::Missing | LocalArtifact::ChecksumMismatch => {}
     }
 
-    let directory = path
-        .parent()
-        .filter(|dir| !dir.as_os_str().is_empty())
-        .unwrap_or(Path::new("."));
-    fs::create_dir_all(directory)?;
-    let mut staged = tempfile::NamedTempFile::new_in(directory)?;
+    let (mut staged, path) = stage_file(path)?;
     let written = io::copy(&mut source.by_ref().take(size), &mut staged)?;
     if written != size || source.read(&mut [0])? != 0 {
         return Err(io::Error::new(
@@ -401,6 +397,20 @@ mod tests {
         fs::write(&path, b"local preferences").unwrap();
         install_artifact(&path, &expected, FailedRead).unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"local preferences");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn publishes_download_to_a_windows_path_longer_than_max_path() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder
+            .path()
+            .join("nested-directory/".repeat(13))
+            .join("listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar");
+        assert!(path.as_os_str().len() > 260);
+        let expected = artifact(Some("5d41402abc4b2a76b9719d911017c592"));
+        install_artifact(&path, &expected, &b"hello"[..]).unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"hello");
     }
 
     #[test]
