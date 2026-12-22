@@ -164,6 +164,20 @@
   background: var(--sa-settings-panel-soft);
 }
 
+.arcade-workspace #settingsAboutButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.arcade-workspace .settingsAboutButton {
+  padding: 6px 12px;
+  border: 1px solid var(--sa-settings-line);
+  color: var(--sa-settings-accent-strong);
+  text-decoration: none;
+}
+
 .arcade-workspace #workspace-heap {
   margin: 12px 0 0;
   border: 1px solid var(--sa-settings-line);

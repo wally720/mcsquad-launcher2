@@ -3,6 +3,7 @@
 mod account_commands;
 mod arcade_preferences;
 mod detached;
+mod launcher_links;
 
 use mcsquad_launcher::distribution::{
     Distribution, Module, ModuleType, Server,
@@ -481,6 +482,7 @@ fn main() {
             save_arcade_mod,
             launch_game,
             close_launcher,
+            launcher_links::open_launcher_link,
             arcade_preferences::get_arcade_preferences,
             arcade_preferences::get_arcade_java,
             arcade_preferences::set_arcade_java_executable,

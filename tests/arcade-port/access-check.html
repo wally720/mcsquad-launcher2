@@ -8,8 +8,10 @@
     <output id="result">Pending</output>
     <script type="module">
       import shell from "../../index.html?raw";
+      import arcade from "./index.html?raw";
       import { showAccounts } from "../../src/accounts.js";
       import { mountAccess } from "./access.js";
+      import { mountLauncherLinks } from "./links.js";
 
       const result = document.querySelector("#result");
       window.addEventListener("error", ({ message }) => {
@@ -122,6 +124,35 @@
       await choose(() => serverDialog.querySelector('button[value="confirm"]').click());
       assert(requests.join() === "second", "Confirm commits exactly one selection");
       assert(document.activeElement === openServer, "Focus returns to the server trigger");
+      const footer = new DOMParser()
+        .parseFromString(arcade, "text/html")
+        .querySelector(".sa-footer");
+      home.root.append(footer);
+      const links = [];
+      mountLauncherLinks($("#accounts"), async (command, args) => {
+        assert(command === "open_launcher_link", "Use the scoped launcher command");
+        assert(Object.keys(args).join() === "link", "Only the destination ID crosses IPC");
+        links.push(args.link);
+        if (args.link === "discord") throw "No se pudo abrir el enlace.";
+      });
+      for (const link of footer.querySelectorAll("a")) {
+        assert(
+          link.getAttribute("href") === "#",
+          "The renderer cannot navigate to the destination",
+        );
+        link.click();
+        await Promise.resolve();
+        if (link.dataset.openLauncherLink === "discord") {
+          assert(
+            $("#account-status").textContent === "No se pudo abrir el enlace.",
+            "Opener errors are announced",
+          );
+        }
+      }
+      assert(
+        links.join() === "networkGithub,discord,instagram,x,youtube",
+        "All original links dispatch their destination ID",
+      );
       result.textContent = "PASS: Arcade access and overlay regression";
     </script>
   </body>

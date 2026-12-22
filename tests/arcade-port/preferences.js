@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getName, getVersion } from "@tauri-apps/api/app";
 import introMarkup from "./intro.html?raw";
 import { createIntro } from "./intro.js";
+import { mountLauncherLinks } from "./links.js";
 import "./squad-arcade-intro.css";
 import "./workspace.css";
 import "./squad-arcade-settings.css";
@@ -194,6 +195,10 @@ export async function mountPreferences(home) {
                 <p>Versión <strong id="settingsAboutCurrentVersionValue">Consultando…</strong></p>
               </div>
             </div>
+            <div id="settingsAboutButtons">
+              <a href="#" class="settingsAboutButton" data-open-launcher-link="source">Código fuente</a>
+              <a href="#" class="settingsAboutButton" data-open-launcher-link="support">Soporte</a>
+            </div>
           </section>
           <section class="settingsChangelogContainer">
             <h3>Notas de la versión</h3>
@@ -204,6 +209,7 @@ export async function mountPreferences(home) {
       </div>
     </form>`,
   );
+  mountLauncherLinks(section, invoke);
   const form = section.querySelector("#settingsContainer");
   const mods = form.querySelector("#settingsTabMods");
   const status = form.querySelector(".workspace-status");

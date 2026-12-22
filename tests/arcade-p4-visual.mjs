@@ -416,6 +416,26 @@ async function captureSuite(state) {
           await evaluate('document.querySelector("#settingsAboutTitle").textContent'),
           tauri.productName,
         );
+        assert.deepEqual(
+          await evaluate(
+            '[...document.querySelectorAll("#settingsAboutButtons a")].map(a => [a.dataset.openLauncherLink, a.getAttribute("href")])',
+          ),
+          [
+            ["source", "#"],
+            ["support", "#"],
+          ],
+        );
+        const rejected = await request("Runtime.evaluate", {
+          expression:
+            'window.__TAURI_INTERNALS__.invoke("open_launcher_link", {link: "notAnAllowedLink"}).then(() => false, () => true)',
+          returnByValue: true,
+          awaitPromise: true,
+        });
+        assert.equal(
+          rejected.result.value,
+          true,
+          "Native IPC rejects identifiers outside the allowlist",
+        );
         await capture("about", "#settingsTabAbout");
         await key("ArrowUp", 38);
         await key("ArrowUp", 38);
