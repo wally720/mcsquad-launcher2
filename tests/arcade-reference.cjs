@@ -24,7 +24,9 @@ const [name, description] = fs
   .trim()
   .split(/\r?\n/);
 Object.assign(distro.servers[0], { id: "AxiosMC-1.21.1", name, description });
-fs.writeFileSync(path.join(root, "distribution.json"), JSON.stringify(distro));
+if (suite !== "fatal")
+  fs.writeFileSync(path.join(root, "distribution.json"), JSON.stringify(distro));
+const signedOut = suite === "signed-out" || suite === "microsoft-wait";
 const uuid = "b3a37f0bbcf040748735545b92c062c4";
 const expires = Date.now() + 86400000;
 fs.writeFileSync(
@@ -32,25 +34,24 @@ fs.writeFileSync(
   JSON.stringify({
     settings: { launcher: { showIntro: suite === "intro", theme: "overworld" } },
     selectedServer: distro.servers[0].id,
-    selectedAccount: suite === "signed-out" ? null : uuid,
-    authenticationDatabase:
-      suite === "signed-out"
-        ? {}
-        : {
-            [uuid]: {
-              uuid,
-              displayName: "ArcadeQA",
-              username: "ArcadeQA",
-              type: "microsoft",
-              accessToken: "synthetic",
-              expiresAt: expires,
-              microsoft: {
-                access_token: "synthetic",
-                refresh_token: "synthetic",
-                expires_at: expires,
-              },
+    selectedAccount: signedOut ? null : uuid,
+    authenticationDatabase: signedOut
+      ? {}
+      : {
+          [uuid]: {
+            uuid,
+            displayName: "ArcadeQA",
+            username: "ArcadeQA",
+            type: "microsoft",
+            accessToken: "synthetic",
+            expiresAt: expires,
+            microsoft: {
+              access_token: "synthetic",
+              refresh_token: "synthetic",
+              expires_at: expires,
             },
           },
+        },
   }),
 );
 require(path.resolve(source, "index.js"));
@@ -65,9 +66,11 @@ app
     const wc = win.webContents;
     wc.debugger.attach("1.3");
     const evalJS = (js) => wc.executeJavaScript(js);
-    await evalJS(
-      "document.body.style.backgroundImage = \"url('assets/images/backgrounds/0.jpg')\"",
-    );
+    if (suite !== "fatal") {
+      await evalJS(
+        "document.body.style.backgroundImage = \"url('assets/images/backgrounds/0.jpg')\"",
+      );
+    }
     if (suite !== "home") {
       await wc.debugger.sendCommand("Emulation.setEmulatedMedia", {
         features: [{ name: "prefers-reduced-motion", value: "reduce" }],
@@ -104,6 +107,19 @@ app
               result[key + "Font"] = [style.fontSize, style.fontFamily];
             }
           }
+          if (${JSON.stringify(name)} === "fatal") {
+            const close = document.querySelector("#overlayAcknowledge");
+            const { x, y, width, height } = close.getBoundingClientRect();
+            result.close = [x, y, width, height];
+            result.text = ["#overlayTitle", "#overlayDesc", "#overlayAcknowledge"].map(
+              (selector) => document.querySelector(selector).innerText.trim());
+          }
+          if (${JSON.stringify(name)} === "microsoft-wait") {
+            const heading = document.querySelector("#waitingTextContainer h2");
+            const { x, y, width, height } = heading.getBoundingClientRect();
+            result.heading = [x, y, width, height];
+            result.text = heading.textContent.trim();
+          }
           return result;
         })()`);
         if (metrics.viewport.join() !== "980,552,1.25") throw new Error(JSON.stringify(metrics));
@@ -136,6 +152,19 @@ app
         await capture("signed-out", "#loginOptionsContainer");
       } else if (suite === "intro") {
         await capture("intro", "#welcomeContainer");
+      } else if (suite === "fatal") {
+        // Render the pinned error handler even if the reference fetch is still pending.
+        await evalJS("showFatalStartupError()");
+        await capture("fatal", "#overlayContainer #overlayContent");
+        await evalJS(
+          "void setTimeout(() => document.querySelector('#overlayAcknowledge').click(), 100)",
+        );
+        return;
+      } else if (suite === "microsoft-wait") {
+        await waitVisible("#loginOptionsContainer");
+        // Use only the reference view transition, without its browser login callback.
+        await evalJS("switchView(getCurrentView(), VIEWS.waiting, 0, 0)");
+        await capture("microsoft-wait", "#waitingContainer");
       } else {
         throw new Error(`Unknown reference suite: ${suite}`);
       }

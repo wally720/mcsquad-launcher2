@@ -9,6 +9,14 @@ export function startLauncher(home) {
   const status = document.querySelector("#startup-status");
   const statusHeading = status.querySelector("h1, [role='heading']");
   const startupError = document.querySelector(".startup-error");
+  const errorClose = startupError.querySelector("[data-close]");
+
+  function showError() {
+    home?.startupFailed?.();
+    status.hidden = true;
+    startupError.hidden = false;
+    errorClose.focus();
+  }
 
   if (isTauri()) {
     startupError.hidden = true;
@@ -20,16 +28,14 @@ export function startLauncher(home) {
           if (home?.beforeAccounts) await home.beforeAccounts();
           statusHeading.textContent = "Launcher listo";
           void showAccounts(invoke, result, home);
-        } else {
-          home?.startupFailed?.();
-          status.hidden = true;
-          startupError.hidden = false;
-        }
+        } else showError();
       })
       .catch((error) => {
-        home?.startupFailed?.();
-        statusHeading.textContent =
-          typeof error === "string" ? error : "No se pudo iniciar el launcher.";
+        const [message, distributionAdvice] = startupError.querySelectorAll("p");
+        startupError.querySelector("h1").textContent = "No se pudo iniciar el launcher";
+        message.textContent = typeof error === "string" ? error : "Vuelve a abrir el launcher.";
+        distributionAdvice.hidden = true;
+        showError();
       })
       .finally(() => {
         status.querySelector(".sa-startup")?.setAttribute("aria-busy", "false");

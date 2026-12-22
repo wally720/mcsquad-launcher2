@@ -8,6 +8,18 @@ export function mountAccess(home) {
       "afterbegin",
       '<span class="arcade-microsoft-mark" aria-hidden="true"></span>',
     );
+  login.insertAdjacentHTML(
+    "afterend",
+    '<section class="arcade-auth-wait" aria-labelledby="arcade-auth-heading" hidden><h2 id="arcade-auth-heading">Esperando a Microsoft...</h2></section>',
+  );
+  const waiting = login.nextElementSibling;
+  const accountDialog = document.querySelector("#account-dialog");
+  home.signingIn = (active) => {
+    const show = active && !login.hidden && !accountDialog.open;
+    waiting.hidden = !show;
+    login.inert = show;
+    login.classList.toggle("arcade-auth-pending", show);
+  };
 
   const dialog = home.serverDialog;
   const select = dialog.querySelector("#arcade-server");

@@ -10,7 +10,7 @@ const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
-assert(["all", "access", "server", "workspace"].includes(suite), "Invalid visual suite");
+assert(["all", "access", "server", "workspace", "errors"].includes(suite), "Invalid visual suite");
 const output = resolve(destination);
 const profile = join(process.env.LOCALAPPDATA, `com.mcsquad.arcade-visual-qa${suffix}`);
 const endpoint = "http://127.0.0.1:8451/json/list";
@@ -23,7 +23,9 @@ const [name, description] = (await readFile("tests/arcade-visual-fixture.txt", "
   .trim()
   .split(/\r?\n/);
 Object.assign(distro.servers[0], { id: "AxiosMC-1.21.1", name, description });
-await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
+if (suite !== "errors") {
+  await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
+}
 const id = "b3a37f0bbcf040748735545b92c062c4";
 const registry = join(profile, "accounts-c758efe5-f006-4e45-9d7c-ace227457a97.json");
 const connections = new Set();
@@ -61,7 +63,9 @@ async function captureSuite(state) {
     const chosen = state === "server-flow" ? 'selected_server = "AxiosMC-1.21.1"\n' : "";
     await writeFile(
       settings,
-      `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
+      state === "startup-rejected"
+        ? "[malformed"
+        : `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
     const signedIn = state === "ready" || /^(server|workspace)/.test(state);
     await writeFile(
@@ -75,7 +79,7 @@ async function captureSuite(state) {
   }
   const app = spawn(
     resolve("src-tauri/target/debug/mcsquad-arcade-visual-qa.exe"),
-    state === "fatal" ? ["--preview-startup-error"] : [],
+    state === "fatal" && suite !== "errors" ? ["--preview-startup-error"] : [],
     {
       env: {
         ...process.env,
@@ -151,6 +155,11 @@ async function captureSuite(state) {
         result.heading = box(".arcade-access h2");
         result.microsoft = box("#sign-in");
         result.savedVisible = pick("#open-saved-accounts").checkVisibility();
+      }
+      if (pick(${target}).matches(".startup-error")) {
+        result.close = box(".startup-error button");
+        result.text = [...pick(${target}).querySelectorAll("h1, p:not([hidden]), button")].map(
+          (element) => element.innerText.trim());
       }
       return result;
     })()`);
@@ -414,10 +423,33 @@ async function captureSuite(state) {
       console.log(
         "PASS WebView2 keyboard: Tab Microsoft → saved accounts; Enter opened; Escape restored focus.",
       );
+    } else if (suite === "errors") {
+      const modal = ".startup-error:not([hidden])";
+      await capture(state, modal);
+      assert(await evaluate('document.querySelector("#startup-status").hidden'));
+      assert(await evaluate('document.activeElement.matches(".startup-error [data-close]")'));
+      const metrics = JSON.parse(await readFile(join(output, `webview-${state}.json`), "utf8"));
+      if (state === "fatal") {
+        const reference = JSON.parse(await readFile(join(output, "electron-fatal.json"), "utf8"));
+        assert.deepEqual(
+          [metrics.text[0], metrics.text.slice(1, -1).join("\n\n"), metrics.text.at(-1)],
+          reference.text,
+        );
+        assert(
+          metrics.close.every((value, index) => Math.abs(value - reference.close[index]) <= 8),
+        );
+      } else {
+        assert.deepEqual(metrics.text, [
+          "No se pudo iniciar el launcher",
+          "No se pudieron cargar los ajustes del launcher.",
+          "Cerrar",
+        ]);
+      }
+      await key("Enter", 13);
     } else {
       await capture(state, state === "fatal" ? ".startup-error" : ".arcade-login");
     }
-    await click(".arcade-frame [data-close]").catch(() => {});
+    if (suite !== "errors") await click(".arcade-frame [data-close]").catch(() => {});
     assert.equal(await Promise.race([exit, delay(5000, "timeout", { ref: false })]), 0);
   } finally {
     clearInterval(rejectProxy);
@@ -431,13 +463,15 @@ async function captureSuite(state) {
 
 try {
   const states =
-    suite === "workspace"
-      ? ["workspace", "workspace-restart"]
-      : suite === "server"
-        ? ["server", "server-flow", "server-restart"]
-        : suite === "access"
-          ? ["signed-out", "keyboard"]
-          : ["ready", "signed-out", "intro", "fatal"];
+    suite === "errors"
+      ? ["fatal", "startup-rejected"]
+      : suite === "workspace"
+        ? ["workspace", "workspace-restart"]
+        : suite === "server"
+          ? ["server", "server-flow", "server-restart"]
+          : suite === "access"
+            ? ["signed-out", "keyboard"]
+            : ["ready", "signed-out", "intro", "fatal"];
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());

@@ -129,6 +129,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
     controls.forEach((control) => (control.disabled = true));
     const signingIn = command === "sign_in_microsoft";
     const playing = command === "launch_game";
+    if (signingIn) home?.signingIn?.(true);
     if (playing) home?.launching(true);
     cancel.hidden = !signingIn;
     cancel.disabled = false;
@@ -147,6 +148,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
       report(error);
     }
     cancel.hidden = true;
+    if (signingIn) home?.signingIn?.(false);
     try {
       await refresh();
       if (!failed) {

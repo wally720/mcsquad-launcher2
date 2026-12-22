@@ -45,6 +45,9 @@
       mountAccess(home);
 
       let selected = null;
+      let finishSignIn;
+      let signInRequests = 0;
+      let cancelRequests = 0;
       const requests = [];
       const first = { id: "first", name: "First" };
       const second = { id: "second", name: "Second", description: "Second server description" };
@@ -52,6 +55,13 @@
         switch (command) {
           case "list_accounts":
             return { profiles: { qa: { id: "qa", name: "ArcadeQA" } }, selected };
+          case "sign_in_microsoft":
+            signInRequests++;
+            return new Promise((_, reject) => (finishSignIn = reject));
+          case "cancel_account_operation":
+            cancelRequests++;
+            finishSignIn("Se canceló el inicio de sesión.");
+            break;
           case "select_account":
             selected = args.account;
             break;
@@ -64,6 +74,24 @@
       };
       await showAccounts(invoke, { server: first, servers: [first, second] }, home);
       assert(!$(".arcade-login").hidden && home.root.hidden, "Signed-out controls are visible");
+      const wait = $(".arcade-auth-wait");
+      const cancel = $("#cancel-sign-in");
+      $("#sign-in").click();
+      $("#sign-in").click();
+      assert(signInRequests === 1, "Only one sign-in can be started");
+      assert(!wait.hidden && $(".arcade-login").inert, "Waiting replaces sign-in options");
+      assert(document.activeElement === cancel, "Cancel receives focus while waiting");
+      cancel.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(cancelRequests === 1 && wait.hidden, "Cancel returns to sign-in options");
+      assert(
+        !$(".arcade-login").inert && document.activeElement === $("#sign-in"),
+        "Focus returns to Microsoft",
+      );
+      assert(
+        $("#account-status").textContent === "Se canceló el inicio de sesión.",
+        "Cancellation is announced",
+      );
       $("#open-saved-accounts").click();
       assert($("#account-dialog").open, "Saved accounts overlay opens");
       $("#account").value = "qa";
