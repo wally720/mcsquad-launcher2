@@ -325,23 +325,15 @@ async fn launch_game(
     .map_err(|_| "No se pudo completar el lanzamiento de Minecraft.")?
 }
 
-fn run_launch(
-    app_data: &std::path::Path,
+fn prepare_selected_launch<'a>(
+    layout: &Layout,
     settings: &Settings,
-    distribution: &mcsquad_launcher::distribution::Distribution,
-    store: &mcsquad_launcher::auth::accounts::AccountStore,
-    started: impl FnOnce(),
-) -> Result<(), &'static str> {
+    distribution: &'a Distribution,
+) -> Result<(&'a Server, mcsquad_launcher::prepare::PreparedNeoForge), &'static str> {
     use mcsquad_launcher::{
-        auth::MCSQUAD_CLIENT_ID,
-        launch::{IncompatibleJavaG1, LaunchStaging, MinecraftIdentity, recover_launch_staging},
+        launch::IncompatibleJavaG1,
         prepare::{InvalidConfiguredJava, MissingCompatibleJava, prepare_neoforge_game},
     };
-    let _game = detached::reserve_game(app_data)?;
-    recover_launch_staging(app_data)
-        .map_err(|_| "No se pudieron recuperar los archivos temporales de Minecraft.")?;
-    let layout = Layout::new(app_data.to_path_buf(), settings)
-        .map_err(|_| "Los ajustes del launcher no son válidos.")?;
     let server = distribution
         .selected_server(settings.selected_server.as_deref())
         .ok_or("El servidor seleccionado no está disponible.")?;
@@ -359,7 +351,7 @@ fn run_launch(
         .map(|path| path.as_path());
     let g1 = settings.java_g1.get(&server.id).copied();
     let prepared =
-        prepare_neoforge_game(&layout, server, configured_java, optional_mods, memory, g1).map_err(|error| {
+        prepare_neoforge_game(layout, server, configured_java, optional_mods, memory, g1).map_err(|error| {
             match error.get_ref() {
                 Some(source) if source.is::<InvalidConfiguredJava>() =>
                     "El Java elegido no está disponible o no es compatible. Elige otro en Ajustes o vuelve a automático.",
@@ -370,6 +362,26 @@ fn run_launch(
                 _ => "No se pudo preparar Minecraft.",
             }
         })?;
+    Ok((server, prepared))
+}
+
+fn run_launch(
+    app_data: &Path,
+    settings: &Settings,
+    distribution: &Distribution,
+    store: &mcsquad_launcher::auth::accounts::AccountStore,
+    started: impl FnOnce(),
+) -> Result<(), &'static str> {
+    use mcsquad_launcher::{
+        auth::MCSQUAD_CLIENT_ID,
+        launch::{LaunchStaging, MinecraftIdentity, recover_launch_staging},
+    };
+    let _game = detached::reserve_game(app_data)?;
+    recover_launch_staging(app_data)
+        .map_err(|_| "No se pudieron recuperar los archivos temporales de Minecraft.")?;
+    let layout = Layout::new(app_data.to_path_buf(), settings)
+        .map_err(|_| "Los ajustes del launcher no son válidos.")?;
+    let (server, prepared) = prepare_selected_launch(&layout, settings, distribution)?;
     let staging = LaunchStaging::new(app_data)
         .map_err(|_| "No se pudo preparar el directorio temporal de la sesión.")?;
     let session = store
@@ -486,6 +498,151 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "downloads the current catalog and game files into an isolated temporary profile; requires MCSQUAD_TEST_JAVA"]
+    fn neoforge_dry_run_uses_the_selected_servers_java_settings() {
+        use mcsquad_launcher::{
+            launch::{MinecraftIdentity, verify_java_arguments},
+            settings::{GameSettings, JavaG1, JavaMemory},
+        };
+        use std::{fs, path::PathBuf};
+
+        let java =
+            PathBuf::from(std::env::var_os("MCSQUAD_TEST_JAVA").expect("set a HotSpot 21 JDK"));
+        let parent = std::env::current_dir().unwrap().join("target");
+        fs::create_dir_all(&parent).unwrap();
+        let profile = tempfile::Builder::new()
+            .prefix("neoforge-dry-run-")
+            .tempdir_in(&parent)
+            .unwrap();
+        let root = profile.path();
+        let loaded = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(async {
+                load_catalog(
+                    &reqwest::Client::new(),
+                    PRODUCTION_URL,
+                    CatalogCache::new(root.join("catalog")),
+                )
+                .await
+                .unwrap()
+            });
+        let id = "AxiosMC-1.21.1";
+        let server = loaded
+            .distribution
+            .selected_server(Some(id))
+            .expect("required Windows QA pack not in catalog");
+        assert_eq!(server.minecraft_version, "1.21.1");
+        let memory = JavaMemory {
+            initial_mib: 2048,
+            maximum_mib: 4096,
+        };
+        let g1 = JavaG1 {
+            pause_millis: 75,
+            reserve_percent: 15,
+        };
+        let settings = Settings {
+            selected_server: Some(id.into()),
+            game: GameSettings {
+                auto_connect: false,
+                ..Default::default()
+            },
+            java_executable: BTreeMap::from([(id.into(), java.clone())]),
+            java_memory: BTreeMap::from([(id.into(), memory)]),
+            java_g1: BTreeMap::from([(id.into(), g1)]),
+            ..Default::default()
+        };
+        let file = Layout::settings_file(root);
+        settings.write(&file).unwrap();
+        let settings = Settings::read(&file).unwrap();
+        let layout = Layout::new(root.to_path_buf(), &settings).unwrap();
+        println!(
+            "QA: catalog {} loaded; preparing isolated Minecraft {}",
+            loaded.distribution.version, server.minecraft_version
+        );
+        let (server, prepared) = prepare_selected_launch(&layout, &settings, &loaded.distribution)
+            .expect("prepare the real QA pack");
+        assert_eq!(server.id, id);
+        assert_eq!(prepared.game.java.executable, java.canonicalize().unwrap());
+        assert!(
+            prepared
+                .launch
+                .mods
+                .as_ref()
+                .is_some_and(|mods| mods.count > 0)
+        );
+        assert!(!prepared.launch.paths.module_path.is_empty());
+        assert_eq!(
+            &prepared.launch.jvm[prepared.launch.jvm.len() - 6..],
+            [
+                "-Xms2048m",
+                "-Xmx4096m",
+                "-XX:+UseG1GC",
+                "-XX:MaxGCPauseMillis=75",
+                "-XX:G1ReservePercent=15",
+                "cpw.mods.bootstraplauncher.BootstrapLauncher"
+            ]
+        );
+        // Do not load agents or invoke JVM callbacks in this credential-free probe.
+        assert!(!prepared.launch.jvm.iter().any(|arg| {
+            [
+                "-agent",
+                "-javaagent",
+                "-Xrun",
+                "@",
+                "-XX:OnError",
+                "-XX:OnOutOfMemoryError",
+            ]
+            .iter()
+            .any(|prefix| arg.starts_with(prefix))
+        }));
+        let args = prepared
+            .launch
+            .paths
+            .game_arguments(
+                &layout,
+                server,
+                &prepared.vanilla,
+                &settings.game,
+                &MinecraftIdentity {
+                    username: "ArcadeQA",
+                    uuid: "012345670123012301230123456789ab",
+                    access_token: "not-a-session",
+                    client_id: "test-client",
+                    xuid: None,
+                },
+                prepared.launch.mods.as_ref(),
+            )
+            .unwrap();
+        let staging = tempfile::tempdir_in(root).unwrap();
+        let jvm: Vec<_> = std::iter::once("--dry-run".to_owned())
+            .chain(prepared.launch.jvm.iter().cloned())
+            .collect();
+        assert!(
+            verify_java_arguments(
+                &prepared.game.java,
+                &prepared.game.instance,
+                staging.path(),
+                &jvm,
+                &args
+            )
+            .unwrap()
+            .success(),
+            "Java rejected the actual NeoForge launch plan"
+        );
+        assert_eq!(fs::read_dir(staging.path()).unwrap().count(), 0);
+        println!(
+            "PASS QA: HotSpot {}, {} classpath entries, {} module path entries, {} mods; dry-run and staging cleanup.",
+            prepared.game.java.major,
+            prepared.launch.paths.classpath.len(),
+            prepared.launch.paths.module_path.len(),
+            prepared.launch.mods.as_ref().unwrap().count
+        );
+    }
 
     #[test]
     fn projects_mods_without_paths_and_preserves_effective_defaults() {
