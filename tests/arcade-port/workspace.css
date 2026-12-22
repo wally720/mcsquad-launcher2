@@ -151,6 +151,19 @@
   background: transparent;
 }
 
+.arcade-workspace .workspace-java-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px;
+}
+
+.arcade-workspace .workspace-java-actions button {
+  padding: 6px 12px;
+  border: 1px solid var(--sa-settings-line);
+  background: var(--sa-settings-panel-soft);
+}
+
 .arcade-workspace #workspace-heap {
   margin: 12px 0 0;
   border: 1px solid var(--sa-settings-line);

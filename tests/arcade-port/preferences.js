@@ -162,6 +162,11 @@ export async function mountPreferences(home) {
             <h3 class="settingsFieldTitle">Instalación de Java</h3>
             <p id="workspace-java-range"></p>
             <p id="workspace-java-runtime" role="status"></p>
+            <div class="workspace-java-actions">
+              <button type="button" id="workspace-java-choose" disabled>Elegir ejecutable…</button>
+              <button type="button" id="workspace-java-auto" disabled>Usar selección automática</button>
+            </div>
+            <p>La elección se guarda de inmediato para este servidor.</p>
           </section>`,
         )}
         ${panel("Launcher", field("showIntro"))}
@@ -205,6 +210,8 @@ export async function mountPreferences(home) {
   const javaMemory = javaPanel.querySelector("#workspace-java-memory");
   const javaRange = javaPanel.querySelector("#workspace-java-range");
   const javaRuntime = javaPanel.querySelector("#workspace-java-runtime");
+  const chooseJava = javaPanel.querySelector("#workspace-java-choose");
+  const autoJava = javaPanel.querySelector("#workspace-java-auto");
   const heap = javaPanel.querySelector("#workspace-heap");
   const heapCustom = heap.querySelector("#workspace-heap-custom");
   const heapValues = heap.querySelector("#workspace-heap-values");
@@ -344,6 +351,7 @@ export async function mountPreferences(home) {
     javaMemory.textContent = "Sin recomendación de memoria.";
     javaRange.textContent = "";
     javaRuntime.textContent = javaServerId ? "Comprobando Java…" : "Selecciona un servidor.";
+    chooseJava.disabled = autoJava.disabled = !javaServerId;
     if (!javaServerId) return;
     try {
       const result = await invoke("get_arcade_java");
@@ -366,10 +374,12 @@ export async function mountPreferences(home) {
       }
       const { kind, major } = result.runtime;
       javaRuntime.textContent = {
-        local: `Java ${major} · instalación local`,
+        local: `Java ${major} · ${result.configured ? "elección manual" : "instalación local"}`,
         managed: `Java ${major} · Temurin gestionado`,
         installTemurin: `Se instalará Temurin ${major} al jugar.`,
-        unavailable: "No se encontró un runtime compatible y disponible.",
+        unavailable: result.configured
+          ? "El Java elegido no está disponible o no es compatible."
+          : "No se encontró un runtime compatible y disponible.",
       }[kind];
     } catch (error) {
       if (request === javaRequest) {
@@ -377,6 +387,32 @@ export async function mountPreferences(home) {
           typeof error === "string" ? error : "No se pudo comprobar Java para este servidor.";
       }
     }
+  }
+
+  for (const [button, action] of [
+    [chooseJava, "choose"],
+    [autoJava, "automatic"],
+  ]) {
+    button.addEventListener("click", async () => {
+      if (saveButton.disabled || !javaServerId) return;
+      chooseJava.disabled = autoJava.disabled = saveButton.disabled = true;
+      switchers.forEach((switcher) => (switcher.disabled = true));
+      status.textContent = "";
+      try {
+        if (await invoke("set_arcade_java_executable", { serverId: javaServerId, action })) {
+          await refreshJava();
+        }
+      } catch (error) {
+        status.textContent =
+          typeof error === "string" ? error : "No se pudo cambiar la instalación de Java.";
+      } finally {
+        chooseJava.disabled = autoJava.disabled = !javaServerId;
+        switchers.forEach((switcher) => (switcher.disabled = home.openServer.disabled));
+        saveButton.disabled = false;
+        if (!form.hidden && !javaPanel.hidden && document.activeElement === document.body)
+          button.focus();
+      }
+    });
   }
 
   function selectTab(tab) {

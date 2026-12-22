@@ -42,6 +42,17 @@ impl std::fmt::Display for MissingCompatibleJava {
 
 impl std::error::Error for MissingCompatibleJava {}
 
+#[derive(Debug)]
+pub struct InvalidConfiguredJava;
+
+impl std::fmt::Display for InvalidConfiguredJava {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("configured Java is missing or incompatible")
+    }
+}
+
+impl std::error::Error for InvalidConfiguredJava {}
+
 /// Repair and assemble launch inputs using the same validated version metadata.
 pub fn prepare_neoforge_game(
     layout: &Layout,
@@ -114,6 +125,21 @@ pub enum JavaSelection {
     InstallTemurin(u32),
 }
 
+pub fn validate_configured_java(
+    requirement: &JavaRequirement,
+    executable: &Path,
+) -> io::Result<JavaRuntime> {
+    let runtime = JavaRuntime::probe_configured(executable)
+        .map_err(|error| io::Error::new(error.kind(), InvalidConfiguredJava))?;
+    if !requirement.matches(runtime.major)? {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            InvalidConfiguredJava,
+        ));
+    }
+    Ok(runtime)
+}
+
 /// Plan the launch's Java selection without running Java, installing, or writing files.
 pub fn plan_java(
     requirement: &JavaRequirement,
@@ -121,14 +147,7 @@ pub fn plan_java(
     runtime_directory: &Path,
 ) -> io::Result<JavaSelection> {
     if let Some(executable) = configured {
-        let runtime = JavaRuntime::probe(executable)?;
-        if !requirement.matches(runtime.major)? {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "configured Java is not compatible",
-            ));
-        }
-        return Ok(JavaSelection::Local(runtime));
+        return validate_configured_java(requirement, executable).map(JavaSelection::Local);
     }
     if let Some(runtime) = select_runtime(system_candidates(), requirement)? {
         return Ok(JavaSelection::Local(runtime));

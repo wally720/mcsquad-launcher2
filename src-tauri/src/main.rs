@@ -335,7 +335,7 @@ fn run_launch(
     use mcsquad_launcher::{
         auth::MCSQUAD_CLIENT_ID,
         launch::{LaunchStaging, MinecraftIdentity, recover_launch_staging},
-        prepare::{MissingCompatibleJava, prepare_neoforge_game},
+        prepare::{InvalidConfiguredJava, MissingCompatibleJava, prepare_neoforge_game},
     };
     let _game = detached::reserve_game(app_data)?;
     recover_launch_staging(app_data)
@@ -353,15 +353,18 @@ fn run_launch(
             .ok_or("No se pudo verificar el límite de memoria de este equipo.")?;
         memory.validate_for(server, limit)?;
     }
+    let configured_java = settings
+        .java_executable
+        .get(&server.id)
+        .map(|path| path.as_path());
     let prepared =
-        prepare_neoforge_game(&layout, server, None, optional_mods, memory).map_err(|error| {
-            if error
-                .get_ref()
-                .is_some_and(|source| source.is::<MissingCompatibleJava>())
-            {
-                "No se encontró una instalación de Java compatible con este servidor."
-            } else {
-                "No se pudo preparar Minecraft."
+        prepare_neoforge_game(&layout, server, configured_java, optional_mods, memory).map_err(|error| {
+            match error.get_ref() {
+                Some(source) if source.is::<InvalidConfiguredJava>() =>
+                    "El Java elegido no está disponible o no es compatible. Elige otro en Ajustes o vuelve a automático.",
+                Some(source) if source.is::<MissingCompatibleJava>() =>
+                    "No se encontró una instalación de Java compatible con este servidor.",
+                _ => "No se pudo preparar Minecraft.",
             }
         })?;
     let staging = LaunchStaging::new(app_data)
@@ -443,7 +446,10 @@ fn main() {
         catalog: Arc::new(Mutex::new(None)),
         playing: Arc::new(Mutex::new(())),
     };
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder.plugin(tauri_plugin_dialog::init());
+    builder
         .manage(state)
         .manage(account_commands::AccountOperations::default())
         .plugin(tauri_plugin_opener::init())
@@ -462,6 +468,7 @@ fn main() {
             close_launcher,
             arcade_preferences::get_arcade_preferences,
             arcade_preferences::get_arcade_java,
+            arcade_preferences::set_arcade_java_executable,
             arcade_preferences::save_arcade_preferences,
             account_commands::list_accounts,
             account_commands::sign_in_microsoft,

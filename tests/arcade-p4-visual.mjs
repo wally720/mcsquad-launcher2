@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
+import { promisify } from "node:util";
 
 const [, , destination, mode = "", requestedSuite = "all"] = process.argv;
 const suffix = mode.startsWith("-") ? mode : "";
@@ -11,7 +12,7 @@ const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
 assert(
-  ["all", "access", "server", "workspace", "errors", "info"].includes(suite),
+  ["all", "access", "server", "workspace", "errors", "info", "picker"].includes(suite),
   "Invalid visual suite",
 );
 const output = resolve(destination);
@@ -63,6 +64,13 @@ async function captureSuite(state) {
     );
   };
   const javaHome = join(profile, "qa-local-java");
+  const pickedJava = join(profile, "qa-picked-java");
+  const wrongJava = join(profile, "qa-wrong-java");
+  if (state === "picker") {
+    await fakeJava(pickedJava, 21);
+    await fakeJava(wrongJava, 25);
+    await writeFile(join(pickedJava, "bin/javaw.exe"), "Not executable: native picker fixture.");
+  }
   if (state === "info") await fakeJava(javaHome, 21);
   if (state === "server-flow" || state === "info") {
     distro.servers.push({
@@ -83,7 +91,8 @@ async function captureSuite(state) {
         ? "[malformed"
         : `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
-    const signedIn = ["ready", "info"].includes(state) || /^(server|workspace)/.test(state);
+    const signedIn =
+      ["ready", "info", "picker"].includes(state) || /^(server|workspace)/.test(state);
     await writeFile(
       registry,
       JSON.stringify(
@@ -98,12 +107,12 @@ async function captureSuite(state) {
     state === "fatal" && suite !== "errors" ? ["--preview-startup-error"] : [],
     {
       env: {
-        ...(state.startsWith("info")
+        ...(/^(info|picker)/.test(state)
           ? Object.fromEntries(
               Object.entries(process.env).filter(([key]) => !/^(path|java_home)$/i.test(key)),
             )
           : process.env),
-        ...(state.startsWith("info") && { JAVA_HOME: javaHome, Path: join(javaHome, "bin") }),
+        ...(/^(info|picker)/.test(state) && { JAVA_HOME: javaHome, Path: join(javaHome, "bin") }),
         HTTPS_PROXY: state === "ready" ? proxyUrl : "http://127.0.0.1:9",
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
           "--remote-debugging-port=8451 --force-prefers-reduced-motion",
@@ -256,6 +265,70 @@ async function captureSuite(state) {
       await click("[data-sa-select-server]");
       await capture("server", ".arcade-servers[open]");
       await key("Escape", 27);
+    } else if (state.startsWith("picker")) {
+      const trigger = "nav [data-sa-open=settings]";
+      await until(
+        () => evaluate(`document.querySelector('${trigger}')?.checkVisibility()`),
+        "Home ready",
+      );
+      await click(trigger);
+      await click("#settingsNavJava");
+      const chooser = "#workspace-java-choose";
+      const runtime = () =>
+        evaluate('document.querySelector("#workspace-java-runtime").textContent');
+      const finished = () =>
+        until(
+          () => evaluate('!document.querySelector("#settingsNavDone").disabled'),
+          "native picker or reset completed",
+        );
+      async function pick(selection) {
+        await click(chooser);
+        try {
+          await promisify(execFile)(
+            join(process.env.SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
+            [
+              "-NoProfile",
+              "-File",
+              resolve("tests/arcade-java-dialog.ps1"),
+              "-AppId",
+              String(app.pid),
+              ...(selection ? ["-Selection", selection] : []),
+            ],
+            { timeout: 20000, windowsHide: true },
+          );
+        } catch {
+          throw new Error("The Windows file picker could not complete the requested action.");
+        }
+        await finished();
+      }
+      if (state === "picker") {
+        const before = await readFile(settings, "utf8");
+        await pick();
+        assert.equal(await readFile(settings, "utf8"), before);
+        await pick(join(wrongJava, "bin/java.exe"));
+        assert.equal(await readFile(settings, "utf8"), before);
+        assert.match(
+          await evaluate('document.querySelector(".workspace-status").textContent'),
+          /compatible/,
+        );
+        await pick(join(pickedJava, "bin/javaw.exe"));
+        assert.equal(await runtime(), "Java 21 · elección manual");
+        assert.match(await readFile(settings, "utf8"), /qa-picked-java.*java\.exe/);
+        assert.doesNotMatch(await readFile(settings, "utf8"), /qa-picked-java.*javaw\.exe/);
+        await capture("picker", "#settingsTabJava");
+      } else {
+        await until(
+          async () => (await runtime()) === "Java 21 · elección manual",
+          "runtime persisted",
+        );
+        await click("#workspace-java-auto");
+        await finished();
+        assert.doesNotMatch(await readFile(settings, "utf8"), /\[java_executable\]/);
+        assert.notEqual(await runtime(), "Java 21 · elección manual");
+      }
+      await key("Escape", 27);
+      assert(await evaluate(`document.activeElement.matches('${trigger}')`));
+      console.log(`PASS WebView2 ${state}: native selection, persistence or reset.`);
     } else if (state.startsWith("info")) {
       const trigger = "nav [data-sa-open=settings]";
       const open = async (tab) => {
@@ -610,17 +683,19 @@ async function captureSuite(state) {
 
 try {
   const states =
-    suite === "info"
-      ? ["info", "info-restart"]
-      : suite === "errors"
-        ? ["fatal", "startup-rejected"]
-        : suite === "workspace"
-          ? ["workspace", "workspace-restart"]
-          : suite === "server"
-            ? ["server", "server-flow", "server-restart"]
-            : suite === "access"
-              ? ["signed-out", "keyboard"]
-              : ["ready", "signed-out", "intro", "fatal"];
+    suite === "picker"
+      ? ["picker", "picker-restart"]
+      : suite === "info"
+        ? ["info", "info-restart"]
+        : suite === "errors"
+          ? ["fatal", "startup-rejected"]
+          : suite === "workspace"
+            ? ["workspace", "workspace-restart"]
+            : suite === "server"
+              ? ["server", "server-flow", "server-restart"]
+              : suite === "access"
+                ? ["signed-out", "keyboard"]
+                : ["ready", "signed-out", "intro", "fatal"];
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());

@@ -15,6 +15,8 @@ pub struct Settings {
     pub optional_mods: BTreeMap<String, BTreeMap<String, bool>>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub java_memory: BTreeMap<String, JavaMemory>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub java_executable: BTreeMap<String, PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]

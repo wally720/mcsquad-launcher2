@@ -141,12 +141,52 @@ impl JavaRuntime {
         if !executable.is_absolute() {
             return Err(invalid("Java executable path must be absolute"));
         }
-        let executable = executable.canonicalize()?;
-        if !executable.is_file()
-            || !executable
-                .file_name()
-                .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(java_filename()))
+        Self::probe_canonical(executable.canonicalize()?)
+    }
+
+    /// Validate an explicit runtime selected on the local machine, without executing it.
+    pub(crate) fn probe_configured(executable: &Path) -> io::Result<Self> {
+        #[cfg(windows)]
         {
+            use std::path::{Component, Prefix};
+            let disk_path = |path: &Path| {
+                path.is_absolute()
+                    && matches!(
+                        path.components().next(),
+                        Some(Component::Prefix(prefix))
+                            if matches!(prefix.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+                    )
+            };
+            if !disk_path(executable) {
+                return Err(invalid("Java executable must be on a local disk path"));
+            }
+            let mut resolved = executable.canonicalize()?;
+            if !disk_path(&resolved) {
+                return Err(invalid(
+                    "Java executable resolved outside a local disk path",
+                ));
+            }
+            if resolves_name(&resolved, "javaw.exe") {
+                resolved.set_file_name("java.exe");
+                resolved = resolved.canonicalize()?;
+            }
+            if !disk_path(&resolved)
+                || !resolved
+                    .parent()
+                    .is_some_and(|parent| resolves_name(parent, "bin"))
+            {
+                return Err(invalid(
+                    "Java executable must be in a local Java bin directory",
+                ));
+            }
+            Self::probe_canonical(resolved)
+        }
+        #[cfg(not(windows))]
+        Self::probe(executable)
+    }
+
+    fn probe_canonical(executable: PathBuf) -> io::Result<Self> {
+        if !executable.is_file() || !resolves_name(&executable, java_filename()) {
             return Err(invalid("not a Java executable"));
         }
         let home = executable
@@ -157,6 +197,11 @@ impl JavaRuntime {
         let major = compatible_release(&release)?;
         Ok(Self { executable, major })
     }
+}
+
+fn resolves_name(path: &Path, expected: &str) -> bool {
+    path.file_name()
+        .is_some_and(|name| name.eq_ignore_ascii_case(expected))
 }
 
 pub fn system_candidates() -> impl Iterator<Item = PathBuf> {

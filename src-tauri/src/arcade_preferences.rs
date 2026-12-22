@@ -3,7 +3,7 @@ use mcsquad_launcher::settings::{GameSettings, JavaMemory, Theme, java_memory_li
 use mcsquad_launcher::{
     java::JavaRequirement,
     mojang::fetch_java_major,
-    prepare::{JavaSelection, plan_java},
+    prepare::{JavaSelection, plan_java, validate_configured_java},
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -154,6 +154,7 @@ pub struct ArcadeJava {
     range: String,
     suggested_major: u32,
     runtime: JavaStatus,
+    configured: bool,
     minimum_mib: Option<u32>,
     recommended_mib: Option<u32>,
 }
@@ -203,7 +204,11 @@ pub async fn get_arcade_java(
         let requirement =
             JavaRequirement::from_catalog_or(options.as_ref(), || fetch_java_major(&version))
                 .map_err(|_| "No se pudo determinar el requisito de Java del servidor.")?;
-        let runtime = match plan_java(&requirement, None, &layout.runtime_directory()) {
+        let chosen = settings
+            .java_executable
+            .get(&server_id)
+            .map(PathBuf::as_path);
+        let runtime = match plan_java(&requirement, chosen, &layout.runtime_directory()) {
             Ok(JavaSelection::Local(runtime)) => JavaStatus::Local(runtime.major),
             Ok(JavaSelection::Managed(runtime)) => JavaStatus::Managed(runtime.major),
             Ok(JavaSelection::InstallTemurin(major)) => JavaStatus::InstallTemurin(major),
@@ -217,6 +222,7 @@ pub async fn get_arcade_java(
             range: requirement.range().to_owned(),
             suggested_major: requirement.suggested_major(),
             runtime,
+            configured: chosen.is_some(),
             minimum_mib: ram.as_ref().map(|ram| ram.minimum),
             recommended_mib: ram.map(|ram| ram.recommended),
         })
@@ -225,9 +231,174 @@ pub async fn get_arcade_java(
     .map_err(|_| "No se pudo comprobar Java para este servidor.")?
 }
 
+fn save_java_executable(
+    file: &Path,
+    distribution: &Distribution,
+    server_id: &str,
+    choice: Option<&Path>,
+) -> Result<(), &'static str> {
+    let mut settings = read(file)?;
+    let server = distribution
+        .selected_server(settings.selected_server.as_deref())
+        .filter(|server| server.id == server_id)
+        .ok_or("El servidor cambió antes de guardar la instalación de Java.")?;
+    if let Some(path) = choice {
+        let requirement = JavaRequirement::from_catalog_or(server.java_options.as_ref(), || {
+            fetch_java_major(&server.minecraft_version)
+        })
+        .map_err(|_| "No se pudo determinar el requisito de Java del servidor.")?;
+        let runtime = validate_configured_java(&requirement, path).map_err(
+            |_| "Elige java.exe o javaw.exe de una instalación compatible en un disco local.",
+        )?;
+        settings
+            .java_executable
+            .insert(server.id.clone(), runtime.executable);
+    } else {
+        settings.java_executable.remove(&server.id);
+    }
+    settings
+        .write(file)
+        .map_err(|_| "No se pudo guardar la instalación de Java.")
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum JavaExecutableAction {
+    Choose,
+    Automatic,
+}
+
+#[tauri::command]
+pub async fn set_arcade_java_executable(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+    action: JavaExecutableAction,
+) -> Result<bool, &'static str> {
+    let file = settings_file(window.app_handle())?;
+    let playing = state.playing.clone();
+    let catalog = state.catalog.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _playing = playing
+            .try_lock()
+            .map_err(|_| "Espera a que termine la operación de Jugar.")?;
+        let choice: Option<PathBuf> = match action {
+            JavaExecutableAction::Automatic => None,
+            JavaExecutableAction::Choose => {
+                #[cfg(not(windows))]
+                return Err("La selección de ejecutable está disponible en Windows.");
+                #[cfg(windows)]
+                {
+                    use tauri_plugin_dialog::DialogExt;
+                    let picked = window
+                        .app_handle()
+                        .dialog()
+                        .file()
+                        .set_parent(&window)
+                        .set_title("Elegir ejecutable de Java")
+                        .add_filter("Ejecutable de Java", &["exe"])
+                        .blocking_pick_file();
+                    let Some(picked) = picked else {
+                        return Ok(false);
+                    };
+                    Some(
+                        picked
+                            .into_path()
+                            .map_err(|_| "El archivo seleccionado no es local.")?,
+                    )
+                }
+            }
+        };
+        let catalog = catalog
+            .try_lock()
+            .map_err(|_| "El catálogo está ocupado.")?;
+        let distribution = &catalog
+            .as_ref()
+            .ok_or("El catálogo todavía no está disponible.")?
+            .distribution;
+        save_java_executable(&file, distribution, &server_id, choice.as_deref())?;
+        Ok(true)
+    })
+    .await
+    .map_err(|_| "No se pudo cambiar la instalación de Java.")?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn java_executable_override_is_local_compatible_and_bound_to_selected_server() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("settings.toml");
+        let make_java = |version, arch: &str| {
+            let home = folder.path().join(format!("jdk-{version}-{arch}"));
+            std::fs::create_dir_all(home.join("bin")).unwrap();
+            std::fs::write(
+                home.join("release"),
+                format!(
+                    "JAVA_VERSION=\"{version}.0.1\"\nOS_NAME=\"Windows\"\nOS_ARCH=\"{arch}\"\n"
+                ),
+            )
+            .unwrap();
+            for name in ["java.exe", "javaw.exe", "other.exe"] {
+                std::fs::write(home.join("bin").join(name), b"must not execute").unwrap();
+            }
+            home.join("bin")
+        };
+        let matching = make_java(21, std::env::consts::ARCH);
+        let incompatible = make_java(25, std::env::consts::ARCH);
+        let wrong_arch = make_java(21, "invalid-target");
+        let distribution = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let id = &distribution.servers[0].id;
+        let before = Settings {
+            java_executable: BTreeMap::from([("otro".into(), incompatible.join("java.exe"))]),
+            ..Default::default()
+        };
+        before.write(&file).unwrap();
+        let original = std::fs::read(&file).unwrap();
+        for (id, input) in [
+            ("otro", matching.join("javaw.exe")),
+            (id.as_str(), matching.join("other.exe")),
+            (id.as_str(), incompatible.join("java.exe")),
+            (id.as_str(), wrong_arch.join("java.exe")),
+            (
+                id.as_str(),
+                PathBuf::from(r"\offline.invalidjreinjava.exe"),
+            ),
+        ] {
+            assert!(save_java_executable(&file, &distribution, id, Some(&input)).is_err());
+            assert_eq!(std::fs::read(&file).unwrap(), original);
+        }
+        save_java_executable(&file, &distribution, id, Some(&matching.join("javaw.exe"))).unwrap();
+        let after = read(&file).unwrap();
+        assert_eq!(
+            after.java_executable[id],
+            matching.join("java.exe").canonicalize().unwrap()
+        );
+        assert_eq!(
+            after.java_executable["otro"],
+            before.java_executable["otro"]
+        );
+        std::fs::remove_file(matching.join("java.exe")).unwrap();
+        let requirement =
+            JavaRequirement::from_catalog(distribution.servers[0].java_options.as_ref(), 21)
+                .unwrap();
+        assert!(
+            plan_java(
+                &requirement,
+                Some(&after.java_executable[id]),
+                folder.path()
+            )
+            .is_err()
+        );
+        save_java_executable(&file, &distribution, id, None).unwrap();
+        assert_eq!(read(&file).unwrap(), before);
+    }
 
     #[test]
     fn persists_arcade_patch_without_touching_other_settings() {
