@@ -2,48 +2,150 @@ import { invoke } from "@tauri-apps/api/core";
 import introMarkup from "./intro.html?raw";
 import { createIntro } from "./intro.js";
 import "./squad-arcade-intro.css";
+import "./workspace.css";
+import "./squad-arcade-settings.css";
+import "./squad-arcade-settings-mods.css";
 
 const flags = {
   showIntro: "Mostrar introducción al iniciar",
-  fullscreen: "Pantalla completa",
-  autoConnect: "Conectar automáticamente",
-  launchDetached: "Mantener Minecraft abierto al cerrar el launcher",
+  fullscreen: "Lanzar en pantalla completa.",
+  autoConnect: "Conectarse automáticamente al servidor al iniciar.",
+  launchDetached: "Mantener Minecraft abierto al cerrar el launcher.",
 };
+
+const tabs = {
+  Account: [
+    "Cuenta",
+    "Configuración de la Cuenta",
+    "Agregar nuevas cuentas o gestionar las existentes.",
+  ],
+  Minecraft: [
+    "Minecraft",
+    "Configuración de Minecraft",
+    "Opciones relacionadas con el lanzamiento del juego.",
+  ],
+  Mods: ["Mods", "Configuración de Mods", "Habilitar o deshabilitar mods."],
+  Java: ["Java"],
+  Launcher: ["Launcher", "Configuración del Launcher", "Opciones de inicio de Squad Arcade."],
+  About: ["Acerca de"],
+  Update: ["Actualizaciones"],
+};
+
+const field = (name) => `
+  <label class="settingsFieldContainer">
+    <span class="settingsFieldTitle">${flags[name]}</span>
+    ${toggle(name)}
+  </label>`;
+const toggle = (name = "") => `
+  <span class="toggleSwitch">
+    <input type="checkbox" name="${name}" />
+    <span class="toggleSwitchSlider" aria-hidden="true"></span>
+  </span>`;
+const panel = (id, content) => `
+  <div id="settingsTab${id}" class="settingsTab${id === "Mods" ? " sa-module-bay is-squad-mods-ready" : ""}"
+    role="tabpanel" aria-labelledby="settingsNav${id}" tabindex="0" hidden>
+    <header class="settingsTabHeader">
+      <h2 class="settingsTabHeaderText">${tabs[id][1]}</h2>
+      <p class="settingsTabHeaderDesc">${tabs[id][2]}</p>
+    </header>
+    ${content}
+  </div>`;
 
 export async function mountPreferences(home) {
   const section = document.querySelector("#accounts");
   section.insertAdjacentHTML(
     "beforeend",
-    `<dialog id="arcade-preferences" aria-labelledby="arcade-preferences-title">
-      <form>
-        <h3 id="arcade-preferences-title">Ajustes</h3>
-        <label>Ancho de ventana <input type="number" name="width" min="1" max="4294967295" required /></label>
-        <label>Alto de ventana <input type="number" name="height" min="1" max="4294967295" required /></label>
-        ${Object.entries(flags)
-          .map(([key, label]) => `<label><input type="checkbox" name="${key}" /> ${label}</label>`)
-          .join("")}
-        <p role="status"></p>
-        <button type="button">Cancelar</button>
-        <button type="submit">Guardar ajustes</button>
-      </form>
-    </dialog>
-    <dialog id="arcade-mods" aria-labelledby="arcade-mods-title">
-      <form method="dialog">
-        <h3 id="arcade-mods-title" tabindex="-1" autofocus>Mods del catálogo</h3>
-        <p></p>
-        <h4>Requeridos</h4><ul data-required></ul>
-        <h4>Opcionales</h4><ul data-optional></ul>
-        <p role="status"></p>
-        <button type="submit">Cerrar</button>
-      </form>
-    </dialog>`,
+    `<form id="settingsContainer" class="is-squad-settings-ready arcade-workspace" aria-label="Configuración" hidden novalidate>
+      <div id="settingsContainerLeft">
+        <div id="settingsNavContainer">
+          <header id="settingsNavHeader" data-sa-kicker="SQUAD ARCADE" data-sa-title="Configuración del launcher">
+            <span id="settingsNavHeaderText">Configuración</span>
+          </header>
+          <div id="settingsNavItemsContainer">
+            <div id="settingsNavItemsContent">
+              <div class="squadSettingsTabList" role="tablist" aria-label="Secciones de ajustes" aria-orientation="vertical">
+                ${Object.entries(tabs)
+                  .map(
+                    ([id, [name, title]], i) => `
+                  ${id === "About" ? '<div class="settingsNavSpacer" aria-hidden="true"></div>' : ""}
+                  <button type="button" class="settingsNavItem" id="settingsNav${id}" role="tab" data-sa-index="0${i + 1}"
+                    aria-selected="false" tabindex="-1" ${title ? `aria-controls="settingsTab${id}"` : 'disabled title="No disponible en QA"'}>${name}</button>
+                `,
+                  )
+                  .join("")}
+              </div>
+              <div id="settingsNavContentBottom">
+                <button id="settingsNavDone" type="submit">Hecho</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="settingsContainerRight">
+        ${panel(
+          "Account",
+          `
+          <section class="settingsAuthAccountTypeContainer">
+            <header class="settingsAuthAccountTypeHeader">
+              <span><i class="arcade-microsoft-mark" aria-hidden="true"></i> Microsoft</span>
+              <button type="button" id="settingsAddMicrosoftAccount">+ Agregar Cuenta de Microsoft</button>
+            </header>
+            <div class="settingsAccountCard">
+              <img alt="" width="116" height="116" />
+              <div>Nombre de Usuario <strong id="settingsAccountName"></strong></div>
+              <button type="button" id="settingsManageAccounts" aria-haspopup="dialog">Gestionar cuentas</button>
+            </div>
+          </section>`,
+        )}
+        ${panel(
+          "Minecraft",
+          `
+          <div id="settingsGameResolutionContainer">
+            <strong class="settingsFieldTitle">Resolución del Juego</strong>
+            <div id="settingsGameResolutionContent">
+              <input type="number" name="width" aria-label="Ancho de resolución" min="1" max="4294967295" required />
+              <span aria-hidden="true">✖</span>
+              <input type="number" name="height" aria-label="Alto de resolución" min="1" max="4294967295" required />
+            </div>
+          </div>
+          ${["fullscreen", "autoConnect", "launchDetached"].map(field).join("")}`,
+        )}
+        ${panel(
+          "Mods",
+          `
+          <div class="sa-equipment-server">
+            <img class="serverListingImg" alt="" />
+            <div class="settingsSelServContent">
+              <strong class="serverListingName"></strong>
+              <small class="serverListingDescription"></small>
+              <small class="serverListingInfo"></small>
+            </div>
+            <button type="button" class="settingsSwitchServerButton" aria-haspopup="dialog">Cambiar</button>
+          </div>
+          <div id="settingsModsContainer" class="sa-equipment-rack" data-sa-label="RACK // MÓDULOS DEL PACK">
+            <div class="sa-equipment-panel sa-equipment-panel-external">
+              <h3 class="settingsModsHeader sa-rack-heading">Mods Adicionales</h3>
+              <button type="button" id="settingsDropinFileSystemButton" aria-describedby="workspace-local-mods" disabled>Agregar Mods</button>
+              <p id="workspace-local-mods">Los mods locales y shaderpacks no están disponibles en este corte.</p>
+            </div>
+            <div class="sa-mod-bank" data-sa-required-lock-slot>
+              <h3 class="settingsModsHeader sa-rack-heading">Mods Requeridos</h3>
+              <div id="settingsReqModsContent" data-required></div>
+            </div>
+            <div class="sa-mod-bank">
+              <h3 class="settingsModsHeader sa-rack-heading">Mods Opcionales</h3>
+              <div id="settingsOptModsContent" data-optional></div>
+            </div>
+          </div>`,
+        )}
+        ${panel("Launcher", field("showIntro"))}
+        <p class="workspace-status" role="status"></p>
+      </div>
+    </form>`,
   );
-  const settings = section.querySelector("#arcade-preferences");
-  const mods = section.querySelector("#arcade-mods");
-  const form = settings.querySelector("form");
+  const form = section.querySelector("#settingsContainer");
+  const mods = form.querySelector("#settingsTabMods");
   const status = form.querySelector("[role=status]");
-  const modsStatus = mods.querySelector("[role=status]");
-  const cancel = form.querySelector('[type="button"]');
   const saveButton = form.querySelector('[type="submit"]');
   const settingsTrigger = home.root.querySelector('[data-sa-open="settings"]');
   const modsTrigger = home.root.querySelector('[data-sa-open="mods"]');
@@ -52,26 +154,59 @@ export async function mountPreferences(home) {
     return preferences;
   };
   let preferences;
+  let origin;
+  const tablist = form.querySelector("[role=tablist]");
+  const available = [...tablist.querySelectorAll("button:not(:disabled)")];
+  const switchServer = mods.querySelector(".settingsSwitchServerButton");
+  const accountName = form.querySelector("#settingsAccountName");
+  home.manageAccounts = form.querySelector("#settingsManageAccounts");
+  home.addMicrosoftAccount = form.querySelector("#settingsAddMicrosoftAccount");
+  const renderAccount = home.renderAccount.bind(home);
+  home.renderAccount = (name) => {
+    renderAccount(name);
+    accountName.textContent = name;
+    if (!name && !form.hidden) closeWorkspace();
+  };
+  form.querySelector(".settingsAccountCard img").src = new URL(
+    "../../src/art/player.svg",
+    import.meta.url,
+  ).href;
+  mods.querySelector(".serverListingImg").src = new URL(
+    "./assets/images/SealCircle.png",
+    import.meta.url,
+  ).href;
 
   home.renderModules = (server) => {
-    mods.querySelector("p").textContent = server ? server.name : "Sin servidor seleccionado";
+    mods.querySelector(".serverListingName").textContent =
+      server?.name || "Sin servidor seleccionado";
+    mods.querySelector(".serverListingDescription").textContent = server?.description || "";
+    mods.querySelector(".serverListingInfo").textContent = server
+      ? [server.minecraftVersion, server.version].filter(Boolean).join(" · ")
+      : "";
     for (const required of [true, false]) {
       const list = mods.querySelector(required ? "[data-required]" : "[data-optional]");
       list.replaceChildren(
         ...(server?.mods ?? [])
           .filter((mod) => mod.required === required)
           .map((mod) => {
-            const row = document.createElement("li");
+            const row = document.createElement(mod.id ? "label" : "div");
+            row.className = "settingsBaseMod settingsMod";
+            row.toggleAttribute("enabled", mod.enabled);
+            const name = document.createElement("span");
+            name.className = "settingsModName";
+            name.textContent =
+              required || mod.id || mod.enabled ? mod.name : `${mod.name} (inactivo)`;
+            row.append(name);
             if (mod.id) {
-              const label = document.createElement("label");
-              const input = document.createElement("input");
-              input.type = "checkbox";
+              row.insertAdjacentHTML("beforeend", toggle());
+              const input = row.querySelector("input");
               input.checked = mod.enabled;
               input.value = mod.id;
               input.addEventListener("change", async () => {
                 const controls = mods.querySelectorAll("input");
-                controls.forEach((control) => (control.disabled = true));
-                modsStatus.textContent = "";
+                controls.forEach((control) => (control.inert = true));
+                switchServer.disabled = saveButton.disabled = true;
+                status.textContent = "";
                 try {
                   const updated = await invoke("save_arcade_mod", {
                     serverId: server.id,
@@ -79,88 +214,153 @@ export async function mountPreferences(home) {
                     enabled: input.checked,
                   });
                   home.renderModules(updated);
-                  if (mods.open) {
+                  if (!form.hidden && !mods.hidden && document.activeElement === document.body) {
                     [...mods.querySelectorAll("input")]
                       .find((control) => control.value === mod.id)
                       ?.focus();
                   }
-                  modsStatus.textContent = "Selección guardada.";
+                  status.textContent = "Selección guardada.";
                 } catch (error) {
                   input.checked = mod.enabled;
-                  modsStatus.textContent =
+                  status.textContent =
                     typeof error === "string" ? error : "No se pudo guardar la selección.";
-                  if (mods.open) input.focus();
                 } finally {
-                  controls.forEach((control) => (control.disabled = false));
+                  controls.forEach((control) => (control.inert = false));
+                  switchServer.disabled = saveButton.disabled = false;
+                  if (!form.hidden && !mods.hidden && document.activeElement === document.body)
+                    input.focus();
                 }
               });
-              label.append(input, ` ${mod.name}`);
-              row.append(label);
-            } else {
-              row.textContent = required || mod.enabled ? mod.name : `${mod.name} (inactivo)`;
             }
             return row;
           }),
       );
-      if (!list.children.length) {
-        const row = document.createElement("li");
-        row.textContent = "No hay módulos";
-        list.append(row);
-      }
     }
   };
 
-  modsTrigger.removeAttribute("aria-disabled");
-  modsTrigger.setAttribute("aria-haspopup", "dialog");
-  modsTrigger.addEventListener("click", () => {
-    modsStatus.textContent = "";
-    mods.showModal();
+  function selectTab(tab) {
+    for (const button of available) {
+      const active = button === tab;
+      button.toggleAttribute("selected", active);
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+      const content = form.querySelector(`#${button.getAttribute("aria-controls")}`);
+      content.hidden = !active;
+      if (active) content.scrollTop = 0;
+    }
+    tab.focus();
+  }
+  tablist.addEventListener("keydown", (event) => {
+    const index = available.indexOf(event.target);
+    const next = {
+      ArrowUp: (index + available.length - 1) % available.length,
+      ArrowDown: (index + 1) % available.length,
+      Home: 0,
+      End: available.length - 1,
+    }[event.key];
+    if (index === -1 || next === undefined) return;
+    event.preventDefault();
+    selectTab(available[next]);
   });
-  mods.addEventListener("close", () => modsTrigger.focus());
+  for (const tab of available) tab.addEventListener("click", () => selectTab(tab));
+  switchServer.addEventListener("click", () => home.showServers(switchServer));
+  form.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !saveButton.disabled) closeWorkspace();
+  });
 
   try {
     preferences = await invoke("get_arcade_preferences");
+    home.preferences(
+      preferences.theme,
+      async (theme) => (await save({ theme })).theme,
+      (theme) => {
+        form.dataset.theme = theme;
+      },
+    );
+    if (preferences.showIntro) mountIntro(home, save);
   } catch {
-    return;
+    // Account and catalog controls do not depend on stored preferences.
   }
-  home.preferences(preferences.theme, async (theme) => (await save({ theme })).theme);
-  if (preferences.showIntro) mountIntro(home, save);
-  settingsTrigger.removeAttribute("aria-disabled");
-  settingsTrigger.setAttribute("aria-haspopup", "dialog");
-  settingsTrigger.addEventListener("click", () => {
+  function openWorkspace(button, tab) {
     if (home.play.hasAttribute("aria-busy")) return;
-    const { game, showIntro } = preferences;
-    form.elements.width.value = game.width;
-    form.elements.height.value = game.height;
-    form.elements.showIntro.checked = showIntro;
-    form.elements.fullscreen.checked = game.fullscreen;
-    form.elements.autoConnect.checked = game.auto_connect;
-    form.elements.launchDetached.checked = game.launch_detached;
-    status.textContent = "";
-    settings.showModal();
-  });
-  cancel.addEventListener("click", () => settings.close());
-  settings.addEventListener("cancel", (event) => {
-    if (saveButton.disabled) event.preventDefault();
-  });
-  settings.addEventListener("close", () => settingsTrigger.focus());
+    origin = button;
+    switchServer.disabled = home.openServer.disabled;
+    const { game, showIntro } = preferences ?? {};
+    if (game) {
+      form.elements.width.value = game.width;
+      form.elements.height.value = game.height;
+      form.elements.showIntro.checked = showIntro;
+      form.elements.fullscreen.checked = game.fullscreen;
+      form.elements.autoConnect.checked = game.auto_connect;
+      form.elements.launchDetached.checked = game.launch_detached;
+    }
+    for (const input of form.querySelectorAll("[name]:not([name=''])")) input.disabled = !game;
+    status.textContent = game ? "" : "No se pudieron cargar los ajustes guardados.";
+    home.root.inert = true;
+    home.root.classList.add("workspace-open");
+    form.hidden = false;
+    selectTab(form.querySelector(`#settingsNav${tab}`));
+  }
+  function closeWorkspace() {
+    form.hidden = true;
+    home.root.classList.remove("workspace-open");
+    home.root.inert = false;
+    origin.focus();
+  }
+  home.openAccountView = () => openWorkspace(home.openAccount, "Account");
+  home.openAccount.removeAttribute("aria-haspopup");
+  for (const [button, tab] of [
+    [settingsTrigger, "Minecraft"],
+    [modsTrigger, "Mods"],
+  ]) {
+    button.removeAttribute("aria-disabled");
+    button.addEventListener("click", () => openWorkspace(button, tab));
+  }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (saveButton.disabled) return;
-    cancel.disabled = saveButton.disabled = true;
-    const fields = new FormData(form);
+    if (!preferences) {
+      closeWorkspace();
+      return;
+    }
+    const invalid = [...form.querySelectorAll("input[type=number]")].find(
+      (input) => !input.validity.valid,
+    );
+    if (invalid) {
+      selectTab(form.querySelector("#settingsNavMinecraft"));
+      invalid.reportValidity();
+      return;
+    }
+    const { game, showIntro } = preferences;
+    const previous = {
+      width: game.width,
+      height: game.height,
+      showIntro,
+      fullscreen: game.fullscreen,
+      autoConnect: game.auto_connect,
+      launchDetached: game.launch_detached,
+    };
+    const change = {};
+    for (const [name, value] of Object.entries(previous)) {
+      const input = form.elements[name];
+      const next = input.type === "checkbox" ? input.checked : input.valueAsNumber;
+      if (value !== next) change[name] = next;
+    }
+    if (!Object.keys(change).length) {
+      closeWorkspace();
+      return;
+    }
+    form.inert = true;
+    saveButton.disabled = true;
     try {
-      await save({
-        width: Number(fields.get("width")),
-        height: Number(fields.get("height")),
-        ...Object.fromEntries(Object.keys(flags).map((key) => [key, fields.has(key)])),
-      });
-      settings.close();
+      await save(change);
+      closeWorkspace();
     } catch (error) {
       status.textContent =
         typeof error === "string" ? error : "No se pudieron guardar los ajustes.";
+      queueMicrotask(() => saveButton.focus());
     } finally {
-      cancel.disabled = saveButton.disabled = false;
+      form.inert = saveButton.disabled = false;
     }
   });
 }

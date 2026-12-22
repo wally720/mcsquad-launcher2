@@ -10,7 +10,7 @@ const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
-assert(["all", "access", "server"].includes(suite), "Invalid visual suite");
+assert(["all", "access", "server", "workspace"].includes(suite), "Invalid visual suite");
 const output = resolve(destination);
 const profile = join(process.env.LOCALAPPDATA, `com.mcsquad.arcade-visual-qa${suffix}`);
 const endpoint = "http://127.0.0.1:8451/json/list";
@@ -57,13 +57,13 @@ async function captureSuite(state) {
     });
     await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
   }
-  if (state !== "server-restart") {
+  if (!state.endsWith("-restart")) {
     const chosen = state === "server-flow" ? 'selected_server = "AxiosMC-1.21.1"\n' : "";
     await writeFile(
       settings,
       `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
-    const signedIn = state === "ready" || state.startsWith("server");
+    const signedIn = state === "ready" || /^(server|workspace)/.test(state);
     await writeFile(
       registry,
       JSON.stringify(
@@ -115,7 +115,7 @@ async function captureSuite(state) {
   const click = (selector) =>
     evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const key = async (key, windowsVirtualKeyCode) => {
-    const params = { key, code: key, windowsVirtualKeyCode };
+    const params = { key, code: key === " " ? "Space" : key, windowsVirtualKeyCode };
     await request("Input.dispatchKeyEvent", {
       ...params,
       type: "keyDown",
@@ -164,6 +164,11 @@ async function captureSuite(state) {
       );
     }
     if (screen === "mods") assert.equal(metrics.surfaceScroll, 0, "Mods must open at the top");
+    if (["account", "settings", "mods"].includes(screen) && suite === "workspace") {
+      const reference = JSON.parse(await readFile(join(output, `electron-${screen}.json`), "utf8"));
+      assert.deepEqual(metrics.viewport, reference.viewport);
+      assert.deepEqual(metrics.surface, reference.surface);
+    }
     if (screen === "server" && suite === "server") {
       const reference = JSON.parse(await readFile(join(output, "electron-server.json"), "utf8"));
       assert.deepEqual(metrics.viewport, reference.viewport);
@@ -218,16 +223,110 @@ async function captureSuite(state) {
       await capture("startup", "#startupSurface[aria-busy=true]");
       rejectProxy = setInterval(() => connections.forEach((client) => client.destroy()), 50);
       await capture("ready", ".squad-arcade");
-      for (const [screen, trigger, modal] of [
-        ["server", "[data-sa-select-server]", '[aria-labelledby="arcade-server-title"]'],
-        ["account", "[data-sa-open=account]", "#account-dialog"],
-        ["settings", "nav [data-sa-open=settings]", "#arcade-preferences"],
-        ["mods", "nav [data-sa-open=mods]", "#arcade-mods"],
-      ]) {
-        await click(trigger);
-        await capture(screen, `${modal}[open]`);
-        await evaluate(`document.querySelector(${JSON.stringify(modal)}).close()`);
-        await delay(80);
+      await click("[data-sa-select-server]");
+      await capture("server", ".arcade-servers[open]");
+      await key("Escape", 27);
+    } else if (state.startsWith("workspace")) {
+      const workspace = "#settingsContainer";
+      const active = () => evaluate("document.activeElement.id");
+      const open = async (destination) => {
+        const trigger = `[data-sa-open=${destination}]`;
+        await until(
+          () => evaluate(`document.querySelector('${trigger}')?.checkVisibility()`),
+          "Home ready",
+        );
+        await evaluate(`document.querySelector('${trigger}').focus()`);
+        await key("Enter", 13);
+        assert(await evaluate(`!document.querySelector('${workspace}').hidden`));
+      };
+      const width = () => evaluate("document.querySelector('[name=width]').valueAsNumber");
+      const optional = "input[type=checkbox][value]";
+      if (state === "workspace-restart") {
+        await open("settings");
+        assert.equal(await width(), 1440);
+        await key("Escape", 27);
+        await open("mods");
+        const persisted = JSON.parse(
+          await readFile(join(output, "workspace-selection.json"), "utf8"),
+        );
+        assert.equal(
+          await evaluate(
+            `document.querySelector(${JSON.stringify(`${optional}[value="${persisted.id}"]`)}).checked`,
+          ),
+          persisted.enabled,
+        );
+        await key("Escape", 27);
+        console.log("PASS WebView2 restart: window size and optional module persisted.");
+      } else {
+        const initialSettings = await readFile(settings, "utf8");
+        await open("account");
+        await capture("account", "#settingsTabAccount");
+        assert.equal(await active(), "settingsNavAccount");
+        assert.equal(
+          await evaluate('document.querySelector("#settingsAccountName").textContent'),
+          "ArcadeQA",
+        );
+        await click("#settingsManageAccounts");
+        assert.equal(await active(), "account");
+        await key("Escape", 27);
+        await until(
+          async () => (await active()) === "settingsManageAccounts",
+          "account focus restored",
+        );
+        await key("Escape", 27);
+        await until(
+          () => evaluate('document.activeElement.matches("[data-sa-open=account]")'),
+          "workspace returned focus to Account",
+        );
+        await open("settings");
+        await capture("settings", "#settingsTabMinecraft");
+        await key("End", 35);
+        assert.equal(await active(), "settingsNavLauncher");
+        await key("ArrowDown", 40);
+        assert.equal(await active(), "settingsNavAccount");
+        await evaluate("document.querySelector('[name=width]').value = 0");
+        await click("#settingsNavDone");
+        assert(await evaluate('document.activeElement.matches("[name=width]")'));
+        assert.equal(await readFile(settings, "utf8"), initialSettings);
+        await key("Escape", 27);
+        assert(await evaluate('document.activeElement.matches("[data-sa-open=settings]")'));
+        await open("settings");
+        assert.notEqual(await width(), 0);
+        await evaluate("document.querySelector('[name=width]').value = 1440");
+        await click("#settingsNavDone");
+        await until(
+          () => evaluate('document.querySelector("#settingsContainer").hidden'),
+          "settings saved",
+        );
+        assert.match(await readFile(settings, "utf8"), /^width = 1440$/m);
+        await open("mods");
+        await capture("mods", "#settingsTabMods");
+        await click(".settingsSwitchServerButton");
+        assert(await evaluate('document.querySelector(".arcade-servers").open'));
+        await key("Escape", 27);
+        await until(
+          () => evaluate('document.activeElement.matches(".settingsSwitchServerButton")'),
+          "server picker focus restored within Mods",
+        );
+        const control = `#settingsOptModsContent ${optional}`;
+        const selection = await evaluate(`(() => {
+          const input = document.querySelector('${control}');
+          input.focus();
+          return {id: input.value, enabled: !input.checked};
+        })()`);
+        await key(" ", 32);
+        await until(
+          () =>
+            evaluate(
+              'document.querySelector(".workspace-status").textContent === "Selección guardada."',
+            ),
+          "mod saved",
+        );
+        assert.equal(await evaluate("document.activeElement.value"), selection.id);
+        assert.equal(await evaluate("document.activeElement.checked"), selection.enabled);
+        await writeFile(join(output, "workspace-selection.json"), JSON.stringify(selection));
+        await key("Escape", 27);
+        assert(await evaluate('document.activeElement.matches("[data-sa-open=mods]")'));
       }
     } else if (state === "intro") {
       await capture("intro", "#welcomeContainer[data-final]:has([data-sai-continue]:enabled)");
@@ -332,11 +431,13 @@ async function captureSuite(state) {
 
 try {
   const states =
-    suite === "server"
-      ? ["server", "server-flow", "server-restart"]
-      : suite === "access"
-        ? ["signed-out", "keyboard"]
-        : ["ready", "signed-out", "intro", "fatal"];
+    suite === "workspace"
+      ? ["workspace", "workspace-restart"]
+      : suite === "server"
+        ? ["server", "server-flow", "server-restart"]
+        : suite === "access"
+          ? ["signed-out", "keyboard"]
+          : ["ready", "signed-out", "intro", "fatal"];
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());

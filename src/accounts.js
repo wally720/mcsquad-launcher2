@@ -21,6 +21,8 @@ export async function showAccounts(invoke, { server, servers }, home) {
   const serverSelect = section.querySelector("#arcade-server");
   const controls = [signIn, addAccount, closeAccount, account, forget, play, serverSelect];
   if (home) controls.push(openAccount, home.openServer);
+  if (home?.manageAccounts) controls.push(home.manageAccounts);
+  if (home?.addMicrosoftAccount) controls.push(home.addMicrosoftAccount);
 
   const display = (value) => value.trim() || "No disponible";
   function renderServer() {
@@ -75,19 +77,31 @@ export async function showAccounts(invoke, { server, servers }, home) {
     arcade.dataset.theme = theme.value;
   });
 
-  for (const button of [openAccount, openSavedAccounts]) {
-    button.addEventListener("click", () => {
-      accountDialog.querySelector("form").append(feedback);
-      accountDialog.showModal();
-      account.focus();
-    });
+  let accountOrigin;
+  function openAccountDialog(event) {
+    accountOrigin = event.currentTarget;
+    accountDialog.querySelector("form").append(feedback);
+    accountDialog.showModal();
+    (actions.hidden ? addAccount : account).focus();
   }
+  openAccount.addEventListener("click", home?.openAccountView ?? openAccountDialog);
+  openSavedAccounts.addEventListener("click", openAccountDialog);
+  home?.manageAccounts?.addEventListener("click", openAccountDialog);
+  home?.addMicrosoftAccount?.addEventListener("click", (event) => {
+    openAccountDialog(event);
+    addAccount.click();
+  });
   accountDialog.addEventListener("cancel", (event) => {
     if (closeAccount.disabled) event.preventDefault();
   });
   accountDialog.addEventListener("close", () => {
     accountDialog.before(feedback);
-    (arcade.hidden ? (openSavedAccounts.hidden ? signIn : openSavedAccounts) : openAccount).focus();
+    (arcade.hidden
+      ? openSavedAccounts.hidden
+        ? signIn
+        : openSavedAccounts
+      : accountOrigin
+    ).focus();
   });
 
   async function refresh() {

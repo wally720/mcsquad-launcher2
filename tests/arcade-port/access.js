@@ -30,7 +30,9 @@ export function mountAccess(home) {
   const confirm = form.querySelector('[value="confirm"]');
 
   home.serverChoiceEvent = "arcade-confirm-server";
-  home.openServer.addEventListener("click", () => {
+  let origin;
+  home.showServers = (trigger) => {
+    origin = trigger;
     cards.replaceChildren(
       ...Array.from(select.options)
         .filter((option) => !option.disabled)
@@ -41,10 +43,11 @@ export function mountAccess(home) {
     confirm.disabled = !select.value;
     dialog.showModal();
     (cards.querySelector("input:checked") ?? cards.querySelector("input"))?.focus();
-  });
+  };
+  home.openServer.addEventListener("click", () => home.showServers(home.openServer));
   cards.addEventListener("change", () => (confirm.disabled = false));
   dialog.addEventListener("close", () => {
-    home.openServer.focus();
+    origin.focus();
     const choice = cards.querySelector("input:checked")?.value;
     if (dialog.returnValue === "confirm" && choice && choice !== select.value) {
       select.value = choice;
