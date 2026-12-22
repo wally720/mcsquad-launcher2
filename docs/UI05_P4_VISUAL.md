@@ -75,6 +75,13 @@ La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del
 - `node tests/arcade-p4-visual.mjs .atl/arcade-local-mods-comparison -localmods1 workspace`: WebView2 mostró un JAR sintético, lo desactivó en disco, lo leyó desactivado tras reiniciar y mantuvo la geometría de las tres pantallas comparadas. No arrancó Minecraft ni usó red para autenticar.
 - La prueba Rust valida la exclusión de archivos gestionados, extensiones ajenas, directorios y rutas externas, y comprueba que ambos archivos sobreviven a una colisión. No copia archivos mediante arrastre, no implementa formatos heredados fuera de NeoForge ni valida otras plataformas.
 
+## Selector de Iris en Windows
+
+`d4f5cc4`: usa las propiedades `shaderPack` y `enableShaders` del [contrato de Iris 1.21.1](https://github.com/IrisShaders/Iris/blob/1.21.1/common/src/main/java/net/irisshaders/iris/config/IrisConfig.java). Ofrece ZIP y carpetas de shaders presentes en la instancia; no modifica los paquetes ni sobrescribe configuraciones gestionadas por Nebula. Se fija [`javaproperties 0.1.3`](https://crates.io/crates/javaproperties/0.1.3) (Apache-2.0, sin dependencias transitivas nuevas) para escapes y codificación Java. El build incluye sus archivos `LICENSE` y `NOTICE` como recursos de Tauri. Se preservan los demás valores, aunque el formato y los comentarios pueden normalizarse.
+
+- `node tests/arcade-p4-visual.mjs .atl/arcade-iris-comparison -iris1 workspace`: el fixture seleccionó un ZIP sintético, conservó `colorSpace`, restauró la selección al reiniciar y desactivó los shaders sin borrar el valor anterior. Cuenta/Ajustes/Mods conservaron la geometría de referencia.
+- La prueba Rust también verificó nombres Unicode y valores continuados, rechazó rutas externas y comprobó que una configuración perteneciente al catálogo no se modifica. No se abrió Minecraft ni se verificó que un shader real se renderice.
+
 ## Acerca de y Java
 
 `49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. Los cortes posteriores añadieron [edición de RAM](#memoria-jvm-por-servidor), [selección de ejecutable](#selector-nativo-de-java) y [opciones G1 tipadas](#perfil-jvm-g1-por-servidor).

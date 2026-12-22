@@ -2,6 +2,11 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Selección de shaderpacks de Iris en Windows
+
+- `d4f5cc402204dc5ccbc10f1f87aeb520d0697c7c`: Ajustes lista ZIP y carpetas de shaderpacks de la instancia con Iris activo; guarda la selección o la desactiva sin cambiar el paquete ni otras propiedades de Iris. Rechaza archivos ajenos a la instancia y no edita una configuración gestionada por Nebula.
+- [QA local de Iris](UI05_P4_VISUAL.md#selector-de-iris-en-windows): 56 pruebas de biblioteca, 10 del binario, Clippy y WebView2. Se conservó la selección tras reiniciar y se comprobó la desactivación conservando la propiedad de color. Falta probar renderizado en Minecraft con ZIP real; Actions permanece deshabilitado.
+
 ### Windows · Plan NeoForge del catálogo real verificado
 
 - `3fd55a3ac3887068f4d3330b13c47c29fc1ca228`: la descarga se detenía al publicar una biblioteca Guava en una ruta de 282 caracteres. Se reprodujo el error nativo 3 y se corrigió preparando temporales y destino con rutas extendidas de Windows. Pasaron las nueve pruebas de descargas, incluido rechazo de colisiones sin checksum.
@@ -11,7 +16,7 @@
 
 - `1078bf315d998885fdc51e6c2fb8c7edb2a3a6a7`: Mods lista JAR locales de la instancia activa y alterna `.disabled`; preserva los módulos gestionados por Nebula y rechaza colisiones sin reemplazar archivos. Añade solo una feature al `windows-sys` fijado, sin cambios al lockfile.
 - [QA local](UI05_P4_VISUAL.md#mods-locales-en-windows): 54 pruebas de biblioteca, 10 del binario, Clippy y recorrido Cuenta/Ajustes/Mods en WebView2. El cambio sobrevivió al reinicio y se comprobó el nombre en disco con un JAR sintético. Actions está deshabilitado por la pausa solicitada, sin reactivación automática.
-- **Siguiente:** validar un JAR real dentro de Minecraft con perfil QA autorizado; implementar el selector de Iris conservando la configuración de la instancia. La preparación NeoForge sin credenciales sigue bajo diagnóstico.
+- **Siguiente:** validar un JAR real dentro de Minecraft con perfil QA autorizado. El selector de Iris y la comprobación del plan NeoForge tienen evidencia separada en los cortes anteriores de este relevo.
 
 ### P4 · Carpetas locales por servidor en Windows
 
