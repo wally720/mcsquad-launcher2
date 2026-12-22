@@ -1,8 +1,10 @@
 {
   "identifier": "main",
-  "description": "Window controls for the launcher",
+  "description": "Launcher window controls and read-only app metadata",
   "windows": ["main"],
   "permissions": [
+    "core:app:allow-name",
+    "core:app:allow-version",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-internal-toggle-maximize",

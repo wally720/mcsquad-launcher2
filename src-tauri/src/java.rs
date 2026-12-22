@@ -22,6 +22,14 @@ pub struct JavaRequirement {
 impl JavaRequirement {
     /// Mojang's version manifest supplies the fallback when Nebula omits Java options.
     pub fn from_catalog(options: Option<&JavaOptions>, minecraft_major: u32) -> io::Result<Self> {
+        Self::from_catalog_or(options, || Ok(minecraft_major))
+    }
+
+    /// Fetch the Minecraft fallback only if the effective catalog options need it.
+    pub fn from_catalog_or(
+        options: Option<&JavaOptions>,
+        minecraft_major: impl FnOnce() -> io::Result<u32>,
+    ) -> io::Result<Self> {
         let (platform, architecture) = host_keys();
         let matches_platform =
             |item: &&crate::distribution::JavaPlatformOptions| item.platform == platform;
@@ -39,17 +47,24 @@ impl JavaRequirement {
         let suggested_major = overrides
             .clone()
             .find_map(|item| item.suggested_major)
-            .or(options.and_then(|item| item.suggested_major))
-            .unwrap_or(minecraft_major);
-        if suggested_major == 0 {
-            return Err(invalid("invalid recommended Java major"));
-        }
+            .or(options.and_then(|item| item.suggested_major));
         let range = overrides
             .filter_map(|item| item.supported.as_deref())
             .next()
-            .or(options.and_then(|item| item.supported.as_deref()))
-            .map(str::to_owned)
-            .unwrap_or_else(|| minecraft_major.to_string());
+            .or(options.and_then(|item| item.supported.as_deref()));
+        let (range, suggested_major) = match (range, suggested_major) {
+            (Some(range), Some(major)) => (range.to_owned(), major),
+            (range, suggested) => {
+                let fallback = minecraft_major()?;
+                (
+                    range.map_or_else(|| fallback.to_string(), str::to_owned),
+                    suggested.unwrap_or(fallback),
+                )
+            }
+        };
+        if suggested_major == 0 {
+            return Err(invalid("invalid recommended Java major"));
+        }
         let distribution = exact
             .into_iter()
             .chain(generic)
@@ -65,6 +80,14 @@ impl JavaRequirement {
             return Err(invalid("recommended Java major outside supported range"));
         }
         Ok(requirement)
+    }
+
+    pub fn range(&self) -> &str {
+        &self.range
+    }
+
+    pub fn suggested_major(&self) -> u32 {
+        self.suggested_major
     }
 
     pub(crate) fn managed_temurin_major(&self) -> io::Result<u32> {
@@ -316,6 +339,13 @@ mod tests {
         let base = JavaRequirement::from_catalog(Some(&options), 21).unwrap();
         assert!(base.matches(21).unwrap());
         assert!(!base.matches(25).unwrap());
+        assert_eq!(
+            JavaRequirement::from_catalog_or(Some(&options), || panic!(
+                "complete catalog is offline"
+            ))
+            .unwrap(),
+            base
+        );
         let (platform, architecture) = host_keys();
         options.platform_options.push(JavaPlatformOptions {
             platform: platform.into(),
@@ -338,6 +368,12 @@ mod tests {
         let exact = JavaRequirement::from_catalog(Some(&options), 21).unwrap();
         assert!(exact.matches(25).unwrap());
         assert!(!exact.matches(21).unwrap());
+        options.platform_options.clear();
+        options.suggested_major = None;
+        assert_eq!(
+            JavaRequirement::from_catalog_or(Some(&options), || Ok(21)).unwrap(),
+            base
+        );
         assert!(
             JavaRequirement::from_catalog(None, 25)
                 .unwrap()

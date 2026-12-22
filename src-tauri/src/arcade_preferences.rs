@@ -1,5 +1,10 @@
 use crate::{LauncherState, Layout, Settings};
 use mcsquad_launcher::settings::{GameSettings, Theme};
+use mcsquad_launcher::{
+    java::JavaRequirement,
+    mojang::fetch_java_major,
+    prepare::{JavaSelection, plan_java},
+};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tauri::Manager;
@@ -85,6 +90,84 @@ pub fn save_arcade_preferences(
     apply(&settings_file(&app)?, change)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArcadeJava {
+    server_id: String,
+    range: String,
+    suggested_major: u32,
+    runtime: JavaStatus,
+    minimum_mib: Option<u32>,
+    recommended_mib: Option<u32>,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "kind", content = "major", rename_all = "camelCase")]
+enum JavaStatus {
+    Local(u32),
+    Managed(u32),
+    InstallTemurin(u32),
+    Unavailable,
+}
+
+#[tauri::command]
+pub async fn get_arcade_java(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+) -> Result<ArcadeJava, &'static str> {
+    let root = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
+    let catalog = state.catalog.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let settings = read(&Layout::settings_file(&root))?;
+        let layout =
+            Layout::new(root, &settings).map_err(|_| "Los ajustes del launcher no son válidos.")?;
+        let (server_id, version, options) = {
+            let catalog = catalog
+                .try_lock()
+                .map_err(|_| "El catálogo está ocupado.")?;
+            let server = catalog
+                .as_ref()
+                .and_then(|loaded| {
+                    loaded
+                        .distribution
+                        .selected_server(settings.selected_server.as_deref())
+                })
+                .ok_or("El servidor seleccionado no está disponible.")?;
+            (
+                server.id.clone(),
+                server.minecraft_version.clone(),
+                server.java_options.clone(),
+            )
+        };
+
+        let requirement =
+            JavaRequirement::from_catalog_or(options.as_ref(), || fetch_java_major(&version))
+                .map_err(|_| "No se pudo determinar el requisito de Java del servidor.")?;
+        let runtime = match plan_java(&requirement, None, &layout.runtime_directory()) {
+            Ok(JavaSelection::Local(runtime)) => JavaStatus::Local(runtime.major),
+            Ok(JavaSelection::Managed(runtime)) => JavaStatus::Managed(runtime.major),
+            Ok(JavaSelection::InstallTemurin(major)) => JavaStatus::InstallTemurin(major),
+            Err(_) => JavaStatus::Unavailable,
+        };
+        let ram = options
+            .and_then(|options| options.ram)
+            .filter(|ram| ram.minimum > 0 && ram.minimum <= ram.recommended);
+        Ok(ArcadeJava {
+            server_id,
+            range: requirement.range().to_owned(),
+            suggested_major: requirement.suggested_major(),
+            runtime,
+            minimum_mib: ram.as_ref().map(|ram| ram.minimum),
+            recommended_mib: ram.map(|ram| ram.recommended),
+        })
+    })
+    .await
+    .map_err(|_| "No se pudo comprobar Java para este servidor.")?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,9 +176,14 @@ mod tests {
     fn persists_arcade_patch_without_touching_other_settings() {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("settings.toml");
-        let mut expected = Settings::default();
-        expected.selected_server = Some("qa".into());
-        expected.game.auto_connect = false;
+        let mut expected = Settings {
+            selected_server: Some("qa".into()),
+            game: GameSettings {
+                auto_connect: false,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
         expected.write(&file).unwrap();
         for theme in ["creeper", "nether", "ender", "overworld"] {
             let change: ArcadeChange =

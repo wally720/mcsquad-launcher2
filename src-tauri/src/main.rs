@@ -455,6 +455,7 @@ fn main() {
             launch_game,
             close_launcher,
             arcade_preferences::get_arcade_preferences,
+            arcade_preferences::get_arcade_java,
             arcade_preferences::save_arcade_preferences,
             account_commands::list_accounts,
             account_commands::sign_in_microsoft,

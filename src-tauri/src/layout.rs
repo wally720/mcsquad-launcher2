@@ -31,7 +31,7 @@ impl Layout {
         self.app_data.join("catalog")
     }
 
-    pub(crate) fn runtime_directory(&self) -> PathBuf {
+    pub fn runtime_directory(&self) -> PathBuf {
         self.app_data.join("runtimes")
     }
 

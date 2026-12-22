@@ -41,30 +41,11 @@ struct Package {
 /// Provision a Temurin JRE only in the launcher's trusted runtime directory.
 /// Call from a worker and serialize installs targeting the same root.
 pub fn install_windows_temurin(root: &Path, major: u32) -> io::Result<JavaRuntime> {
-    let architecture = match host_keys() {
-        ("win32", "x64") => "x64",
-        ("win32", "arm64") => "aarch64",
-        _ => {
-            return Err(io::Error::new(
-                io::ErrorKind::Unsupported,
-                "no automatic Java installer for this platform",
-            ));
-        }
-    };
-    if !root.is_absolute() || major == 0 {
-        return Err(invalid("invalid Java install directory or version"));
+    let (target, architecture) = install_target(root, major)?;
+    if let Some(runtime) = installed_runtime(root, &target, major)? {
+        return Ok(runtime);
     }
     fs::create_dir_all(root)?;
-    let target = root.join(format!("temurin-{major}-{architecture}"));
-    match fs::symlink_metadata(&target) {
-        Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => {
-            let runtime = probe_installed(root, &target, major)?;
-            return Ok(runtime);
-        }
-        Ok(_) => return Err(invalid("Java install location is not a regular directory")),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => {}
-        Err(err) => return Err(err),
-    }
 
     let package = latest_windows_package(major, architecture)?;
     let url = package_url(&package.link, major)?;
@@ -110,6 +91,45 @@ pub fn install_windows_temurin(root: &Path, major: u32) -> io::Result<JavaRuntim
     }
     fs::rename(&homes[0], &target)?;
     probe_installed(root, &target, major)
+}
+
+pub(crate) fn installed_windows_temurin(
+    root: &Path,
+    major: u32,
+) -> io::Result<Option<JavaRuntime>> {
+    let (target, _) = install_target(root, major)?;
+    installed_runtime(root, &target, major)
+}
+
+fn install_target(root: &Path, major: u32) -> io::Result<(PathBuf, &'static str)> {
+    let architecture = match host_keys() {
+        ("win32", "x64") => "x64",
+        ("win32", "arm64") => "aarch64",
+        _ => {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "no automatic Java installer for this platform",
+            ));
+        }
+    };
+    if !root.is_absolute() || major == 0 {
+        return Err(invalid("invalid Java install directory or version"));
+    }
+    Ok((
+        root.join(format!("temurin-{major}-{architecture}")),
+        architecture,
+    ))
+}
+
+fn installed_runtime(root: &Path, target: &Path, major: u32) -> io::Result<Option<JavaRuntime>> {
+    match fs::symlink_metadata(target) {
+        Ok(metadata) if metadata.is_dir() && !metadata.file_type().is_symlink() => {
+            probe_installed(root, target, major).map(Some)
+        }
+        Ok(_) => Err(invalid("Java install location is not a regular directory")),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(err) => Err(err),
+    }
 }
 
 fn probe_installed(root: &Path, target: &Path, major: u32) -> io::Result<JavaRuntime> {

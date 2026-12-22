@@ -2,8 +2,9 @@ use crate::{
     distribution::Server,
     downloads::{ArtifactDownloader, RepairReport},
     java::{
-        JavaRequirement, JavaRuntime, provision::install_windows_temurin, select_runtime,
-        system_candidates,
+        JavaRequirement, JavaRuntime,
+        provision::{install_windows_temurin, installed_windows_temurin},
+        select_runtime, system_candidates,
     },
     launch::{NeoForgeLaunchPlan, plan_neoforge_launch},
     layout::Layout,
@@ -98,6 +99,25 @@ fn resolve_java(
     configured: Option<&Path>,
     runtime_directory: &Path,
 ) -> io::Result<JavaRuntime> {
+    match plan_java(requirement, configured, runtime_directory)? {
+        JavaSelection::Local(runtime) | JavaSelection::Managed(runtime) => Ok(runtime),
+        JavaSelection::InstallTemurin(major) => install_windows_temurin(runtime_directory, major),
+    }
+}
+
+#[derive(Debug)]
+pub enum JavaSelection {
+    Local(JavaRuntime),
+    Managed(JavaRuntime),
+    InstallTemurin(u32),
+}
+
+/// Plan the launch's Java selection without running Java, installing, or writing files.
+pub fn plan_java(
+    requirement: &JavaRequirement,
+    configured: Option<&Path>,
+    runtime_directory: &Path,
+) -> io::Result<JavaSelection> {
     if let Some(executable) = configured {
         let runtime = JavaRuntime::probe(executable)?;
         if !requirement.matches(runtime.major)? {
@@ -106,10 +126,10 @@ fn resolve_java(
                 "configured Java is not compatible",
             ));
         }
-        return Ok(runtime);
+        return Ok(JavaSelection::Local(runtime));
     }
     if let Some(runtime) = select_runtime(system_candidates(), requirement)? {
-        return Ok(runtime);
+        return Ok(JavaSelection::Local(runtime));
     }
     if !cfg!(windows) {
         return Err(io::Error::new(
@@ -117,7 +137,11 @@ fn resolve_java(
             MissingCompatibleJava,
         ));
     }
-    install_windows_temurin(runtime_directory, requirement.managed_temurin_major()?)
+    let major = requirement.managed_temurin_major()?;
+    Ok(match installed_windows_temurin(runtime_directory, major)? {
+        Some(runtime) => JavaSelection::Managed(runtime),
+        None => JavaSelection::InstallTemurin(major),
+    })
 }
 
 #[cfg(test)]

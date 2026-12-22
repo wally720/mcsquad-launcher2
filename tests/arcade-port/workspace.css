@@ -122,6 +122,44 @@
   border: 1px solid var(--sa-settings-line);
 }
 
+.arcade-workspace
+  :is(
+    #settingsMemoryContainer,
+    .settingsFileSelContainer,
+    #settingsAboutCurrentContainer,
+    .settingsChangelogContainer
+  ) {
+  margin-bottom: 14px;
+  padding: 16px;
+}
+
+.arcade-workspace :is(.workspace-java-server, #settingsAboutCurrentHeadline) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.arcade-workspace .workspace-java-server {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+}
+
+.arcade-workspace .workspace-java-server button {
+  padding: 6px 12px;
+  border: 1px solid;
+  background: transparent;
+}
+
+.arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section :is(h3, p) {
+  margin: 0;
+}
+
+.arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section p + p,
+.arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section h3 + p {
+  margin-top: 6px;
+}
+
 .arcade-workspace :is(#settingsManageAccounts, #settingsAddMicrosoftAccount) {
   border: 0;
   background: transparent;

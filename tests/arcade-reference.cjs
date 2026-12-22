@@ -148,6 +148,14 @@ app
         await capture("mods", "#settingsTabMods");
         await click("#settingsNavAccount");
         await capture("account", "#settingsTabAccount");
+      } else if (suite === "info") {
+        await waitVisible(".squad-arcade");
+        await click('nav [data-sa-open="settings"]');
+        await waitVisible("#settingsContainer");
+        await click("#settingsNavJava");
+        await capture("java", "#settingsTabJava");
+        await click("#settingsNavAbout");
+        await capture("about", "#settingsTabAbout");
       } else if (suite === "signed-out") {
         await capture("signed-out", "#loginOptionsContainer");
       } else if (suite === "intro") {

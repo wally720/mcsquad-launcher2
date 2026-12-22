@@ -47,7 +47,7 @@ pub struct Server {
     pub modules: Vec<Module>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JavaOptions {
     pub distribution: Option<String>,
@@ -58,7 +58,7 @@ pub struct JavaOptions {
     pub ram: Option<Ram>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JavaPlatformOptions {
     pub platform: String,
@@ -68,7 +68,7 @@ pub struct JavaPlatformOptions {
     pub suggested_major: Option<u32>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub struct Ram {
     pub recommended: u32,
     pub minimum: u32,

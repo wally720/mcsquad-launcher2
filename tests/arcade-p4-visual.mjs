@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -10,7 +10,10 @@ const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
-assert(["all", "access", "server", "workspace", "errors"].includes(suite), "Invalid visual suite");
+assert(
+  ["all", "access", "server", "workspace", "errors", "info"].includes(suite),
+  "Invalid visual suite",
+);
 const output = resolve(destination);
 const profile = join(process.env.LOCALAPPDATA, `com.mcsquad.arcade-visual-qa${suffix}`);
 const endpoint = "http://127.0.0.1:8451/json/list";
@@ -49,13 +52,26 @@ async function until(probe, description) {
 async function captureSuite(state) {
   const serverId = "qa-secondary";
   const settings = join(profile, "settings.toml");
-  if (state === "server-flow") {
+  const fakeJava = async (home, major) => {
+    const arch = { x64: "amd64", arm64: "aarch64" }[process.arch];
+    assert(arch, "Windows QA requires x64 or ARM64");
+    await mkdir(join(home, "bin"), { recursive: true });
+    await writeFile(join(home, "bin/java.exe"), "Not executable: metadata-only QA fixture.");
+    await writeFile(
+      join(home, "release"),
+      `JAVA_VERSION="${major}.0.1"\nOS_NAME="Windows"\nOS_ARCH="${arch}"\n`,
+    );
+  };
+  const javaHome = join(profile, "qa-local-java");
+  if (state === "info") await fakeJava(javaHome, 21);
+  if (state === "server-flow" || state === "info") {
     distro.servers.push({
       ...distro.servers[0],
       id: serverId,
       name: "QA secondary",
       description: "Secondary server description",
       mainServer: false,
+      ...(state === "info" && { javaOptions: { supported: ">=25 <26", suggestedMajor: 25 } }),
     });
     await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
   }
@@ -67,7 +83,7 @@ async function captureSuite(state) {
         ? "[malformed"
         : `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
-    const signedIn = state === "ready" || /^(server|workspace)/.test(state);
+    const signedIn = ["ready", "info"].includes(state) || /^(server|workspace)/.test(state);
     await writeFile(
       registry,
       JSON.stringify(
@@ -82,7 +98,12 @@ async function captureSuite(state) {
     state === "fatal" && suite !== "errors" ? ["--preview-startup-error"] : [],
     {
       env: {
-        ...process.env,
+        ...(state === "info"
+          ? Object.fromEntries(
+              Object.entries(process.env).filter(([key]) => !/^(path|java_home)$/i.test(key)),
+            )
+          : process.env),
+        ...(state === "info" && { JAVA_HOME: javaHome, Path: join(javaHome, "bin") }),
         HTTPS_PROXY: state === "ready" ? proxyUrl : "http://127.0.0.1:9",
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
           "--remote-debugging-port=8451 --force-prefers-reduced-motion",
@@ -235,6 +256,69 @@ async function captureSuite(state) {
       await click("[data-sa-select-server]");
       await capture("server", ".arcade-servers[open]");
       await key("Escape", 27);
+    } else if (state === "info") {
+      const trigger = "nav [data-sa-open=settings]";
+      await until(
+        () => evaluate(`document.querySelector('${trigger}')?.checkVisibility()`),
+        "Home ready",
+      );
+      await click(trigger);
+      await key("End", 35);
+      assert.equal(await evaluate("document.activeElement.id"), "settingsNavAbout");
+      const tauri = JSON.parse(await readFile("src-tauri/tauri.conf.json", "utf8"));
+      const cargo = await readFile("src-tauri/Cargo.toml", "utf8");
+      const version = tauri.version ?? cargo.match(/^version = "(.*)"$/m)?.[1];
+      assert(version);
+      await until(
+        () =>
+          evaluate(
+            `document.querySelector("#settingsAboutCurrentVersionValue").textContent === ${JSON.stringify(version)}`,
+          ),
+        "native app version",
+      );
+      assert.equal(
+        await evaluate('document.querySelector("#settingsAboutTitle").textContent'),
+        tauri.productName,
+      );
+      await capture("about", "#settingsTabAbout");
+      await key("ArrowUp", 38);
+      await key("ArrowUp", 38);
+      assert.equal(await evaluate("document.activeElement.id"), "settingsNavJava");
+      const runtime = () =>
+        evaluate('document.querySelector("#workspace-java-runtime").textContent');
+      await until(async () => (await runtime()) === "Java 21 · instalación local", "local Java");
+      assert.match(
+        await evaluate('document.querySelector("#workspace-java-memory").textContent'),
+        /2048 MiB.*4096 MiB/,
+      );
+      await capture("java", "#settingsTabJava");
+      await click("#settingsTabJava .settingsSwitchServerButton");
+      await key("ArrowDown", 40);
+      await key("Tab", 9);
+      await key("Enter", 13);
+      await until(
+        async () => (await runtime()) === "Se instalará Temurin 25 al jugar.",
+        "Java plan changed",
+      );
+      assert.equal(
+        await evaluate('document.querySelector("#workspace-java-server").textContent'),
+        "QA secondary",
+      );
+      assert.match(
+        await evaluate('document.querySelector("#workspace-java-range").textContent'),
+        />=25 <26/,
+      );
+      await assert.rejects(stat(join(profile, "runtimes")), { code: "ENOENT" });
+      const architecture = process.arch === "arm64" ? "aarch64" : "x64";
+      await fakeJava(join(profile, `runtimes/temurin-25-${architecture}`), 25);
+      await click("#settingsNavAbout");
+      await click("#settingsNavJava");
+      await until(async () => (await runtime()) === "Java 25 · Temurin gestionado", "managed Java");
+      await key("Escape", 27);
+      assert(await evaluate(`document.activeElement.matches('${trigger}')`));
+      console.log(
+        "PASS WebView2 information: native version, local/install/managed Java and server change.",
+      );
     } else if (state.startsWith("workspace")) {
       const workspace = "#settingsContainer";
       const active = () => evaluate("document.activeElement.id");
@@ -290,7 +374,7 @@ async function captureSuite(state) {
         await open("settings");
         await capture("settings", "#settingsTabMinecraft");
         await key("End", 35);
-        assert.equal(await active(), "settingsNavLauncher");
+        assert.equal(await active(), "settingsNavAbout");
         await key("ArrowDown", 40);
         assert.equal(await active(), "settingsNavAccount");
         await evaluate("document.querySelector('[name=width]').value = 0");
@@ -463,15 +547,17 @@ async function captureSuite(state) {
 
 try {
   const states =
-    suite === "errors"
-      ? ["fatal", "startup-rejected"]
-      : suite === "workspace"
-        ? ["workspace", "workspace-restart"]
-        : suite === "server"
-          ? ["server", "server-flow", "server-restart"]
-          : suite === "access"
-            ? ["signed-out", "keyboard"]
-            : ["ready", "signed-out", "intro", "fatal"];
+    suite === "info"
+      ? ["info"]
+      : suite === "errors"
+        ? ["fatal", "startup-rejected"]
+        : suite === "workspace"
+          ? ["workspace", "workspace-restart"]
+          : suite === "server"
+            ? ["server", "server-flow", "server-restart"]
+            : suite === "access"
+              ? ["signed-out", "keyboard"]
+              : ["ready", "signed-out", "intro", "fatal"];
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());

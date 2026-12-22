@@ -185,24 +185,8 @@ struct AssetContents {
 /// Fetch Mojang's version and asset manifests, validating the published legacy SHA-1
 /// checksums before parsing. Call from a worker; these requests are synchronous.
 pub fn fetch_metadata(id: &str) -> io::Result<MojangMetadata> {
-    checked_component(id).map_err(|_| invalid("invalid Minecraft version identifier"))?;
     let client = blocking_client()?;
-    let url = Url::parse(VERSION_INDEX).expect("fixed HTTPS URL");
-    let index: VersionIndex = parse(&get(&client, url, None)?)?;
-    let entry = index
-        .versions
-        .into_iter()
-        .find(|item| item.id == id)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "Minecraft version not listed"))?;
-
-    let url = package_url(&entry.url)?;
-    let version_json = checked_bytes(get(&client, url, None)?, &entry.sha1)?;
-    let version: VersionMetadata = parse(&version_json)?;
-    if version.id != id || version.java_version.major_version == 0 {
-        return Err(invalid(
-            "Minecraft version metadata does not match the request",
-        ));
-    }
+    let (version, version_json) = fetch_version(&client, id)?;
     checked_component(&version.asset_index.id)
         .map_err(|_| invalid("invalid asset index identifier"))?;
     let asset = &version.asset_index.download;
@@ -220,6 +204,34 @@ pub fn fetch_metadata(id: &str) -> io::Result<MojangMetadata> {
         version_json,
         asset_json,
     })
+}
+
+pub fn fetch_java_major(id: &str) -> io::Result<u32> {
+    Ok(fetch_version(&blocking_client()?, id)?
+        .0
+        .java_version
+        .major_version)
+}
+
+fn fetch_version(client: &Client, id: &str) -> io::Result<(VersionMetadata, Vec<u8>)> {
+    checked_component(id).map_err(|_| invalid("invalid Minecraft version identifier"))?;
+    let url = Url::parse(VERSION_INDEX).expect("fixed HTTPS URL");
+    let index: VersionIndex = parse(&get(client, url, None)?)?;
+    let entry = index
+        .versions
+        .into_iter()
+        .find(|item| item.id == id)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "Minecraft version not listed"))?;
+
+    let url = package_url(&entry.url)?;
+    let version_json = checked_bytes(get(client, url, None)?, &entry.sha1)?;
+    let version: VersionMetadata = parse(&version_json)?;
+    if version.id != id || version.java_version.major_version == 0 {
+        return Err(invalid(
+            "Minecraft version metadata does not match the request",
+        ));
+    }
+    Ok((version, version_json))
 }
 
 struct BaseArtifact<'a> {

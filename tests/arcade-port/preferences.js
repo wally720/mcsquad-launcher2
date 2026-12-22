@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { getName, getVersion } from "@tauri-apps/api/app";
 import introMarkup from "./intro.html?raw";
 import { createIntro } from "./intro.js";
 import "./squad-arcade-intro.css";
@@ -25,9 +26,9 @@ const tabs = {
     "Opciones relacionadas con el lanzamiento del juego.",
   ],
   Mods: ["Mods", "Configuración de Mods", "Habilitar o deshabilitar mods."],
-  Java: ["Java"],
+  Java: ["Java", "Configuración de Java", "Consulta el runtime y los requisitos del servidor."],
   Launcher: ["Launcher", "Configuración del Launcher", "Opciones de inicio de Squad Arcade."],
-  About: ["Acerca de"],
+  About: ["Acerca de", "Acerca del Launcher", "Información de esta versión de Squad Arcade."],
   Update: ["Actualizaciones"],
 };
 
@@ -138,14 +139,46 @@ export async function mountPreferences(home) {
             </div>
           </div>`,
         )}
+        ${panel(
+          "Java",
+          `<div class="settingsSelServContainer workspace-java-server">
+            <strong id="workspace-java-server"></strong>
+            <button class="settingsSwitchServerButton" type="button" aria-haspopup="dialog">Cambiar</button>
+          </div>
+          <section id="settingsMemoryContainer">
+            <h3 id="settingsMemoryTitle">Memoria</h3>
+            <p id="workspace-java-memory">Sin recomendación de memoria.</p>
+          </section>
+          <section class="settingsFileSelContainer">
+            <h3 class="settingsFieldTitle">Instalación de Java</h3>
+            <p id="workspace-java-range"></p>
+            <p id="workspace-java-runtime" role="status"></p>
+          </section>`,
+        )}
         ${panel("Launcher", field("showIntro"))}
+        ${panel(
+          "About",
+          `<section id="settingsAboutCurrentContainer">
+            <div id="settingsAboutCurrentHeadline">
+              <img id="settingsAboutLogo" alt="" width="64" height="64" />
+              <div>
+                <h3 id="settingsAboutTitle">MCSquad Launcher Arcade</h3>
+                <p>Versión <strong id="settingsAboutCurrentVersionValue">Consultando…</strong></p>
+              </div>
+            </div>
+          </section>
+          <section class="settingsChangelogContainer">
+            <h3>Notas de la versión</h3>
+            <p>No hay notas de la versión disponibles en esta compilación.</p>
+          </section>`,
+        )}
         <p class="workspace-status" role="status"></p>
       </div>
     </form>`,
   );
   const form = section.querySelector("#settingsContainer");
   const mods = form.querySelector("#settingsTabMods");
-  const status = form.querySelector("[role=status]");
+  const status = form.querySelector(".workspace-status");
   const saveButton = form.querySelector('[type="submit"]');
   const settingsTrigger = home.root.querySelector('[data-sa-open="settings"]');
   const modsTrigger = home.root.querySelector('[data-sa-open="mods"]');
@@ -157,7 +190,27 @@ export async function mountPreferences(home) {
   let origin;
   const tablist = form.querySelector("[role=tablist]");
   const available = [...tablist.querySelectorAll("button:not(:disabled)")];
-  const switchServer = mods.querySelector(".settingsSwitchServerButton");
+  const javaPanel = form.querySelector("#settingsTabJava");
+  const switchers = [...form.querySelectorAll(".settingsSwitchServerButton")];
+  const javaServer = javaPanel.querySelector("#workspace-java-server");
+  const javaMemory = javaPanel.querySelector("#workspace-java-memory");
+  const javaRange = javaPanel.querySelector("#workspace-java-range");
+  const javaRuntime = javaPanel.querySelector("#workspace-java-runtime");
+  let javaServerId;
+  let javaRequest = 0;
+  form.querySelector("#settingsAboutLogo").src = new URL(
+    "./assets/images/SealCircle.png",
+    import.meta.url,
+  ).href;
+  Promise.all([getName(), getVersion()]).then(
+    ([name, version]) => {
+      form.querySelector("#settingsAboutTitle").textContent = name;
+      form.querySelector("#settingsAboutCurrentVersionValue").textContent = version;
+    },
+    () => {
+      form.querySelector("#settingsAboutCurrentVersionValue").textContent = "No disponible";
+    },
+  );
   const accountName = form.querySelector("#settingsAccountName");
   home.manageAccounts = form.querySelector("#settingsManageAccounts");
   home.addMicrosoftAccount = form.querySelector("#settingsAddMicrosoftAccount");
@@ -177,6 +230,11 @@ export async function mountPreferences(home) {
   ).href;
 
   home.renderModules = (server) => {
+    if (javaServerId !== server?.id) {
+      javaServerId = server?.id;
+      javaServer.textContent = server?.name || "Sin servidor seleccionado";
+      if (!form.hidden && !javaPanel.hidden) void refreshJava();
+    }
     mods.querySelector(".serverListingName").textContent =
       server?.name || "Sin servidor seleccionado";
     mods.querySelector(".serverListingDescription").textContent = server?.description || "";
@@ -205,7 +263,8 @@ export async function mountPreferences(home) {
               input.addEventListener("change", async () => {
                 const controls = mods.querySelectorAll("input");
                 controls.forEach((control) => (control.inert = true));
-                switchServer.disabled = saveButton.disabled = true;
+                switchers.forEach((button) => (button.disabled = true));
+                saveButton.disabled = true;
                 status.textContent = "";
                 try {
                   const updated = await invoke("save_arcade_mod", {
@@ -226,7 +285,8 @@ export async function mountPreferences(home) {
                     typeof error === "string" ? error : "No se pudo guardar la selección.";
                 } finally {
                   controls.forEach((control) => (control.inert = false));
-                  switchServer.disabled = saveButton.disabled = false;
+                  switchers.forEach((button) => (button.disabled = home.openServer.disabled));
+                  saveButton.disabled = false;
                   if (!form.hidden && !mods.hidden && document.activeElement === document.body)
                     input.focus();
                 }
@@ -237,6 +297,38 @@ export async function mountPreferences(home) {
       );
     }
   };
+
+  async function refreshJava() {
+    const request = ++javaRequest;
+    javaMemory.textContent = "Sin recomendación de memoria.";
+    javaRange.textContent = "";
+    javaRuntime.textContent = javaServerId ? "Comprobando Java…" : "Selecciona un servidor.";
+    if (!javaServerId) return;
+    try {
+      const result = await invoke("get_arcade_java");
+      if (request !== javaRequest) return;
+      if (javaServerId !== result.serverId) {
+        javaRuntime.textContent = "Volvé a abrir Java para comprobar el servidor seleccionado.";
+        return;
+      }
+      javaRange.textContent = `Rango compatible: ${result.range} · Recomendado: Java ${result.suggestedMajor}`;
+      if (result.minimumMib !== null && result.recommendedMib !== null) {
+        javaMemory.textContent = `Mínima: ${result.minimumMib} MiB · Recomendada: ${result.recommendedMib} MiB (según el catálogo)`;
+      }
+      const { kind, major } = result.runtime;
+      javaRuntime.textContent = {
+        local: `Java ${major} · instalación local`,
+        managed: `Java ${major} · Temurin gestionado`,
+        installTemurin: `Se instalará Temurin ${major} al jugar.`,
+        unavailable: "No se encontró un runtime compatible y disponible.",
+      }[kind];
+    } catch (error) {
+      if (request === javaRequest) {
+        javaRuntime.textContent =
+          typeof error === "string" ? error : "No se pudo comprobar Java para este servidor.";
+      }
+    }
+  }
 
   function selectTab(tab) {
     for (const button of available) {
@@ -249,6 +341,7 @@ export async function mountPreferences(home) {
       if (active) content.scrollTop = 0;
     }
     tab.focus();
+    if (tab.id === "settingsNavJava") void refreshJava();
   }
   tablist.addEventListener("keydown", (event) => {
     const index = available.indexOf(event.target);
@@ -263,7 +356,7 @@ export async function mountPreferences(home) {
     selectTab(available[next]);
   });
   for (const tab of available) tab.addEventListener("click", () => selectTab(tab));
-  switchServer.addEventListener("click", () => home.showServers(switchServer));
+  for (const button of switchers) button.addEventListener("click", () => home.showServers(button));
   form.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !saveButton.disabled) closeWorkspace();
   });
@@ -284,7 +377,7 @@ export async function mountPreferences(home) {
   function openWorkspace(button, tab) {
     if (home.play.hasAttribute("aria-busy")) return;
     origin = button;
-    switchServer.disabled = home.openServer.disabled;
+    switchers.forEach((button) => (button.disabled = home.openServer.disabled));
     const { game, showIntro } = preferences ?? {};
     if (game) {
       form.elements.width.value = game.width;
@@ -302,6 +395,7 @@ export async function mountPreferences(home) {
     selectTab(form.querySelector(`#settingsNav${tab}`));
   }
   function closeWorkspace() {
+    javaRequest++;
     form.hidden = true;
     home.root.classList.remove("workspace-open");
     home.root.inert = false;
