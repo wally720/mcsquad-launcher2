@@ -141,7 +141,12 @@ export async function mountPreferences(home) {
             </div>
             <div id="settingsShadersContainer" class="sa-equipment-panel sa-equipment-panel-shaders" data-sa-rack="shaderpacks">
               <h3 class="settingsModsHeader sa-rack-heading">Shaderpacks</h3>
-              <button type="button" id="settingsShaderpackButton" data-content-folder="shaderpacks" aria-label="Agregar paquete de shaders" disabled>+</button>
+              <div id="settingsShaderpackWrapper">
+                <button type="button" id="settingsShaderpackButton" data-content-folder="shaderpacks" aria-label="Agregar paquete de shaders" disabled>+</button>
+                <select id="settingsShadersSelected" class="settingsSelectContainer" aria-label="Seleccionar paquete de shaders" disabled>
+                  <option value="">Desactivados</option>
+                </select>
+              </div>
             </div>
           </div>`,
         )}
@@ -219,6 +224,56 @@ export async function mountPreferences(home) {
   const mods = form.querySelector("#settingsTabMods");
   const status = form.querySelector(".workspace-status");
   const localMods = mods.querySelector("#settingsDropinModsContent");
+  const shaderPack = mods.querySelector("#settingsShadersSelected");
+  let shaderRequest = 0;
+  async function refreshShaders() {
+    const request = ++shaderRequest;
+    const serverId = mods.dataset.serverId;
+    shaderPack.disabled = true;
+    shaderPack.replaceChildren(new Option("Desactivados", ""));
+    delete shaderPack.dataset.saved;
+    if (!serverId) return;
+    try {
+      const result = await invoke("list_arcade_shaders", { serverId });
+      if (request !== shaderRequest || mods.hidden || form.hidden) return;
+      for (const pack of result.packs) shaderPack.add(new Option(pack, pack));
+      if (result.selected && !result.packs.includes(result.selected)) {
+        const missing = new Option("Paquete no encontrado", result.selected);
+        missing.disabled = true;
+        shaderPack.add(missing);
+      }
+      shaderPack.value = result.selected ?? "";
+      shaderPack.dataset.saved = shaderPack.value;
+      shaderPack.disabled = !result.supported;
+    } catch (error) {
+      if (request === shaderRequest && !mods.hidden && !form.hidden)
+        status.textContent =
+          typeof error === "string" ? error : "No se pudieron cargar los shaders.";
+    }
+  }
+  shaderPack.addEventListener("change", async () => {
+    const request = shaderRequest;
+    const pack = shaderPack.value;
+    shaderPack.disabled = true;
+    try {
+      await invoke("save_arcade_shader", { serverId: mods.dataset.serverId, pack: pack || null });
+      if (request === shaderRequest) {
+        shaderPack.dataset.saved = pack;
+        status.textContent = "Selección guardada.";
+      }
+    } catch (error) {
+      if (request === shaderRequest) {
+        shaderPack.value = shaderPack.dataset.saved;
+        status.textContent = typeof error === "string" ? error : "No se pudo guardar el shader.";
+      }
+    } finally {
+      if (request === shaderRequest) {
+        shaderPack.disabled = false;
+        if (!form.hidden && !mods.hidden && document.activeElement === document.body)
+          shaderPack.focus();
+      }
+    }
+  });
   let localRequest = 0;
   async function refreshLocalMods() {
     const request = ++localRequest;
@@ -276,9 +331,13 @@ export async function mountPreferences(home) {
           typeof error === "string" ? error : "No se pudieron leer los mods locales.";
     }
   }
-  window.addEventListener("focus", () => {
-    if (!mods.hidden && !form.hidden) void refreshLocalMods();
-  });
+  const refreshMods = () => {
+    if (!mods.hidden && !form.hidden) {
+      void refreshLocalMods();
+      void refreshShaders();
+    }
+  };
+  window.addEventListener("focus", refreshMods);
   const contentFolders = [...mods.querySelectorAll("[data-content-folder]")];
   for (const button of contentFolders) {
     button.addEventListener("click", async () => {
@@ -405,7 +464,7 @@ export async function mountPreferences(home) {
     const changed = mods.dataset.serverId !== (server?.id ?? "");
     mods.dataset.serverId = server?.id ?? "";
     for (const button of contentFolders) button.disabled = !server;
-    if (changed && !mods.hidden && !form.hidden) void refreshLocalMods();
+    if (changed) refreshMods();
     if (javaServerId !== server?.id) {
       javaServerId = server?.id;
       javaServer.textContent = server?.name || "Sin servidor seleccionado";
@@ -451,6 +510,7 @@ export async function mountPreferences(home) {
                     enabled: input.checked,
                   });
                   home.renderModules(updated);
+                  void refreshShaders();
                   if (!form.hidden && !mods.hidden && document.activeElement === document.body) {
                     [...mods.querySelectorAll("input")]
                       .find((control) => control.value === mod.id)
@@ -561,7 +621,7 @@ export async function mountPreferences(home) {
     }
     tab.focus();
     if (tab.id === "settingsNavJava") void refreshJava();
-    if (tab.id === "settingsNavMods") void refreshLocalMods();
+    if (tab.id === "settingsNavMods") refreshMods();
   }
   tablist.addEventListener("keydown", (event) => {
     const index = available.indexOf(event.target);

@@ -6,6 +6,7 @@ use mcsquad_launcher::{
     local_mods::{self, LocalMod},
     mojang::fetch_java_major,
     prepare::{JavaSelection, plan_java, validate_configured_java},
+    shaders::{self, ShaderSelection},
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -104,18 +105,19 @@ async fn with_selected_instance<T>(
     app: &tauri::AppHandle,
     state: &LauncherState,
     server_id: &str,
-    operation: impl FnOnce(&Path, &Layout, &Server) -> Result<T, &'static str>,
+    mutate: bool,
+    operation: impl FnOnce(&Path, &Layout, &Server, &Settings) -> Result<T, &'static str>,
 ) -> Result<T, &'static str> {
-    let _playing = state
-        .playing
-        .try_lock()
+    let _playing = mutate
+        .then(|| state.playing.try_lock())
+        .transpose()
         .map_err(|_| "Espera a que termine la operación de Jugar.")?;
     let root = app
         .path()
         .app_local_data_dir()
         .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
-    let settings = read(&Layout::settings_file(&root))?;
     let catalog = state.catalog.lock().await;
+    let settings = read(&Layout::settings_file(&root))?;
     let server = catalog
         .as_ref()
         .and_then(|loaded| {
@@ -127,7 +129,7 @@ async fn with_selected_instance<T>(
         .ok_or("El servidor seleccionado no está disponible.")?;
     let layout = Layout::new(root.clone(), &settings)
         .map_err(|_| "Los ajustes del launcher no son válidos.")?;
-    operation(&root, &layout, server)
+    operation(&root, &layout, server, &settings)
 }
 
 #[tauri::command]
@@ -137,7 +139,7 @@ pub async fn open_arcade_content_folder(
     server_id: String,
     content: InstanceContent,
 ) -> Result<(), &'static str> {
-    with_selected_instance(&app, &state, &server_id, |_, layout, server| {
+    with_selected_instance(&app, &state, &server_id, true, |_, layout, server, _| {
         let folder = layout
             .create_instance_content_dir(&server.id, content)
             .map_err(|_| "No se pudo preparar la carpeta del servidor.")?;
@@ -159,7 +161,7 @@ pub async fn list_arcade_local_mods(
     state: tauri::State<'_, LauncherState>,
     server_id: String,
 ) -> Result<Vec<LocalMod>, &'static str> {
-    with_selected_instance(&app, &state, &server_id, |_, layout, server| {
+    with_selected_instance(&app, &state, &server_id, false, |_, layout, server, _| {
         local_mods::list(layout, server).map_err(|_| "No se pudieron leer los mods locales.")
     })
     .await
@@ -173,7 +175,7 @@ pub async fn toggle_arcade_local_mod(
     filename: String,
     enabled: bool,
 ) -> Result<LocalMod, &'static str> {
-    with_selected_instance(&app, &state, &server_id, |root, layout, server| {
+    with_selected_instance(&app, &state, &server_id, true, |root, layout, server, _| {
         let _game = detached::reserve_game(root)?;
         local_mods::toggle(layout, server, &filename, enabled).map_err(|error| {
             if error.kind() == std::io::ErrorKind::AlreadyExists {
@@ -183,6 +185,55 @@ pub async fn toggle_arcade_local_mod(
             }
         })
     })
+    .await
+}
+
+#[tauri::command]
+pub async fn list_arcade_shaders(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+) -> Result<ShaderSelection, &'static str> {
+    with_selected_instance(
+        &app,
+        &state,
+        &server_id,
+        false,
+        |_, layout, server, settings| {
+            shaders::list(layout, server, settings)
+                .map_err(|_| "No se pudieron cargar los shaders de Iris.")
+        },
+    )
+    .await
+}
+
+#[tauri::command]
+pub async fn save_arcade_shader(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+    pack: Option<String>,
+) -> Result<(), &'static str> {
+    with_selected_instance(
+        &app,
+        &state,
+        &server_id,
+        true,
+        |root, layout, server, settings| {
+            let _game = detached::reserve_game(root)?;
+            shaders::save(layout, server, settings, pack).map_err(|error| {
+                use std::io::ErrorKind;
+                match error.kind() {
+                    ErrorKind::Unsupported => "Este servidor no tiene Iris activo.",
+                    ErrorKind::NotFound => "Ese paquete de shaders no está disponible.",
+                    ErrorKind::PermissionDenied => {
+                        "No se puede modificar la configuración de Iris."
+                    }
+                    _ => "No se pudo guardar el shader de Iris.",
+                }
+            })
+        },
+    )
     .await
 }
 

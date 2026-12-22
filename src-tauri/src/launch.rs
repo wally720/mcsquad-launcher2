@@ -641,7 +641,7 @@ fn argument_file<'a>(
     Ok(file)
 }
 
-fn selected_modules<'a>(
+pub(crate) fn selected_modules<'a>(
     modules: &'a [Module],
     optional: &BTreeMap<String, bool>,
 ) -> Vec<&'a Module> {

@@ -9,4 +9,5 @@ pub mod local_mods;
 pub mod mojang;
 pub mod prepare;
 pub mod settings;
+pub mod shaders;
 mod storage;

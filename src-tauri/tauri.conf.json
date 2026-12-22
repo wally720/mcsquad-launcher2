@@ -28,6 +28,7 @@
   },
   "bundle": {
     "active": false,
+    "resources": ["third-party/javaproperties/"],
     "icon": ["icons/icon.png", "icons/icon.ico"]
   }
 }

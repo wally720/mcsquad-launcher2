@@ -72,6 +72,15 @@ async function captureSuite(state) {
     await writeFile(join(pickedJava, "bin/javaw.exe"), "Not executable: native picker fixture.");
   }
   if (state === "info") await fakeJava(javaHome, 21);
+  if (state === "workspace") {
+    distro.servers[0].modules.push({
+      id: "generated.forgemod:iris:1.8.14@jar",
+      name: "Iris",
+      type: "ForgeMod",
+      artifact: { size: 1, url: "https://example.invalid" },
+    });
+    await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
+  }
   if (state === "server-flow" || state === "info") {
     distro.servers.push({
       ...distro.servers[0],
@@ -531,7 +540,17 @@ async function captureSuite(state) {
       const width = () => evaluate("document.querySelector('[name=width]').valueAsNumber");
       const optional = "input[type=checkbox][value]";
       const local = "#settingsDropinModsContent input";
-      const modPath = join(profile, "game", "instances", distro.servers[0].id, "mods");
+      const instance = join(profile, "game", "instances", distro.servers[0].id);
+      const modPath = join(instance, "mods");
+      const config = join(instance, "config", "iris.properties");
+      const shader = "#settingsShadersSelected";
+      const shaderState = () => evaluate(`document.querySelector('${shader}').value`);
+      const changeShader = (pack) =>
+        evaluate(`(() => {
+        const select = document.querySelector('${shader}');
+        select.value = ${JSON.stringify(pack)};
+        select.dispatchEvent(new Event("change"));
+      })()`);
       if (state === "workspace-restart") {
         await open("settings");
         assert.equal(await width(), 1440);
@@ -550,6 +569,13 @@ async function captureSuite(state) {
           () => evaluate(`document.querySelector('${local}')?.checked === false`),
           "local mod remained disabled after restart",
         );
+        await until(async () => (await shaderState()) === "fixture.zip", "shader restored");
+        await changeShader("");
+        await until(
+          async () => /enableShaders=false/.test(await readFile(config, "utf8")),
+          "shaders disabled",
+        );
+        assert.match(await readFile(config, "utf8"), /shaderPack=fixture\.zip/);
         await key("Escape", 27);
         console.log("PASS WebView2 restart: window size and optional module persisted.");
       } else {
@@ -615,11 +641,29 @@ async function captureSuite(state) {
         await assert.rejects(stat(join(profile, "game/instances")), { code: "ENOENT" });
         await mkdir(modPath, { recursive: true });
         await writeFile(join(modPath, "fixture.jar"), "synthetic fixture, never launched");
+        await mkdir(join(instance, "shaderpacks"));
+        await writeFile(
+          join(instance, "shaderpacks", "fixture.zip"),
+          "synthetic fixture, never launched",
+        );
+        await mkdir(join(instance, "config"));
+        await writeFile(config, "colorSpace=SRGB\n");
         await evaluate('window.dispatchEvent(new Event("focus"))');
         await until(
           () => evaluate(`document.querySelector('${local}')?.checked`),
           "local mod control",
         );
+        await until(
+          () =>
+            evaluate(`!!document.querySelector('${shader}:enabled option[value="fixture.zip"]')`),
+          "Iris shader pack control",
+        );
+        await changeShader("fixture.zip");
+        await until(
+          async () => /enableShaders=true/.test(await readFile(config, "utf8")),
+          "shader enabled",
+        );
+        assert.match(await readFile(config, "utf8"), /colorSpace=SRGB/);
         await click(local);
         await until(
           () => stat(join(modPath, "fixture.jar.disabled")).catch(() => false),

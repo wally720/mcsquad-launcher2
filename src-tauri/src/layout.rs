@@ -99,14 +99,17 @@ impl Layout {
     pub(crate) fn instance_file_for_write(
         &self,
         server: &str,
-        filename: &str,
+        relative: &str,
     ) -> io::Result<PathBuf> {
         let instance = self.instance_directory(server).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidData, "invalid instance identifier")
         })?;
-        let filename = checked_component(filename)
+        let relative = relative
+            .split('/')
+            .map(checked_component)
+            .collect::<Result<PathBuf, _>>()
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid instance filename"))?;
-        self.checked_destination(instance.join(filename))
+        self.checked_destination(instance.join(relative))
     }
 
     pub(crate) fn common_file_for_write(&self, relative: &str) -> io::Result<PathBuf> {

@@ -8,6 +8,7 @@ license = "MIT"
 tauri-build = "2.8.1"
 
 [dependencies]
+javaproperties = "=0.1.3"
 md-5 = { version = "0.11.0", default-features = false }
 oauth2 = { version = "5.0.0", default-features = false, features = ["timing-resistant-secret-traits"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["blocking", "rustls", "system-proxy"] }
