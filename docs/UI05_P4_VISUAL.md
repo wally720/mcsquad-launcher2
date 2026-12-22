@@ -96,6 +96,11 @@ El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -jav
 - `node tests/arcade-p4-visual.mjs .atl/arcade-links-comparison -links1 info`: WebView2 verificó los enlaces de «Acerca de», rechazó un identificador desconocido y conservó el panel de 766 × 530 CSS.
 - La fixture `tests/arcade-port/access-check.html` verificó los cinco enlaces del pie, el despacho simulado y el aviso al fallar. No se abrió el navegador predeterminado ni se validó disponibilidad de los destinos.
 
+## Preparación NeoForge con el catálogo real
+
+- En Windows, con `MCSQUAD_TEST_JAVA` apuntando a HotSpot 21: `cargo test --manifest-path src-tauri/Cargo.toml --locked --bin mcsquad-launcher neoforge_dry_run_uses_the_selected_servers_java_settings -- --ignored --nocapture`.
+- La primera ejecución completa leyó 1.0.116 y falló en preparación, antes de Java. El error genérico no permite atribuir la causa. La prueba ahora muestra el error de preparación solo bajo `cfg(test)` y reutiliza su perfil bajo `src-tauri/target/neoforge-dry-run-cache`; ni lee ni escribe el perfil del usuario. El lanzamiento autenticado no se valida con esta prueba.
+
 ## Perfil JVM G1 por servidor
 
 `afdc655`: la pestaña Java ofrece modo automático o G1, pausa objetivo (1–1000 ms) y reserva (1–50 %). Solo Rust genera `-XX:+UseG1GC`, `-XX:MaxGCPauseMillis` y `-XX:G1ReservePercent` antes de la clase principal. Son límites de la interfaz, no límites generales de HotSpot ni una recomendación para todos los equipos. La pausa es un objetivo, no una garantía. [Manual de Java 21](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html), [guía de ajuste G1 en Java 25](https://docs.oracle.com/en/java/javase/25/gctuning/garbage-first-garbage-collector-tuning.html). El perfil explícito requiere metadata de HotSpot (21 o posterior). Si un manifiesto habilita otro recolector o deshabilita G1, Jugar devuelve un error claro en vez de quitar sus argumentos. No se porta el campo libre ni se habilitan flags experimentales.

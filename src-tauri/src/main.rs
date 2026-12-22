@@ -353,6 +353,8 @@ fn prepare_selected_launch<'a>(
     let g1 = settings.java_g1.get(&server.id).copied();
     let prepared =
         prepare_neoforge_game(layout, server, configured_java, optional_mods, memory, g1).map_err(|error| {
+            #[cfg(test)]
+            eprintln!("QA: preparation failed ({:?}): {error}", error.kind());
             match error.get_ref() {
                 Some(source) if source.is::<InvalidConfiguredJava>() =>
                     "El Java elegido no está disponible o no es compatible. Elige otro en Ajustes o vuelve a automático.",
@@ -504,7 +506,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    #[ignore = "downloads the current catalog and game files into an isolated temporary profile; requires MCSQUAD_TEST_JAVA"]
+    #[ignore = "downloads the current catalog and game files into an isolated cache under target; requires MCSQUAD_TEST_JAVA"]
     fn neoforge_dry_run_uses_the_selected_servers_java_settings() {
         use mcsquad_launcher::{
             launch::{MinecraftIdentity, verify_java_arguments},
@@ -514,13 +516,12 @@ mod tests {
 
         let java =
             PathBuf::from(std::env::var_os("MCSQUAD_TEST_JAVA").expect("set a HotSpot 21 JDK"));
-        let parent = std::env::current_dir().unwrap().join("target");
-        fs::create_dir_all(&parent).unwrap();
-        let profile = tempfile::Builder::new()
-            .prefix("neoforge-dry-run-")
-            .tempdir_in(&parent)
-            .unwrap();
-        let root = profile.path();
+        let cache = std::env::current_dir()
+            .unwrap()
+            .join("target/neoforge-dry-run-cache");
+        let root = cache.as_path();
+        fs::create_dir_all(root).unwrap();
+        let _game = detached::reserve_game(root).unwrap();
         let loaded = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
