@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arcade access and overlay regression</title>
+  </head>
+  <body>
+    <output id="result">Pending</output>
+    <script type="module">
+      import shell from "../../index.html?raw";
+      import { showAccounts } from "../../src/accounts.js";
+      import { mountAccess } from "./access.js";
+
+      const result = document.querySelector("#result");
+      window.addEventListener("error", ({ message }) => {
+        result.textContent = `FAIL: ${message}`;
+      });
+      window.addEventListener("unhandledrejection", ({ reason }) => {
+        result.textContent = `FAIL: ${reason}`;
+      });
+      const assert = (condition, message) => {
+        if (!condition) {
+          result.textContent = `FAIL: ${message}`;
+          throw new Error(message);
+        }
+      };
+      const $ = (selector) => document.querySelector(selector);
+      const main = new DOMParser().parseFromString(shell, "text/html").querySelector("main");
+      result.after(main);
+      $("#startup-status").hidden = false;
+      const serverDialog = document.createElement("dialog");
+      serverDialog.innerHTML = '<form method="dialog"><button type="submit">Close</button></form>';
+      serverDialog.querySelector("form").prepend($("#arcade-server"));
+      $("#accounts").append(serverDialog);
+      const openServer = document.createElement("button");
+      openServer.type = "button";
+      $(".arcade").append(openServer);
+      openServer.addEventListener("click", () => serverDialog.showModal());
+      serverDialog.addEventListener("close", () => openServer.focus());
+      const home = {
+        root: $(".arcade"),
+        openServer,
+        openAccount: $("#open-account"),
+        serverDialog,
+        renderAccount() {},
+        renderServer() {},
+      };
+      mountAccess(home);
+
+      let selected = null;
+      const requests = [];
+      const first = { id: "first", name: "First" };
+      const second = { id: "second", name: "Second" };
+      const invoke = async (command, args) => {
+        switch (command) {
+          case "list_accounts":
+            return { profiles: { qa: { id: "qa", name: "ArcadeQA" } }, selected };
+          case "select_account":
+            selected = args.account;
+            break;
+          case "select_server":
+            requests.push(args.id);
+            return second;
+          default:
+            assert(false, `Unexpected command ${command}`);
+        }
+      };
+      await showAccounts(invoke, { server: first, servers: [first, second] }, home);
+      assert(!$(".arcade-login").hidden && home.root.hidden, "Signed-out controls are visible");
+      $("#open-saved-accounts").click();
+      assert($("#account-dialog").open, "Saved accounts overlay opens");
+      $("#account").value = "qa";
+      $("#account").dispatchEvent(new Event("change"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(!home.root.hidden && $(".arcade-login").hidden, "Selecting an account shows Home");
+      $("#account-dialog").close();
+      const choose = (action) =>
+        new Promise((resolve) => {
+          serverDialog.addEventListener("close", resolve, { once: true });
+          openServer.click();
+          $("#arcade-server").value = "second";
+          $("#arcade-server").dispatchEvent(new Event("change"));
+          assert(requests.length === 0, "Draft selections do not call IPC");
+          action();
+        });
+      await choose(() => serverDialog.close());
+      assert($("#arcade-server").value === "first", "Dismissing restores the previous server");
+      await choose(() => serverDialog.querySelector('button[value="confirm"]').click());
+      assert(requests.join() === "second", "Confirm commits exactly one selection");
+      assert(document.activeElement === openServer, "Focus returns to the server trigger");
+      result.textContent = "PASS: Arcade access and overlay regression";
+    </script>
+  </body>
+</html>

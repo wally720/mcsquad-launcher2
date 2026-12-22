@@ -2,6 +2,13 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Acceso y selector de servidor en QA
+
+El build integrado conserva el acceso y las cuentas guardadas, y el selector de servidor ahora distingue una elección provisional de una confirmada. Cancelar restaura el servidor anterior sin llamar a Rust; confirmar guarda una sola vez y devuelve el foco al disparador.
+
+- Edge: `tests/arcade-port/access-check.html` pasó con IPC simulado. Cubre acceso con una cuenta guardada, cambio provisional sin escritura, descarte, confirmación y foco.
+- Windows/WebView2: el build de `.atl/arcade-access.conf.json` y `node .atl/arcade-startup-native.mjs --access` pasaron con cuenta sintética y catálogo saneado. La selección cancelada no se guardó; la confirmada escribió `selected_server = "qa-secondary"` y devolvió el foco. No se inició sesión en Microsoft ni se lanzó Minecraft.
+
 ### P4 · Pantalla de arranque conectada al catálogo
 
 El build integrado de QA muestra la pantalla de preparación de Squad Arcade mientras responde `initialize_launcher`, en lugar del encabezado anterior. Usa la hoja de estilos original de `bb83228` (objeto Git idéntico) y conserva el acceso y el error fatal existentes. La entrada normal no cambia.

@@ -170,9 +170,10 @@ export async function showAccounts(invoke, { server, servers }, home) {
     }
   });
   account.addEventListener("change", () => run("select_account", { account: account.value }));
-  serverSelect.addEventListener("change", async () => {
+  serverSelect.addEventListener(home?.serverChoiceEvent ?? "change", async () => {
     const id = serverSelect.value;
-    const restoreFocus = document.activeElement === serverSelect;
+    const restoreFocus =
+      document.activeElement === serverSelect || document.activeElement === home?.openServer;
     controls.forEach((control) => (control.disabled = true));
     status.textContent = "";
     try {

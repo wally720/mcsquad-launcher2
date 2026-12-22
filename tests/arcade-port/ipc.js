@@ -1,5 +1,6 @@
 import shell from "../../index.html?raw";
 import { startLauncher } from "../../src/startup.js";
+import { mountAccess } from "./access.js";
 import startupMarkup from "./startup.html?raw";
 import "../../src/style.css";
 import "./ipc.css";
@@ -35,5 +36,6 @@ export function mountIpcHome(home) {
   document.querySelector("main").replaceWith(page.querySelector("main"));
   document.body.classList.add("port-ipc");
   document.querySelector('#startup-status > [role="status"]').outerHTML = startupMarkup;
+  mountAccess(home);
   startLauncher(home);
 }
