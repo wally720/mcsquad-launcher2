@@ -88,10 +88,23 @@ app
         await delay(1100);
         const metrics = await evalJS(`(() => {
           const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
-          return {
+          const result = {
             viewport: [innerWidth, innerHeight, devicePixelRatio],
             surface: [x, y, width, height],
           };
+          if (${JSON.stringify(name)} === "signed-out") {
+            for (const [key, selector] of [
+              ["heading", "#loginOptionsContainer h2"],
+              ["microsoft", "#loginOptionMicrosoft"],
+            ]) {
+              const element = document.querySelector(selector);
+              const { x, y, width, height } = element.getBoundingClientRect();
+              result[key] = [x, y, width, height];
+              const style = getComputedStyle(element);
+              result[key + "Font"] = [style.fontSize, style.fontFamily];
+            }
+          }
+          return result;
         })()`);
         if (metrics.viewport.join() !== "980,552,1.25") throw new Error(JSON.stringify(metrics));
         const shot = await wc.debugger.sendCommand("Page.captureScreenshot", { format: "png" });

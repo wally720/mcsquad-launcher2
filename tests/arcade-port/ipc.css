@@ -50,6 +50,81 @@
   display: block;
 }
 
+.port-ipc:has(.arcade-access:not([hidden])) {
+  background-color: #808080;
+  background-blend-mode: multiply;
+}
+
+.port-ipc .arcade-access:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  gap: 0;
+  padding: 0 16px 33px;
+}
+
+.arcade-access h2 {
+  margin: 0 0 20px;
+  font:
+    600 24px/33px system-ui,
+    sans-serif;
+}
+
+.arcade-access button:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  border: 1px solid #ffffff3d;
+  border-radius: 3px;
+  background: #0003;
+  color: white;
+  font:
+    400 13.333px system-ui,
+    sans-serif;
+}
+
+.arcade-access #sign-in {
+  width: min(256px, 100%);
+  min-height: 50px;
+}
+
+.arcade-access #open-saved-accounts:not([hidden]) {
+  min-height: 36px;
+  margin-top: 10px;
+  padding-inline: 12px;
+}
+
+.arcade-access button:not(:disabled):hover {
+  background: #ffffff20;
+}
+
+.arcade-access button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.arcade-microsoft-mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background:
+    linear-gradient(#f35325 0 0) top left,
+    linear-gradient(#81bc06 0 0) top right,
+    linear-gradient(#05a6f0 0 0) bottom left,
+    linear-gradient(#ffba08 0 0) bottom right;
+  background-repeat: no-repeat;
+  background-size: 48% 48%;
+}
+
+.port-ipc #accounts:has(.arcade-access:not([hidden])) > #account-feedback {
+  position: absolute;
+  inset: auto 16px 16px;
+}
+
 .port-ipc #welcomeContainer.sai-intro {
   position: absolute;
   z-index: 3;

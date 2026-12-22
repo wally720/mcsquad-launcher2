@@ -1,6 +1,13 @@
 export function mountAccess(home) {
   const login = document.querySelector(".arcade-login");
-  login.querySelector("h2").textContent = "Opciones de inicio de sesión";
+  login.classList.add("arcade-access");
+  login.querySelector("h2").textContent = "Opciones de Inicio de Sesión";
+  login
+    .querySelector("#sign-in")
+    .insertAdjacentHTML(
+      "afterbegin",
+      '<span class="arcade-microsoft-mark" aria-hidden="true"></span>',
+    );
 
   const dialog = home.serverDialog;
   const select = dialog.querySelector("#arcade-server");

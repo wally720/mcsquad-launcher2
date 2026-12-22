@@ -2,6 +2,14 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Composición original de Acceso en QA
+
+Se amplió Acceso al área completa bajo el marco, se recuperaron el fondo atenuado, el título centrado de una línea y el botón Microsoft con marca decorativa, sin cambiar IPC ni la entrada normal. En [la comparación puntual](UI05_P4_VISUAL.md#acceso--segunda-comparación) a 980 × 552 CSS y 125 %, la superficie coincidió exactamente. El botón conservó 256 × 50 CSS y quedó a 0,01 px de diferencia horizontal y 0,19 px vertical respecto a Electron v1.1.12. La fuente de sistema sigue difiriendo de Avenir.
+
+`node tests/arcade-p4-visual.mjs .atl/arcade-access-comparison -access access`: **PASS** para captura sin sesión y recorrido nativo Tab → Microsoft → cuentas guardadas, Enter → lista, Escape → foco restaurado. Se usó un perfil aislado con datos sintéticos, sin OAuth. Capturas y métricas quedan locales.
+
+**Siguiente:** Servidores, Cuenta y la composición original de Ajustes/Mods siguen pendientes.
+
 ### P4 · Comparación visual y arrastre en Windows
 
 [Comparación por pantalla](UI05_P4_VISUAL.md) con Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %. Se reutilizó Inicio y se capturaron seis pantallas más del original y nueve estados de QA. Inicio conserva cinco rectángulos con delta 0 CSS; la apariencia de Acceso, los selectores y Ajustes/Mods aún no tiene paridad.

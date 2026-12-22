@@ -5,9 +5,12 @@ import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-const [, , destination, suffix = ""] = process.argv;
+const [, , destination, mode = "", requestedSuite = "all"] = process.argv;
+const suffix = mode.startsWith("-") ? mode : "";
+const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
+assert(["all", "access"].includes(suite), "Invalid visual suite");
 const output = resolve(destination);
 const profile = join(process.env.LOCALAPPDATA, `com.mcsquad.arcade-visual-qa${suffix}`);
 const endpoint = "http://127.0.0.1:8451/json/list";
@@ -49,8 +52,11 @@ async function captureSuite(state) {
   await writeFile(
     registry,
     JSON.stringify(
-      state === "ready"
-        ? { profiles: { [id]: { id, name: "ArcadeQA" } }, selected: id }
+      state === "ready" || state === "keyboard"
+        ? {
+            profiles: { [id]: { id, name: "ArcadeQA" } },
+            ...(state === "ready" && { selected: id }),
+          }
         : { profiles: {} },
     ),
   );
@@ -119,6 +125,11 @@ async function captureSuite(state) {
         result.description = pick("[data-sa-server-description]").textContent;
         result.playerName = pick("[data-sa-account-name]").textContent;
       }
+      if (${JSON.stringify(screen)} === "signed-out") {
+        result.heading = box(".arcade-access h2");
+        result.microsoft = box("#sign-in");
+        result.savedVisible = pick("#open-saved-accounts").checkVisibility();
+      }
       return result;
     })()`);
     assert.deepEqual(metrics.viewport, [980, 552, 1.25]);
@@ -135,6 +146,22 @@ async function captureSuite(state) {
       assert.equal(metrics.title.toLowerCase(), name.toLowerCase());
       assert.equal(metrics.description, description);
       assert.equal(metrics.playerName, "ArcadeQA");
+    }
+    if (screen === "signed-out") {
+      assert.equal(metrics.savedVisible, false, "No saved-account action with an empty profile");
+      if (suite === "access") {
+        const reference = JSON.parse(
+          await readFile(join(output, "electron-signed-out.json"), "utf8"),
+        );
+        assert.deepEqual(metrics.viewport, reference.viewport);
+        assert.deepEqual(metrics.surface, reference.surface, "Access must fill below the frame");
+        assert(
+          metrics.microsoft.every(
+            (value, index) => Math.abs(value - reference.microsoft[index]) <= 1,
+          ),
+        );
+        assert(Math.abs(metrics.heading[1] - reference.heading[1]) <= 1, "Heading alignment");
+      }
     }
     const { data } = await request("Page.captureScreenshot", { format: "png" });
     const base = join(output, `webview-${screen}`);
@@ -175,6 +202,41 @@ async function captureSuite(state) {
       }
     } else if (state === "intro") {
       await capture("intro", "#welcomeContainer[data-final]:has([data-sai-continue]:enabled)");
+    } else if (state === "keyboard") {
+      await until(
+        () => evaluate('document.querySelector("#open-saved-accounts")?.checkVisibility()'),
+        "saved accounts available",
+      );
+      const key = async (key, windowsVirtualKeyCode) => {
+        const params = { key, code: key, windowsVirtualKeyCode };
+        await request("Input.dispatchKeyEvent", {
+          ...params,
+          type: "keyDown",
+          ...(key === "Enter" && { text: "\r" }),
+        });
+        await request("Input.dispatchKeyEvent", { ...params, type: "keyUp" });
+      };
+      const active = () => evaluate("document.activeElement.id");
+      await evaluate('document.querySelector(".arcade-frame [data-close]").focus()');
+      await key("Tab", 9);
+      assert.equal(await active(), "sign-in");
+      assert(await evaluate('document.activeElement.matches(":focus-visible")'));
+      await key("Tab", 9);
+      assert.equal(await active(), "open-saved-accounts");
+      await key("Enter", 13);
+      assert(await evaluate('document.querySelector("#account-dialog").open'));
+      assert.equal(await active(), "account");
+      await key("Escape", 27);
+      await until(
+        async () =>
+          (await evaluate('!document.querySelector("#account-dialog").open')) &&
+          (await active()) === "open-saved-accounts",
+        "focus restored to saved accounts",
+      );
+      assert(await evaluate('document.querySelector(".arcade-access").checkVisibility()'));
+      console.log(
+        "PASS WebView2 keyboard: Tab Microsoft → saved accounts; Enter opened; Escape restored focus.",
+      );
     } else {
       await capture(state, state === "fatal" ? ".startup-error" : ".arcade-login");
     }
@@ -191,7 +253,9 @@ async function captureSuite(state) {
 }
 
 try {
-  for (const state of ["ready", "signed-out", "intro", "fatal"]) await captureSuite(state);
+  const states =
+    suite === "access" ? ["signed-out", "keyboard"] : ["ready", "signed-out", "intro", "fatal"];
+  for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());
   proxy.close();
