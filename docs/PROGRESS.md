@@ -2,6 +2,15 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Ajustes persistentes y Mods del catálogo en QA
+
+El build integrado conecta los ajustes de ventana de Minecraft, pantalla completa, autoconexión, ejecución desacoplada, intro y los cuatro temas al archivo de ajustes propio. Los parches preservan el servidor elegido y los demás valores. Mods muestra los módulos requeridos y opcionales del servidor elegido en solo lectura; no modifica instalaciones ni shaderpacks. El build normal conserva su entrada actual.
+
+- `cargo fmt --manifest-path src-tauri/Cargo.toml --check` y `cargo test --manifest-path src-tauri/Cargo.toml --locked --bin mcsquad-launcher`: 5 pruebas aprobadas. Cubren persistencia parcial, validación y proyección de módulos sin rutas de archivos.
+- Windows/WebView2: `node .atl/arcade-startup-native.mjs --preferences` verificó la lista de mods del catálogo y guardó ancho `1440`, pantalla completa y tema Nether sin perder el servidor. `node .atl/arcade-intro-native.mjs --integrated` confirmó que el tema se restaura, que Ajustes puede reactivar la intro, que el motor reproduce el audio y que la intro vuelve a omitirse al guardar esa preferencia y reiniciar. Perfil aislado y cuenta sintética.
+
+No se comprobó el efecto de pantalla completa, autoconexión o modo desacoplado al iniciar un juego en este corte. El marco, la paridad visual, la edición de mods y las plataformas restantes siguen pendientes.
+
 ### P4 · Acceso y selector de servidor en QA
 
 El build integrado conserva el acceso y las cuentas guardadas, y el selector de servidor ahora distingue una elección provisional de una confirmada. Cancelar restaura el servidor anterior sin llamar a Rust; confirmar guarda una sola vez y devuelve el foco al disparador.

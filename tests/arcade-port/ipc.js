@@ -1,12 +1,13 @@
 import shell from "../../index.html?raw";
 import { startLauncher } from "../../src/startup.js";
 import { mountAccess } from "./access.js";
+import { mountPreferences } from "./preferences.js";
 import startupMarkup from "./startup.html?raw";
 import "../../src/style.css";
 import "./ipc.css";
 import "./squad-arcade-startup.css";
 
-export function mountIpcHome(home) {
+export async function mountIpcHome(home) {
   const page = new DOMParser().parseFromString(shell, "text/html");
   const section = page.querySelector("#accounts");
   const prototype = section.querySelector(".arcade");
@@ -37,5 +38,6 @@ export function mountIpcHome(home) {
   document.body.classList.add("port-ipc");
   document.querySelector('#startup-status > [role="status"]').outerHTML = startupMarkup;
   mountAccess(home);
+  await mountPreferences(home);
   startLauncher(home);
 }

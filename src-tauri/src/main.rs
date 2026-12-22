@@ -1,10 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod account_commands;
+mod arcade_preferences;
 mod detached;
 
 use mcsquad_launcher::distribution::{
-    Distribution, Server,
+    Distribution, Module, ModuleType, Server,
     cache::CatalogCache,
     remote::{LoadError, LoadedCatalog, PRODUCTION_URL, load_catalog},
 };
@@ -41,16 +42,51 @@ struct ServerSummary {
     description: String,
     version: String,
     minecraft_version: String,
+    mods: Vec<ModSummary>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModSummary {
+    name: String,
+    required: bool,
+    enabled_by_default: bool,
+}
+
+fn summarize_mods(
+    modules: &[Module],
+    parent_required: bool,
+    parent_enabled: bool,
+    mods: &mut Vec<ModSummary>,
+) {
+    for module in modules {
+        let required = parent_required && module.is_required();
+        let enabled_by_default = parent_enabled && module.is_enabled_by_default();
+        if matches!(
+            module.kind,
+            ModuleType::ForgeMod | ModuleType::FabricMod | ModuleType::LiteMod
+        ) {
+            mods.push(ModSummary {
+                name: module.name.clone(),
+                required,
+                enabled_by_default,
+            });
+        }
+        summarize_mods(&module.sub_modules, required, enabled_by_default, mods);
+    }
 }
 
 impl From<&Server> for ServerSummary {
     fn from(server: &Server) -> Self {
+        let mut mods = Vec::new();
+        summarize_mods(&server.modules, true, true, &mut mods);
         Self {
             id: server.id.clone(),
             name: server.name.clone(),
             description: server.description.clone(),
             version: server.version.clone(),
             minecraft_version: server.minecraft_version.clone(),
+            mods,
         }
     }
 }
@@ -332,6 +368,8 @@ fn main() {
             select_server,
             launch_game,
             close_launcher,
+            arcade_preferences::get_arcade_preferences,
+            arcade_preferences::save_arcade_preferences,
             account_commands::list_accounts,
             account_commands::sign_in_microsoft,
             account_commands::cancel_account_operation,
@@ -345,6 +383,35 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn projects_mods_without_paths_and_preserves_effective_defaults() {
+        let modules = serde_json::from_value::<Vec<Module>>(serde_json::json!([{
+            "id": "qa:root:1",
+            "name": "Optional parent",
+            "type": "ForgeMod",
+            "required": { "value": false, "def": false },
+            "artifact": { "size": 0, "url": "https://example.invalid" },
+            "subModules": [{
+                "id": "qa:child:1",
+                "name": "Conditional child",
+                "type": "ForgeMod",
+                "artifact": { "size": 0, "url": "https://example.invalid" }
+            }]
+        }]))
+        .unwrap();
+        let mut mods = Vec::new();
+        summarize_mods(&modules, true, true, &mut mods);
+        assert_eq!(mods.len(), 2);
+        assert!(
+            mods.iter()
+                .all(|item| !item.required && !item.enabled_by_default)
+        );
+        assert_eq!(
+            serde_json::to_value(&mods[1]).unwrap(),
+            serde_json::json!({"name":"Conditional child","required":false,"enabledByDefault":false})
+        );
+    }
 
     #[test]
     fn saves_only_catalog_members_and_preserves_other_settings() {

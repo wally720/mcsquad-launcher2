@@ -17,6 +17,9 @@ const playButton = get("[data-sa-play]");
 const playReadyDetail = get("[data-sa-play-ready-detail]");
 const liveRegion = get("[data-sa-live]");
 const themeDialog = get("[data-sa-theme-dialog]");
+let saveTheme;
+let savingTheme = false;
+let onThemeChanged;
 const themeTrigger = get("[data-sa-theme-trigger]");
 const versionLabel = get("[data-sa-version]");
 function stopAnimation(name) {
@@ -150,6 +153,7 @@ function applyTheme(theme, notify = true) {
   const sanitizedTheme = Object.prototype.hasOwnProperty.call(themes, theme) ? theme : "overworld";
   const changed = root.dataset.theme !== sanitizedTheme;
   root.dataset.theme = sanitizedTheme;
+  onThemeChanged?.(sanitizedTheme);
   syncThemeControls(sanitizedTheme);
   if (changed && notify) {
     runThemePulse();
@@ -194,7 +198,22 @@ themeTrigger.addEventListener("click", () => {
   get(`[data-sa-theme='${root.dataset.theme}']`)?.focus();
 });
 getAll("[data-sa-theme]").forEach((option) => {
-  option.addEventListener("click", () => applyTheme(option.dataset.saTheme));
+  option.addEventListener("click", async () => {
+    const theme = option.dataset.saTheme;
+    if (!saveTheme) {
+      applyTheme(theme);
+      return;
+    }
+    if (savingTheme || root.dataset.theme === theme) return;
+    savingTheme = true;
+    try {
+      applyTheme(await saveTheme(theme));
+    } catch {
+      announce("No se pudo guardar el tema.");
+    } finally {
+      savingTheme = false;
+    }
+  });
 });
 getAll("[data-sa-theme-close]").forEach((button) => {
   button.addEventListener("click", () => {
@@ -224,9 +243,14 @@ motionPreference.addEventListener("change", (event) => {
 applyTheme("overworld", false);
 if (import.meta.env.MODE === "arcade-ipc") {
   const { mountIpcHome } = await import("./ipc.js");
-  mountIpcHome({
+  await mountIpcHome({
     root,
     play: playButton,
+    preferences(theme, save, onTheme) {
+      onThemeChanged = onTheme;
+      applyTheme(theme, false);
+      saveTheme = save;
+    },
     renderServer(server) {
       setText("[data-sa-server-id]", server?.id, "SIN SELECCIÓN");
       setText("[data-sa-server-name]", server?.name, "Sin servidor");
@@ -236,6 +260,7 @@ if (import.meta.env.MODE === "arcade-ipc") {
       setText("[data-sa-status]", server ? "Estado sin consultar" : "Sin servidor");
       setText("[data-sa-players]", null);
       playReadyDetail.textContent = server ? "Listo para iniciar" : "Esperando servidor";
+      this.renderModules?.(server);
     },
     renderAccount(name) {
       setText("[data-sa-account-name]", name, "Sin cuenta");

@@ -10,6 +10,23 @@
   display: none;
 }
 
+.port-ipc :is(#arcade-preferences, #arcade-mods) {
+  max-height: 80vh;
+  text-align: left;
+}
+
+.port-ipc #arcade-preferences label {
+  display: block;
+}
+
+.port-ipc #welcomeContainer.sai-intro {
+  position: absolute;
+  z-index: 3;
+  inset: 22px 0 0;
+  width: auto;
+  height: auto;
+}
+
 .port-ipc main:has(.squad-arcade:not([hidden])) {
   padding: 0;
 }

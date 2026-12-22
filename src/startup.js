@@ -15,16 +15,19 @@ export function startLauncher(home) {
     status.hidden = false;
 
     invoke("initialize_launcher")
-      .then((result) => {
+      .then(async (result) => {
         if (result.status === "ready") {
+          if (home?.beforeAccounts) await home.beforeAccounts();
           statusHeading.textContent = "Launcher listo";
           void showAccounts(invoke, result, home);
         } else {
+          home?.startupFailed?.();
           status.hidden = true;
           startupError.hidden = false;
         }
       })
       .catch((error) => {
+        home?.startupFailed?.();
         statusHeading.textContent =
           typeof error === "string" ? error : "No se pudo iniciar el launcher.";
       })
