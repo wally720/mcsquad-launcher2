@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Mods locales de NeoForge en Windows
+
+- `1078bf315d998885fdc51e6c2fb8c7edb2a3a6a7`: Mods lista JAR locales de la instancia activa y alterna `.disabled`; preserva los módulos gestionados por Nebula y rechaza colisiones sin reemplazar archivos. Añade solo una feature al `windows-sys` fijado, sin cambios al lockfile.
+- [QA local](UI05_P4_VISUAL.md#mods-locales-en-windows): 54 pruebas de biblioteca, 10 del binario, Clippy y recorrido Cuenta/Ajustes/Mods en WebView2. El cambio sobrevivió al reinicio y se comprobó el nombre en disco con un JAR sintético. Actions está deshabilitado por la pausa solicitada, sin reactivación automática.
+- **Siguiente:** validar un JAR real dentro de Minecraft con perfil QA autorizado; implementar el selector de Iris conservando la configuración de la instancia. La preparación NeoForge sin credenciales sigue bajo diagnóstico.
+
 ### P4 · Carpetas locales por servidor en Windows
 
 - `58862ff188b6977125a5521c8de881ed12272698`: «Agregar Mods» y el botón `+` de Shaderpacks solicitan al backend las carpetas de la instancia activa. Rust valida el servidor y el tipo, rechaza enlaces/puntos de reanálisis bajo el directorio de juego y no reemplaza archivos. No se exponen rutas al renderer ni se modifica el almacén de Nebula.

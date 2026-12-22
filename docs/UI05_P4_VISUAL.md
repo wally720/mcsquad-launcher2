@@ -68,6 +68,13 @@ La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del
 - `node tests/arcade-p4-visual.mjs .atl/arcade-content-comparison -content1 workspace`, con métricas de Electron reutilizadas: Cuenta, Ajustes y Mods conservaron `(214, 22, 766, 530)` CSS; Mods abrió al inicio del panel. El guardado y reinicio de un módulo del catálogo y de la resolución siguieron pasando.
 - Los dos controles estuvieron habilitados con servidor. El IPC rechazó el servidor obsoleto y el tipo inválido sin crear carpetas. Una prueba Rust creó cada carpeta en su respectiva instancia temporal y comprobó que no se reemplaza un archivo preexistente. No se comprobó el Explorador ni la carga de contenido dentro de Minecraft.
 
+## Mods locales en Windows
+
+`1078bf3`: muestra JAR locales y su estado en el bloque original «Mods Adicionales». Vuelve a leer la carpeta al mostrar Mods o regresar al launcher. Opera sobre archivos regulares en `mods/` de la instancia activa, excluye los que administra Nebula y protege la partida en curso. El cambio reusa la convención `.disabled`; [MoveFileW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefilew) no reemplaza un destino existente.
+
+- `node tests/arcade-p4-visual.mjs .atl/arcade-local-mods-comparison -localmods1 workspace`: WebView2 mostró un JAR sintético, lo desactivó en disco, lo leyó desactivado tras reiniciar y mantuvo la geometría de las tres pantallas comparadas. No arrancó Minecraft ni usó red para autenticar.
+- La prueba Rust valida la exclusión de archivos gestionados, extensiones ajenas, directorios y rutas externas, y comprueba que ambos archivos sobreviven a una colisión. No copia archivos mediante arrastre, no implementa formatos heredados fuera de NeoForge ni valida otras plataformas.
+
 ## Acerca de y Java
 
 `49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. Los cortes posteriores añadieron [edición de RAM](#memoria-jvm-por-servidor), [selección de ejecutable](#selector-nativo-de-java) y [opciones G1 tipadas](#perfil-jvm-g1-por-servidor).
