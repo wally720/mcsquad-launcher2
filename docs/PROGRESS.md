@@ -2,6 +2,11 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### Windows · Plan NeoForge del catálogo real verificado
+
+- `3fd55a3ac3887068f4d3330b13c47c29fc1ca228`: la descarga se detenía al publicar una biblioteca Guava en una ruta de 282 caracteres. Se reprodujo el error nativo 3 y se corrigió preparando temporales y destino con rutas extendidas de Windows. Pasaron las nueve pruebas de descargas, incluido rechazo de colisiones sin checksum.
+- [Prueba real](UI05_P4_VISUAL.md#preparación-neoforge-con-el-catálogo-real): catálogo 1.0.116 y HotSpot 21 aceptaron el plan de AxiosMC (82 entradas de classpath, 8 de módulos, 98 mods), con RAM 2048/4096 MiB y G1 75/15. La prueba limpió el archivo de argumentos. Sin inicio de Minecraft, OAuth, servidor de juego ni release; Actions continúa deshabilitado.
+
 ### P4 · Mods locales de NeoForge en Windows
 
 - `1078bf315d998885fdc51e6c2fb8c7edb2a3a6a7`: Mods lista JAR locales de la instancia activa y alterna `.disabled`; preserva los módulos gestionados por Nebula y rechaza colisiones sin reemplazar archivos. Añade solo una feature al `windows-sys` fijado, sin cambios al lockfile.

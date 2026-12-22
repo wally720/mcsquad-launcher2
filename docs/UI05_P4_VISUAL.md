@@ -107,6 +107,7 @@ El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -jav
 
 - En Windows, con `MCSQUAD_TEST_JAVA` apuntando a HotSpot 21: `cargo test --manifest-path src-tauri/Cargo.toml --locked --bin mcsquad-launcher neoforge_dry_run_uses_the_selected_servers_java_settings -- --ignored --nocapture`.
 - La primera ejecución completa leyó 1.0.116 y falló en preparación, antes de Java. El error genérico no permite atribuir la causa. La prueba ahora muestra el error de preparación solo bajo `cfg(test)` y reutiliza su perfil bajo `src-tauri/target/neoforge-dry-run-cache`; ni lee ni escribe el perfil del usuario. El lanzamiento autenticado no se valida con esta prueba.
+- La segunda ejecución ubicó el `NotFound` en la instalación de artefactos; la biblioteca Guava siguiente tenía una ruta de 282 caracteres. Una regresión local devolvió Win32 3 antes de la corrección y pasó con `3fd55a3`. La reejecución con la misma caché pasó con HotSpot 21: 82 entradas de classpath, 8 de módulos, 98 mods, RAM 2048/4096 MiB, G1 75/15 y limpieza del staging. Se usó `--dry-run`, no se inició el juego.
 
 ## Perfil JVM G1 por servidor
 
