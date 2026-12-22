@@ -2,6 +2,13 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Memoria JVM por servidor en Windows
+
+- `ca738cbb866d1052762cea8ed4bd3a65641ef45d`: Java en Ajustes QA permite elegir memoria inicial y máxima en MiB por servidor o volver a automático. **Hecho** guarda el cambio con el resto de los ajustes; Escape o cambiar de servidor descarta el borrador de memoria. El modo automático conserva el dimensionamiento anterior de la JVM para perfiles sin personalización.
+- Rust rechaza un servidor distinto al activo, un valor inicial por debajo del mínimo del pack o superior al máximo, y un máximo superior al límite físico del equipo con reserva para Windows. La validación al lanzar usa el mismo criterio. Los modos unido y desacoplado comparten el plan que inserta `-Xms` y `-Xmx` antes de la clase principal. Se declaró acceso directo a `windows-sys 0.61.2` (MIT OR Apache-2.0, ya fijado transitivamente) solo para consultar memoria física.
+- [QA Windows](UI05_P4_VISUAL.md#memoria-jvm-por-servidor): WebView2 verificó límites, rechazo sin escritura, guardado separado, reinicio y retorno a automático. Un proceso real de Java 21 verificó 512/768 MiB mediante los parámetros efectivos de HotSpot, con una clase sintética y sin credenciales. Pasaron formato, Clippy, 51 pruebas de biblioteca, 7 del binario y `npm run check`; la prueba Java se ejecutó aparte.
+- **Siguiente:** selección de un ejecutable Java por servidor mediante selección local validada, y opciones JVM sin aceptar comandos arbitrarios desde el renderer. Quedan abiertas la política automática de memoria frente a v1.1.12, la paridad de los controles de Java y la prueba de un juego real con la memoria configurada. No se validaron otras plataformas en este corte.
+
 ### P4 · Acerca de y Java del servidor en Windows
 
 - `49036e501bbab8d94c637f7c2186593464beda5b`: «Acerca de» usa el nombre y la versión que devuelve Tauri, con permisos limitados a esos dos campos. Java muestra rango, versión sugerida, memoria del catálogo y si se usaría Java local, Temurin gestionado o una instalación durante Jugar. La consulta no ejecuta binarios, no instala y no envía rutas del equipo al renderer.

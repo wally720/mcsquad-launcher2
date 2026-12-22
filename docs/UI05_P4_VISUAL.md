@@ -63,11 +63,18 @@ La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del
 
 ## Acerca de y Java
 
-`49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados ni presenta como funcionales los controles de ejecutable, RAM y JVM aún no implementados.
+`49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. El [corte siguiente](#memoria-jvm-por-servidor) añadió la edición de RAM, no la selección de ejecutable ni las opciones JVM avanzadas.
 
 «Acerca de» presenta la versión real del binario QA (`0.0.0`, no una versión de release). Java usó metadatos locales sintéticos para 21, cambió de servidor a un rango de Java 25, anticipó el aprovisionamiento y detectó Temurin gestionado al reabrir la pestaña tras sembrar un fixture. No ejecutó Java, no escribió en el directorio de runtimes al consultarlo y no abrió un juego. Los datos de RAM son recomendaciones de Nebula, no preferencias aplicadas.
 
 Evidencia local: `.atl/arcade-info-comparison/{electron,webview}-{about,java}.{png,json}`. Repetir con `tests/arcade-reference.cjs <copia> <salida> info` y `node tests/arcade-p4-visual.mjs <salida> -info-nuevo info`; el sufijo debe corresponder con el identificador del build QA.
+
+## Memoria JVM por servidor
+
+`ca738cb`: en Windows la pestaña Java conserva los bloques de la referencia y añade los campos inicial y máximo (MiB). El límite reserva para el sistema el mayor entre 1 GiB y un cuarto de la memoria física informada por [GlobalMemoryStatusEx](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-globalmemorystatusex). El modo automático deja a la JVM decidir, como en el cliente Rust anterior; no reproduce todavía la asignación automática de v1.1.12.
+
+- **WebView2:** el modo `info` rechazó inicial > máxima sin alterar el TOML; guardó 2048/3072 MiB en el servidor principal y 1024/2048 MiB en el secundario. Cambiar de servidor descartó un borrador. Tras reiniciar, volver a automático eliminó solo la preferencia del secundario. Evidencia local: `.atl/arcade-heap-comparison/webview-java.{png,json}`. Se repite como el modo `info` anterior, usando un perfil nuevo.
+- **Java real:** la prueba `launches_java_with_the_configured_heap` (con `MCSQUAD_TEST_JAVA` y `--ignored`) verificó los tamaños inicial y máximo de HotSpot en el proceso y la eliminación del archivo temporal de argumentos. El plan NeoForge con fixture también verificó que los flags preceden a la clase principal y se omiten cuando no hay personalización. No se abrió Minecraft ni se usaron cuentas.
 
 ## Repetir
 
