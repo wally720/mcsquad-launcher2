@@ -347,8 +347,14 @@ fn run_launch(
         .ok_or("El servidor seleccionado no está disponible.")?;
     let defaults = BTreeMap::new();
     let optional_mods = settings.optional_mods.get(&server.id).unwrap_or(&defaults);
+    let memory = settings.java_memory.get(&server.id).copied();
+    if let Some(memory) = memory {
+        let limit = mcsquad_launcher::settings::java_memory_limit_mib()
+            .ok_or("No se pudo verificar el límite de memoria de este equipo.")?;
+        memory.validate_for(server, limit)?;
+    }
     let prepared =
-        prepare_neoforge_game(&layout, server, None, optional_mods).map_err(|error| {
+        prepare_neoforge_game(&layout, server, None, optional_mods, memory).map_err(|error| {
             if error
                 .get_ref()
                 .is_some_and(|source| source.is::<MissingCompatibleJava>())

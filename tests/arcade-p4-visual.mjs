@@ -98,12 +98,12 @@ async function captureSuite(state) {
     state === "fatal" && suite !== "errors" ? ["--preview-startup-error"] : [],
     {
       env: {
-        ...(state === "info"
+        ...(state.startsWith("info")
           ? Object.fromEntries(
               Object.entries(process.env).filter(([key]) => !/^(path|java_home)$/i.test(key)),
             )
           : process.env),
-        ...(state === "info" && { JAVA_HOME: javaHome, Path: join(javaHome, "bin") }),
+        ...(state.startsWith("info") && { JAVA_HOME: javaHome, Path: join(javaHome, "bin") }),
         HTTPS_PROXY: state === "ready" ? proxyUrl : "http://127.0.0.1:9",
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
           "--remote-debugging-port=8451 --force-prefers-reduced-motion",
@@ -256,69 +256,132 @@ async function captureSuite(state) {
       await click("[data-sa-select-server]");
       await capture("server", ".arcade-servers[open]");
       await key("Escape", 27);
-    } else if (state === "info") {
+    } else if (state.startsWith("info")) {
       const trigger = "nav [data-sa-open=settings]";
-      await until(
-        () => evaluate(`document.querySelector('${trigger}')?.checkVisibility()`),
-        "Home ready",
-      );
-      await click(trigger);
-      await key("End", 35);
-      assert.equal(await evaluate("document.activeElement.id"), "settingsNavAbout");
-      const tauri = JSON.parse(await readFile("src-tauri/tauri.conf.json", "utf8"));
-      const cargo = await readFile("src-tauri/Cargo.toml", "utf8");
-      const version = tauri.version ?? cargo.match(/^version = "(.*)"$/m)?.[1];
-      assert(version);
-      await until(
-        () =>
-          evaluate(
-            `document.querySelector("#settingsAboutCurrentVersionValue").textContent === ${JSON.stringify(version)}`,
-          ),
-        "native app version",
-      );
-      assert.equal(
-        await evaluate('document.querySelector("#settingsAboutTitle").textContent'),
-        tauri.productName,
-      );
-      await capture("about", "#settingsTabAbout");
-      await key("ArrowUp", 38);
-      await key("ArrowUp", 38);
-      assert.equal(await evaluate("document.activeElement.id"), "settingsNavJava");
-      const runtime = () =>
-        evaluate('document.querySelector("#workspace-java-runtime").textContent');
-      await until(async () => (await runtime()) === "Java 21 · instalación local", "local Java");
-      assert.match(
-        await evaluate('document.querySelector("#workspace-java-memory").textContent'),
-        /2048 MiB.*4096 MiB/,
-      );
-      await capture("java", "#settingsTabJava");
-      await click("#settingsTabJava .settingsSwitchServerButton");
-      await key("ArrowDown", 40);
-      await key("Tab", 9);
-      await key("Enter", 13);
-      await until(
-        async () => (await runtime()) === "Se instalará Temurin 25 al jugar.",
-        "Java plan changed",
-      );
-      assert.equal(
-        await evaluate('document.querySelector("#workspace-java-server").textContent'),
-        "QA secondary",
-      );
-      assert.match(
-        await evaluate('document.querySelector("#workspace-java-range").textContent'),
-        />=25 <26/,
-      );
-      await assert.rejects(stat(join(profile, "runtimes")), { code: "ENOENT" });
-      const architecture = process.arch === "arm64" ? "aarch64" : "x64";
-      await fakeJava(join(profile, `runtimes/temurin-25-${architecture}`), 25);
-      await click("#settingsNavAbout");
-      await click("#settingsNavJava");
-      await until(async () => (await runtime()) === "Java 25 · Temurin gestionado", "managed Java");
-      await key("Escape", 27);
-      assert(await evaluate(`document.activeElement.matches('${trigger}')`));
-      console.log(
-        "PASS WebView2 information: native version, local/install/managed Java and server change.",
-      );
+      const open = async (tab) => {
+        await until(
+          () => evaluate(`document.querySelector('${trigger}')?.checkVisibility()`),
+          "Home ready",
+        );
+        await click(trigger);
+        if (tab) await click(tab);
+      };
+      const done = async () => {
+        await click("#settingsNavDone");
+        await until(
+          () => evaluate('document.querySelector("#settingsContainer").hidden'),
+          "preferences saved",
+        );
+      };
+      const limits = () =>
+        evaluate(`[
+          document.querySelector("#workspace-heap-custom").checked,
+          document.querySelector("#workspace-heap-initial").valueAsNumber,
+          document.querySelector("#workspace-heap-maximum").valueAsNumber
+      ]`);
+      const setLimits = (initial, maximum) =>
+        evaluate(`
+        document.querySelector("#workspace-heap-initial").value = ${initial};
+        document.querySelector("#workspace-heap-maximum").value = ${maximum};
+      `);
+      if (state === "info-restart") {
+        await open("#settingsNavJava");
+        assert.deepEqual(await limits(), [true, 1024, 2048]);
+        await click("#workspace-heap-custom");
+        await done();
+        const persisted = await readFile(settings, "utf8");
+        assert.match(
+          persisted,
+          /\[java_memory\."AxiosMC-1\.21\.1"\]\r?\ninitial_mib = 2048\r?\nmaximum_mib = 3072/,
+        );
+        assert.doesNotMatch(persisted, /\[java_memory\.qa-secondary\]/);
+        console.log(
+          "PASS WebView2 restart: per-server heap persisted; automatic resets only the selected server.",
+        );
+      } else {
+        await open();
+        await key("End", 35);
+        assert.equal(await evaluate("document.activeElement.id"), "settingsNavAbout");
+        const tauri = JSON.parse(await readFile("src-tauri/tauri.conf.json", "utf8"));
+        const cargo = await readFile("src-tauri/Cargo.toml", "utf8");
+        const version = tauri.version ?? cargo.match(/^version = "(.*)"$/m)?.[1];
+        assert(version);
+        await until(
+          () =>
+            evaluate(
+              `document.querySelector("#settingsAboutCurrentVersionValue").textContent === ${JSON.stringify(version)}`,
+            ),
+          "native app version",
+        );
+        assert.equal(
+          await evaluate('document.querySelector("#settingsAboutTitle").textContent'),
+          tauri.productName,
+        );
+        await capture("about", "#settingsTabAbout");
+        await key("ArrowUp", 38);
+        await key("ArrowUp", 38);
+        assert.equal(await evaluate("document.activeElement.id"), "settingsNavJava");
+        const runtime = () =>
+          evaluate('document.querySelector("#workspace-java-runtime").textContent');
+        await until(async () => (await runtime()) === "Java 21 · instalación local", "local Java");
+        assert.match(
+          await evaluate('document.querySelector("#workspace-java-memory").textContent'),
+          /2048 MiB.*4096 MiB/,
+        );
+        const before = await readFile(settings, "utf8");
+        await click("#workspace-heap-custom");
+        await setLimits(3072, 2048);
+        await click("#settingsNavDone");
+        assert.equal(await evaluate("document.activeElement.id"), "workspace-heap-initial");
+        assert.equal(await readFile(settings, "utf8"), before);
+        await setLimits(2048, 3072);
+        await done();
+        await open("#settingsNavJava");
+        assert.deepEqual(await limits(), [true, 2048, 3072]);
+        await until(
+          async () => (await runtime()) === "Java 21 · instalación local",
+          "local Java after save",
+        );
+        await capture("java", "#settingsTabJava");
+        await setLimits(2048, 4096);
+        await click("#settingsTabJava .settingsSwitchServerButton");
+        await key("ArrowDown", 40);
+        await key("Tab", 9);
+        await key("Enter", 13);
+        await until(
+          async () => (await runtime()) === "Se instalará Temurin 25 al jugar.",
+          "Java plan changed",
+        );
+        assert.equal(
+          await evaluate('document.querySelector("#workspace-java-server").textContent'),
+          "QA secondary",
+        );
+        assert.equal((await limits())[0], false, "Do not carry a heap draft to another server");
+        assert.match(
+          await evaluate('document.querySelector("#workspace-java-range").textContent'),
+          />=25 <26/,
+        );
+        await assert.rejects(stat(join(profile, "runtimes")), { code: "ENOENT" });
+        const architecture = process.arch === "arm64" ? "aarch64" : "x64";
+        await fakeJava(join(profile, `runtimes/temurin-25-${architecture}`), 25);
+        await click("#settingsNavAbout");
+        await click("#settingsNavJava");
+        await until(
+          async () => (await runtime()) === "Java 25 · Temurin gestionado",
+          "managed Java",
+        );
+        await key("Escape", 27);
+        assert(await evaluate(`document.activeElement.matches('${trigger}')`));
+        assert.match(await readFile(settings, "utf8"), /^maximum_mib = 3072$/m);
+        await open("#settingsNavJava");
+        assert.equal((await limits())[0], false);
+        await click("#workspace-heap-custom");
+        await setLimits(1024, 2048);
+        await done();
+        console.log(
+          "PASS WebView2 information: Java plan, heap bounds, save and independent server selection.",
+        );
+      }
     } else if (state.startsWith("workspace")) {
       const workspace = "#settingsContainer";
       const active = () => evaluate("document.activeElement.id");
@@ -548,7 +611,7 @@ async function captureSuite(state) {
 try {
   const states =
     suite === "info"
-      ? ["info"]
+      ? ["info", "info-restart"]
       : suite === "errors"
         ? ["fatal", "startup-rejected"]
         : suite === "workspace"

@@ -1,11 +1,12 @@
-use crate::{LauncherState, Layout, Settings};
-use mcsquad_launcher::settings::{GameSettings, Theme};
+use crate::{Distribution, LauncherState, Layout, Settings};
+use mcsquad_launcher::settings::{GameSettings, JavaMemory, Theme, java_memory_limit_mib};
 use mcsquad_launcher::{
     java::JavaRequirement,
     mojang::fetch_java_major,
     prepare::{JavaSelection, plan_java},
 };
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
 
@@ -15,6 +16,8 @@ pub struct ArcadePreferences {
     theme: Theme,
     show_intro: bool,
     game: GameSettings,
+    java_memory: BTreeMap<String, JavaMemory>,
+    java_memory_limit_mib: Option<u32>,
 }
 
 impl From<&Settings> for ArcadePreferences {
@@ -23,6 +26,8 @@ impl From<&Settings> for ArcadePreferences {
             theme: settings.launcher.theme,
             show_intro: settings.launcher.show_intro,
             game: settings.game,
+            java_memory: settings.java_memory.clone(),
+            java_memory_limit_mib: java_memory_limit_mib(),
         }
     }
 }
@@ -37,6 +42,26 @@ pub struct ArcadeChange {
     fullscreen: Option<bool>,
     auto_connect: Option<bool>,
     launch_detached: Option<bool>,
+    java_memory: Option<JavaMemoryChange>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct JavaMemoryChange {
+    server_id: String,
+    preference: JavaMemoryOverride,
+}
+
+#[derive(Deserialize)]
+#[serde(
+    tag = "mode",
+    content = "limits",
+    rename_all = "camelCase",
+    deny_unknown_fields
+)]
+enum JavaMemoryOverride {
+    Automatic,
+    Manual(JavaMemory),
 }
 
 fn settings_file(app: &tauri::AppHandle) -> Result<PathBuf, &'static str> {
@@ -50,8 +75,28 @@ fn read(file: &Path) -> Result<Settings, &'static str> {
     Settings::read(file).map_err(|_| "No se pudieron cargar los ajustes del launcher.")
 }
 
-fn apply(file: &Path, change: ArcadeChange) -> Result<ArcadePreferences, &'static str> {
+fn apply(
+    file: &Path,
+    change: ArcadeChange,
+    catalog: Option<(&Distribution, Option<u32>)>,
+) -> Result<ArcadePreferences, &'static str> {
     let mut settings = read(file)?;
+    if let Some(change) = change.java_memory {
+        let (catalog, limit) = catalog.ok_or("El catálogo todavía no está disponible.")?;
+        let server = catalog
+            .selected_server(settings.selected_server.as_deref())
+            .filter(|server| server.id == change.server_id)
+            .ok_or("El servidor cambió antes de guardar la memoria de Java.")?;
+        if let JavaMemoryOverride::Manual(memory) = change.preference {
+            memory.validate_for(
+                server,
+                limit.ok_or("No se pudo comprobar la memoria del equipo.")?,
+            )?;
+            settings.java_memory.insert(change.server_id, memory);
+        } else {
+            settings.java_memory.remove(&change.server_id);
+        }
+    }
     if let Some(theme) = change.theme {
         settings.launcher.theme = theme;
     }
@@ -87,7 +132,19 @@ pub fn save_arcade_preferences(
         .playing
         .try_lock()
         .map_err(|_| "Espera a que termine la operación de Jugar.")?;
-    apply(&settings_file(&app)?, change)
+    let file = settings_file(&app)?;
+    if change.java_memory.is_none() {
+        return apply(&file, change, None);
+    }
+    let catalog = state
+        .catalog
+        .try_lock()
+        .map_err(|_| "El catálogo está ocupado.")?;
+    let distribution = &catalog
+        .as_ref()
+        .ok_or("El catálogo todavía no está disponible.")?
+        .distribution;
+    apply(&file, change, Some((distribution, java_memory_limit_mib())))
 }
 
 #[derive(Serialize)]
@@ -189,19 +246,26 @@ mod tests {
             let change: ArcadeChange =
                 serde_json::from_value(serde_json::json!({ "theme": theme })).unwrap();
             expected.launcher.theme = change.theme.unwrap();
-            apply(&file, change).unwrap();
+            apply(&file, change, None).unwrap();
             assert_eq!(read(&file).unwrap(), expected);
         }
         let change = serde_json::from_str(r#"{"showIntro":false}"#).unwrap();
-        apply(&file, change).unwrap();
+        apply(&file, change, None).unwrap();
         expected.launcher.show_intro = false;
         assert_eq!(read(&file).unwrap(), expected);
         let change = serde_json::from_str(r#"{"width":1440,"fullscreen":true}"#).unwrap();
-        apply(&file, change).unwrap();
+        apply(&file, change, None).unwrap();
         expected.game.width = 1440;
         expected.game.fullscreen = true;
         assert_eq!(read(&file).unwrap(), expected);
-        assert!(apply(&file, serde_json::from_str(r#"{"height":0}"#).unwrap()).is_err());
+        assert!(
+            apply(
+                &file,
+                serde_json::from_str(r#"{"height":0}"#).unwrap(),
+                None
+            )
+            .is_err()
+        );
         assert_eq!(read(&file).unwrap(), expected);
         assert!(serde_json::from_str::<ArcadeChange>(r#"{"theme":"missing"}"#).is_err());
         assert!(serde_json::from_str::<ArcadeChange>(r#"{"path":"external"}"#).is_err());
@@ -209,10 +273,81 @@ mod tests {
         assert!(
             apply(
                 &file,
-                serde_json::from_str(r#"{"showIntro":true}"#).unwrap()
+                serde_json::from_str(r#"{"showIntro":true}"#).unwrap(),
+                None
             )
             .is_err()
         );
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "invalid");
+    }
+
+    #[test]
+    fn heap_patch_is_atomic_and_bound_to_the_selected_server() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("settings.toml");
+        let mut distribution = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let mut secondary = serde_json::from_slice::<serde_json::Value>(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap()["servers"][0]
+            .clone();
+        secondary["id"] = "secondary".into();
+        secondary["mainServer"] = false.into();
+        distribution
+            .servers
+            .push(serde_json::from_value(secondary).unwrap());
+        let primary = &distribution.servers[0].id;
+        let settings = Settings {
+            java_memory: BTreeMap::from([(
+                "secondary".into(),
+                JavaMemory {
+                    initial_mib: 2048,
+                    maximum_mib: 3072,
+                },
+            )]),
+            ..Default::default()
+        };
+        settings.write(&file).unwrap();
+        let catalog = Some((&distribution, Some(8192)));
+        let patch = |id: &str, preference: serde_json::Value| {
+            serde_json::from_value(serde_json::json!({
+                "width": 1600,
+                "javaMemory": { "serverId": id, "preference": preference }
+            }))
+            .unwrap()
+        };
+        let manual = |initial, maximum| {
+            serde_json::json!({
+                "mode": "manual", "limits": {"initial_mib": initial, "maximum_mib": maximum}
+            })
+        };
+        let before = std::fs::read(&file).unwrap();
+        for (id, change) in [
+            ("secondary", manual(2048, 4096)),
+            (primary.as_str(), manual(1024, 4096)),
+            (primary.as_str(), manual(4096, 2048)),
+            (primary.as_str(), manual(2048, 8193)),
+        ] {
+            assert!(apply(&file, patch(id, change), catalog).is_err());
+            assert_eq!(std::fs::read(&file).unwrap(), before);
+        }
+        apply(&file, patch(primary, manual(2048, 4096)), catalog).unwrap();
+        let saved = read(&file).unwrap();
+        assert_eq!(saved.game.width, 1600);
+        assert_eq!(saved.java_memory[primary].maximum_mib, 4096);
+        assert_eq!(
+            saved.java_memory["secondary"],
+            settings.java_memory["secondary"]
+        );
+        apply(
+            &file,
+            patch(primary, serde_json::json!({"mode":"automatic"})),
+            catalog,
+        )
+        .unwrap();
+        assert_eq!(read(&file).unwrap().java_memory, settings.java_memory);
     }
 }

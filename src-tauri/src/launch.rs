@@ -3,7 +3,7 @@ use crate::{
     java::JavaRuntime,
     layout::Layout,
     mojang::{ArgumentValue, ManifestArgument, VersionMetadata, matches_host_rules, matches_rules},
-    settings::GameSettings,
+    settings::{GameSettings, JavaMemory},
     storage::write_atomically,
 };
 use serde::Deserialize;
@@ -83,11 +83,15 @@ pub fn plan_neoforge_launch(
     server: &Server,
     vanilla: &VersionMetadata,
     optional_mods: &BTreeMap<String, bool>,
+    memory: Option<JavaMemory>,
 ) -> io::Result<NeoForgeLaunchPlan> {
     let paths = plan_neoforge_paths(layout, server, vanilla, optional_mods)?;
     // The modern native library JARs remain on the classpath.
     let natives = tempfile::tempdir()?;
-    let jvm = paths.launch_args(layout, vanilla, natives.path())?;
+    let mut jvm = paths.launch_args(layout, vanilla, natives.path())?;
+    if let Some(memory) = memory {
+        add_java_memory(&mut jvm, memory);
+    }
     let mods = write_neoforge_mods(layout, server, optional_mods)?;
     Ok(NeoForgeLaunchPlan {
         paths,
@@ -95,6 +99,18 @@ pub fn plan_neoforge_launch(
         mods,
         _natives: natives,
     })
+}
+
+fn add_java_memory(jvm: &mut Vec<String>, memory: JavaMemory) {
+    // Keep heap flags before the main class and after any defaults supplied by the loader.
+    let main_class = jvm.len() - 1;
+    jvm.splice(
+        main_class..main_class,
+        [
+            format!("-Xms{}m", memory.initial_mib),
+            format!("-Xmx{}m", memory.maximum_mib),
+        ],
+    );
 }
 
 #[derive(Deserialize)]
@@ -806,7 +822,29 @@ mod tests {
             "arguments": { "jvm": ["-Djava.library.path=${natives_directory}"] }
         }))
         .unwrap();
-        let plan = plan_neoforge_launch(&layout, server, &vanilla, &BTreeMap::new()).unwrap();
+        let automatic =
+            plan_neoforge_launch(&layout, server, &vanilla, &BTreeMap::new(), None).unwrap();
+        assert!(
+            !automatic
+                .jvm
+                .iter()
+                .any(|arg| arg.starts_with("-Xms") || arg.starts_with("-Xmx"))
+        );
+        let plan = plan_neoforge_launch(
+            &layout,
+            server,
+            &vanilla,
+            &BTreeMap::new(),
+            Some(JavaMemory {
+                initial_mib: 2048,
+                maximum_mib: 4096,
+            }),
+        )
+        .unwrap();
+        assert_eq!(
+            &plan.jvm[plan.jvm.len() - 3..],
+            ["-Xms2048m", "-Xmx4096m", NEOFORGE_MAIN]
+        );
         assert_eq!(plan.jvm.last().map(String::as_str), Some(NEOFORGE_MAIN));
         assert_eq!(plan.paths.module_path, [library]);
         assert!(!plan.jvm.iter().any(|arg| arg == "--dry-run"));
@@ -1005,6 +1043,49 @@ mod tests {
         drop(file);
         assert!(argument_file(root.path(), [&"embedded\nnewline".to_string()]).is_err());
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    #[ignore = "requires MCSQUAD_TEST_JAVA pointing to an installed Java 21 JDK"]
+    fn launches_java_with_the_configured_heap() {
+        let root = tempfile::tempdir().unwrap();
+        let java = std::env::var_os("MCSQUAD_TEST_JAVA").expect("set the Java 21 executable");
+        let runtime = JavaRuntime::probe(Path::new(&java)).unwrap();
+        assert_eq!(runtime.major, 21);
+        fs::write(
+            root.path().join("Heap.java"),
+            r#"
+import com.sun.management.HotSpotDiagnosticMXBean;
+import java.lang.management.ManagementFactory;
+class Heap {
+    public static void main(String[] args) {
+        var vm = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
+        if (!"536870912".equals(vm.getVMOption("InitialHeapSize").getValue())
+            || !"805306368".equals(vm.getVMOption("MaxHeapSize").getValue())) System.exit(3);
+    }
+}
+"#,
+        )
+        .unwrap();
+        let mut jvm = vec!["Heap.java".into()];
+        add_java_memory(
+            &mut jvm,
+            JavaMemory {
+                initial_mib: 512,
+                maximum_mib: 768,
+            },
+        );
+        let invocation = JavaInvocation::new(
+            &runtime.executable,
+            root.path(),
+            root.path(),
+            &jvm,
+            &GameArguments(vec![]),
+        )
+        .unwrap();
+        let staged = invocation._args.path().to_path_buf();
+        assert!(invocation.wait().unwrap().success());
+        assert!(!staged.exists());
     }
 
     #[test]

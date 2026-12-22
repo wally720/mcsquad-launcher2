@@ -148,6 +148,15 @@ export async function mountPreferences(home) {
           <section id="settingsMemoryContainer">
             <h3 id="settingsMemoryTitle">Memoria</h3>
             <p id="workspace-java-memory">Sin recomendación de memoria.</p>
+            <fieldset id="workspace-heap" aria-describedby="workspace-heap-limit" disabled>
+              <legend>Memoria de Java para este servidor</legend>
+              <label><input type="checkbox" id="workspace-heap-custom" /> Personalizar</label>
+              <div id="workspace-heap-values" hidden>
+                <label>Inicial (MiB) <input type="number" id="workspace-heap-initial" min="512" required /></label>
+                <label>Máxima (MiB) <input type="number" id="workspace-heap-maximum" min="512" required /></label>
+              </div>
+              <p id="workspace-heap-limit"></p>
+            </fieldset>
           </section>
           <section class="settingsFileSelContainer">
             <h3 class="settingsFieldTitle">Instalación de Java</h3>
@@ -196,8 +205,39 @@ export async function mountPreferences(home) {
   const javaMemory = javaPanel.querySelector("#workspace-java-memory");
   const javaRange = javaPanel.querySelector("#workspace-java-range");
   const javaRuntime = javaPanel.querySelector("#workspace-java-runtime");
+  const heap = javaPanel.querySelector("#workspace-heap");
+  const heapCustom = heap.querySelector("#workspace-heap-custom");
+  const heapValues = heap.querySelector("#workspace-heap-values");
+  const heapInitial = heap.querySelector("#workspace-heap-initial");
+  const heapMaximum = heap.querySelector("#workspace-heap-maximum");
+  const heapLimit = heap.querySelector("#workspace-heap-limit");
+  const savedHeap = () => preferences?.javaMemory[javaServerId];
   let javaServerId;
   let javaRequest = 0;
+
+  function syncHeapControls() {
+    const limit = preferences?.javaMemoryLimitMib;
+    heapValues.hidden = !heapCustom.checked;
+    heapInitial.disabled = heapMaximum.disabled = !heapCustom.checked || !limit;
+  }
+  function resetHeap() {
+    const memory = savedHeap();
+    const limit = preferences?.javaMemoryLimitMib;
+    heap.disabled = !javaServerId || (!limit && !memory);
+    heapCustom.checked = Boolean(memory);
+    heapCustom.disabled = !limit && !memory;
+    heapInitial.value = memory?.initial_mib ?? "";
+    heapMaximum.value = memory?.maximum_mib ?? "";
+    for (const input of [heapInitial, heapMaximum]) {
+      input.min = "512";
+      input.max = limit ?? "";
+    }
+    heapLimit.textContent = limit
+      ? `Límite del equipo: ${limit} MiB. Cambiar de servidor descarta los cambios de memoria sin guardar.`
+      : "No se pudo determinar el límite de memoria del equipo.";
+    syncHeapControls();
+  }
+  heapCustom.addEventListener("change", syncHeapControls);
   form.querySelector("#settingsAboutLogo").src = new URL(
     "./assets/images/SealCircle.png",
     import.meta.url,
@@ -233,6 +273,7 @@ export async function mountPreferences(home) {
     if (javaServerId !== server?.id) {
       javaServerId = server?.id;
       javaServer.textContent = server?.name || "Sin servidor seleccionado";
+      resetHeap();
       if (!form.hidden && !javaPanel.hidden) void refreshJava();
     }
     mods.querySelector(".serverListingName").textContent =
@@ -314,6 +355,14 @@ export async function mountPreferences(home) {
       javaRange.textContent = `Rango compatible: ${result.range} · Recomendado: Java ${result.suggestedMajor}`;
       if (result.minimumMib !== null && result.recommendedMib !== null) {
         javaMemory.textContent = `Mínima: ${result.minimumMib} MiB · Recomendada: ${result.recommendedMib} MiB (según el catálogo)`;
+        const minimum = Math.max(result.minimumMib, 512);
+        heapInitial.min = heapMaximum.min = minimum;
+        const limit = preferences?.javaMemoryLimitMib;
+        if (!savedHeap() && limit >= minimum) {
+          // Do not overwrite a draft when re-entering Java.
+          if (!heapInitial.value) heapInitial.value = minimum;
+          if (!heapMaximum.value) heapMaximum.value = Math.min(limit, result.recommendedMib);
+        }
       }
       const { kind, major } = result.runtime;
       javaRuntime.textContent = {
@@ -388,6 +437,7 @@ export async function mountPreferences(home) {
       form.elements.launchDetached.checked = game.launch_detached;
     }
     for (const input of form.querySelectorAll("[name]:not([name=''])")) input.disabled = !game;
+    resetHeap();
     status.textContent = game ? "" : "No se pudieron cargar los ajustes guardados.";
     home.root.inert = true;
     home.root.classList.add("workspace-open");
@@ -417,7 +467,7 @@ export async function mountPreferences(home) {
       closeWorkspace();
       return;
     }
-    const invalid = [...form.querySelectorAll("input[type=number]")].find(
+    const invalid = [form.elements.width, form.elements.height].find(
       (input) => !input.validity.valid,
     );
     if (invalid) {
@@ -439,6 +489,29 @@ export async function mountPreferences(home) {
       const input = form.elements[name];
       const next = input.type === "checkbox" ? input.checked : input.valueAsNumber;
       if (value !== next) change[name] = next;
+    }
+    const saved = savedHeap();
+    if (!heap.disabled && heapCustom.checked && !heapInitial.disabled) {
+      const initial = heapInitial.valueAsNumber;
+      const maximum = heapMaximum.valueAsNumber;
+      if (saved?.initial_mib !== initial || saved?.maximum_mib !== maximum) {
+        const invalidHeap = [heapInitial, heapMaximum].find((input) => !input.validity.valid);
+        if (invalidHeap || initial > maximum) {
+          selectTab(form.querySelector("#settingsNavJava"));
+          if (invalidHeap) invalidHeap.reportValidity();
+          else {
+            status.textContent = "La memoria inicial no puede superar la máxima.";
+            heapInitial.focus();
+          }
+          return;
+        }
+        change.javaMemory = {
+          serverId: javaServerId,
+          preference: { mode: "manual", limits: { initial_mib: initial, maximum_mib: maximum } },
+        };
+      }
+    } else if (!heapCustom.checked && saved) {
+      change.javaMemory = { serverId: javaServerId, preference: { mode: "automatic" } };
     }
     if (!Object.keys(change).length) {
       closeWorkspace();

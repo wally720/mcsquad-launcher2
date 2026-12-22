@@ -151,6 +151,22 @@
   background: transparent;
 }
 
+.arcade-workspace #workspace-heap {
+  margin: 12px 0 0;
+  border: 1px solid var(--sa-settings-line);
+}
+
+.arcade-workspace #workspace-heap-values:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.arcade-workspace #workspace-heap input[type="number"] {
+  width: 95px;
+}
+
 .arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section :is(h3, p) {
   margin: 0;
 }

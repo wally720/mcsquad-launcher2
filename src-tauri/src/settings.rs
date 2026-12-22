@@ -1,4 +1,4 @@
-use crate::storage::write_atomically;
+use crate::{distribution::Server, storage::write_atomically};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -13,6 +13,63 @@ pub struct Settings {
     pub selected_server: Option<String>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub optional_mods: BTreeMap<String, BTreeMap<String, bool>>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub java_memory: BTreeMap<String, JavaMemory>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JavaMemory {
+    pub initial_mib: u32,
+    pub maximum_mib: u32,
+}
+
+impl JavaMemory {
+    pub const BASE_MIN_MIB: u32 = 512;
+
+    pub fn minimum_for(server: &Server) -> u32 {
+        server
+            .java_options
+            .as_ref()
+            .and_then(|options| options.ram.as_ref())
+            .map_or(Self::BASE_MIN_MIB, |ram| {
+                ram.minimum.max(Self::BASE_MIN_MIB)
+            })
+    }
+
+    pub fn validate_for(self, server: &Server, host_limit_mib: u32) -> Result<(), &'static str> {
+        let minimum = Self::minimum_for(server);
+        if self.initial_mib < minimum || self.initial_mib > self.maximum_mib {
+            return Err(
+                "La memoria inicial no puede ser menor al mínimo del servidor ni superar la máxima.",
+            );
+        }
+        if self.maximum_mib > host_limit_mib {
+            return Err("La memoria máxima supera el límite de este equipo.");
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+pub fn java_memory_limit_mib() -> Option<u32> {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut memory = MEMORYSTATUSEX {
+        dwLength: size_of::<MEMORYSTATUSEX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: the initialized buffer has the required size and is exclusively borrowed.
+    if unsafe { GlobalMemoryStatusEx(&mut memory) } == 0 {
+        return None;
+    }
+    let total_mib = memory.ullTotalPhys / (1024 * 1024);
+    // Keep at least 1 GiB, or a quarter of physical RAM, outside the Java heap.
+    u32::try_from(total_mib.saturating_sub((total_mib / 4).max(1024))).ok()
+}
+
+#[cfg(not(windows))]
+pub fn java_memory_limit_mib() -> Option<u32> {
+    None
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
@@ -72,6 +129,7 @@ pub enum SettingsError {
     Parse(toml::de::Error),
     Serialize(toml::ser::Error),
     InvalidResolution,
+    InvalidJavaMemory,
     RelativeDataDirectory,
 }
 
@@ -95,6 +153,11 @@ impl Settings {
     pub(crate) fn validate(&self) -> Result<(), SettingsError> {
         if self.game.width == 0 || self.game.height == 0 {
             return Err(SettingsError::InvalidResolution);
+        }
+        if self.java_memory.values().any(|memory| {
+            memory.initial_mib < JavaMemory::BASE_MIN_MIB || memory.initial_mib > memory.maximum_mib
+        }) {
+            return Err(SettingsError::InvalidJavaMemory);
         }
         if self
             .launcher

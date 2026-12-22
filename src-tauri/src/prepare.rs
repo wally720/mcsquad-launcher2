@@ -9,6 +9,7 @@ use crate::{
     launch::{NeoForgeLaunchPlan, plan_neoforge_launch},
     layout::Layout,
     mojang::{VersionMetadata, fetch_metadata},
+    settings::JavaMemory,
 };
 use std::{
     collections::BTreeMap,
@@ -47,9 +48,10 @@ pub fn prepare_neoforge_game(
     server: &Server,
     configured_java: Option<&Path>,
     optional_mods: &BTreeMap<String, bool>,
+    memory: Option<JavaMemory>,
 ) -> io::Result<PreparedNeoForge> {
     let (game, vanilla) = prepare_with_metadata(layout, server, configured_java)?;
-    let launch = plan_neoforge_launch(layout, server, &vanilla, optional_mods)?;
+    let launch = plan_neoforge_launch(layout, server, &vanilla, optional_mods, memory)?;
     Ok(PreparedNeoForge {
         game,
         vanilla,
