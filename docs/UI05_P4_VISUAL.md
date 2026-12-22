@@ -82,6 +82,13 @@ Evidencia local: `.atl/arcade-info-comparison/{electron,webview}-{about,java}.{p
 
 El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -java-picker2 picker` verificó el diálogo real con un perfil sintético: cancelar o elegir Java 25 conservó el TOML, elegir `javaw.exe` de Java 21 guardó su `java.exe` local, y al reiniciar se conservó la elección hasta volver a automático. La prueba controla solo el diálogo con título y PID de la aplicación QA. Navegación con foco de vuelta a Ajustes y cierre normal en ambos arranques. Evidencia local en `.atl/arcade-picker-comparison/webview-picker.{png,json}`. Usar un identificador nuevo al repetir. No se ejecutó un juego ni los binarios sintéticos.
 
+## Enlaces externos
+
+`026282f`: los cinco destinos del pie coinciden con `_custom.toml` del original autorizado (`bb83228`); «Acerca de» enlaza al repositorio actual y a sus issues. La interfaz envía un identificador tipado al opener nativo, no una URL, sin ampliar permisos del WebView.
+
+- `node tests/arcade-p4-visual.mjs .atl/arcade-links-comparison -links1 info`: WebView2 verificó los enlaces de «Acerca de», rechazó un identificador desconocido y conservó el panel de 766 × 530 CSS.
+- La fixture `tests/arcade-port/access-check.html` verificó los cinco enlaces del pie, el despacho simulado y el aviso al fallar. No se abrió el navegador predeterminado ni se validó disponibilidad de los destinos.
+
 ## Perfil JVM G1 por servidor
 
 `afdc655`: la pestaña Java ofrece modo automático o G1, pausa objetivo (1–1000 ms) y reserva (1–50 %). Solo Rust genera `-XX:+UseG1GC`, `-XX:MaxGCPauseMillis` y `-XX:G1ReservePercent` antes de la clase principal. Son límites de la interfaz, no límites generales de HotSpot ni una recomendación para todos los equipos. La pausa es un objetivo, no una garantía. [Manual de Java 21](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html), [guía de ajuste G1 en Java 25](https://docs.oracle.com/en/java/javase/25/gctuning/garbage-first-garbage-collector-tuning.html). El perfil explícito requiere metadata de HotSpot (21 o posterior). Si un manifiesto habilita otro recolector o deshabilita G1, Jugar devuelve un error claro en vez de quitar sus argumentos. No se porta el campo libre ni se habilitan flags experimentales.

@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Enlaces externos y prueba del plan NeoForge en Windows
+
+- `026282f82fd0cc65c4e11e644c95bed64ea72c8b`: restaura los cinco enlaces oficiales del pie de Arcade y los destinos del proyecto/soporte en «Acerca de». Pasaron la compilación Tauri, la regresión de acceso con IPC simulado y el [recorrido de WebView2](UI05_P4_VISUAL.md#enlaces-externos) con rechazo nativo de un ID desconocido. No se abrieron páginas de terceros.
+- `3fc38583bc99e03887eabd79081d3f8f1631aa8f`: comparte la preparación de Jugar con una prueba explícita de Java, RAM y G1 en el pack real sin credenciales. El catálogo remoto 1.0.116 se leyó correctamente; el resultado de Java sigue pendiente mientras prepara los archivos del pack. No equivale a arrancar el juego.
+- **Siguiente:** recoger el resultado de la prueba y continuar Mods/Ajustes: archivos locales y shaderpacks por instancia. OAuth, lanzamiento autenticado, servicios y actualización firmada no quedan cerrados por este corte.
+
 ### P4 · Perfil JVM G1 por servidor en Windows
 
 - `afdc6555be24e0f4f72126eda5d34baf0ea33149`: Java en Ajustes QA permite modo automático o G1 personalizado con pausa objetivo y reserva. **Hecho** guarda la preferencia por servidor en la misma transacción que memoria y resolución. Automático no agrega flags ni cambia el comportamiento de perfiles existentes. No se acepta texto libre, opciones experimentales, agentes ni rutas desde este control.
