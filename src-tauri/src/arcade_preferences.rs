@@ -2,6 +2,7 @@ use crate::{Distribution, LauncherState, Layout, Settings};
 use mcsquad_launcher::settings::{GameSettings, JavaG1, JavaMemory, Theme, java_memory_limit_mib};
 use mcsquad_launcher::{
     java::JavaRequirement,
+    layout::InstanceContent,
     mojang::fetch_java_major,
     prepare::{JavaSelection, plan_java, validate_configured_java},
 };
@@ -9,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
+use tauri_plugin_opener::OpenerExt;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -95,6 +97,46 @@ fn settings_file(app: &tauri::AppHandle) -> Result<PathBuf, &'static str> {
 
 fn read(file: &Path) -> Result<Settings, &'static str> {
     Settings::read(file).map_err(|_| "No se pudieron cargar los ajustes del launcher.")
+}
+
+#[tauri::command]
+pub async fn open_arcade_content_folder(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+    content: InstanceContent,
+) -> Result<(), &'static str> {
+    let _playing = state
+        .playing
+        .try_lock()
+        .map_err(|_| "Espera a que termine la operación de Jugar.")?;
+    let root = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
+    let settings = read(&Layout::settings_file(&root))?;
+    let catalog = state.catalog.lock().await;
+    let server = catalog
+        .as_ref()
+        .and_then(|loaded| {
+            loaded
+                .distribution
+                .selected_server(settings.selected_server.as_deref())
+        })
+        .filter(|server| server.id == server_id)
+        .ok_or("El servidor seleccionado no está disponible.")?;
+    let folder = Layout::new(root, &settings)
+        .map_err(|_| "Los ajustes del launcher no son válidos.")?
+        .create_instance_content_dir(&server.id, content)
+        .map_err(|_| "No se pudo preparar la carpeta del servidor.")?;
+    app.opener()
+        .open_path(
+            folder
+                .to_str()
+                .ok_or("La carpeta del servidor no es válida.")?,
+            None::<&str>,
+        )
+        .map_err(|_| "No se pudo abrir la carpeta del servidor.")
 }
 
 fn apply(

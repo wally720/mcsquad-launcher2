@@ -483,6 +483,7 @@ fn main() {
             launch_game,
             close_launcher,
             launcher_links::open_launcher_link,
+            arcade_preferences::open_arcade_content_folder,
             arcade_preferences::get_arcade_preferences,
             arcade_preferences::get_arcade_java,
             arcade_preferences::set_arcade_java_executable,

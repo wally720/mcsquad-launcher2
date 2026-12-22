@@ -9,6 +9,13 @@ pub struct Layout {
     game_data: PathBuf,
 }
 
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum InstanceContent {
+    Mods,
+    Shaderpacks,
+}
+
 impl Layout {
     pub fn new(app_data: PathBuf, settings: &Settings) -> Result<Self, SettingsError> {
         settings.validate()?;
@@ -40,6 +47,24 @@ impl Layout {
             .game_data
             .join("instances")
             .join(checked_component(server)?))
+    }
+
+    pub fn create_instance_content_dir(
+        &self,
+        server: &str,
+        content: InstanceContent,
+    ) -> io::Result<PathBuf> {
+        let instance = self.instance_directory(server).map_err(|_| {
+            io::Error::new(io::ErrorKind::InvalidData, "invalid instance identifier")
+        })?;
+        let directory = instance.join(match content {
+            InstanceContent::Mods => "mods",
+            InstanceContent::Shaderpacks => "shaderpacks",
+        });
+        self.check_game_directories(&directory)?;
+        fs::create_dir_all(&directory)?;
+        self.check_game_directories(&directory)?;
+        Ok(directory)
     }
 
     pub fn artifact_file(&self, server: &str, module: &Module) -> Result<PathBuf, LocationError> {
@@ -87,15 +112,34 @@ impl Layout {
     }
 
     fn checked_destination(&self, file: PathBuf) -> io::Result<PathBuf> {
-        let relative = file
-            .parent()
-            .and_then(|path| path.strip_prefix(&self.game_data).ok())
-            .ok_or_else(|| {
-                io::Error::new(
+        let parent = file.parent().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "artifact is outside the game directory",
+            )
+        })?;
+        self.check_game_directories(parent)?;
+        match fs::symlink_metadata(&file) {
+            Ok(metadata) if metadata.is_file() && !is_link(&metadata) => {}
+            Ok(_) => {
+                return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
-                    "artifact is outside the game directory",
-                )
-            })?;
+                    "artifact destination is not a regular file",
+                ));
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        Ok(file)
+    }
+
+    fn check_game_directories(&self, directory: &Path) -> io::Result<()> {
+        let relative = directory.strip_prefix(&self.game_data).map_err(|_| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "artifact is outside the game directory",
+            )
+        })?;
         let mut components = relative.components();
         let mut ancestor = self.game_data.clone();
         loop {
@@ -113,18 +157,7 @@ impl Layout {
             let Some(part) = components.next() else { break };
             ancestor.push(part.as_os_str());
         }
-        match fs::symlink_metadata(&file) {
-            Ok(metadata) if metadata.is_file() && !is_link(&metadata) => {}
-            Ok(_) => {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    "artifact destination is not a regular file",
-                ));
-            }
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(error),
-        }
-        Ok(file)
+        Ok(())
     }
 }
 
@@ -144,6 +177,34 @@ fn is_link(metadata: &fs::Metadata) -> bool {
 mod tests {
     use super::*;
     use crate::distribution::Distribution;
+
+    #[test]
+    fn content_directories_are_isolated_and_do_not_replace_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let layout = Layout::new(tmp.path().to_path_buf(), &Settings::default()).unwrap();
+        let mods = layout
+            .create_instance_content_dir("one", InstanceContent::Mods)
+            .unwrap();
+        let shaders = layout
+            .create_instance_content_dir("two", InstanceContent::Shaderpacks)
+            .unwrap();
+        assert_eq!(mods, tmp.path().join("game/instances/one/mods"));
+        assert_eq!(shaders, tmp.path().join("game/instances/two/shaderpacks"));
+        assert!(mods.is_dir() && shaders.is_dir());
+        let file = mods.with_file_name("shaderpacks");
+        fs::write(&file, b"keep").unwrap();
+        assert!(
+            layout
+                .create_instance_content_dir("one", InstanceContent::Shaderpacks)
+                .is_err()
+        );
+        assert!(
+            layout
+                .create_instance_content_dir("../outside", InstanceContent::Mods)
+                .is_err()
+        );
+        assert_eq!(fs::read(file).unwrap(), b"keep");
+    }
 
     #[test]
     fn common_and_instance_paths_follow_the_selected_game_directory() {

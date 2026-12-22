@@ -144,8 +144,9 @@ async function captureSuite(state) {
       socket.send(JSON.stringify({ id: request, method, params }));
     });
   }
-  const evaluate = async (expression) =>
-    (await request("Runtime.evaluate", { expression, returnByValue: true })).result.value;
+  const evaluate = async (expression, awaitPromise = false) =>
+    (await request("Runtime.evaluate", { expression, returnByValue: true, awaitPromise })).result
+      .value;
   const click = (selector) =>
     evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const key = async (key, windowsVirtualKeyCode) => {
@@ -425,14 +426,11 @@ async function captureSuite(state) {
             ["support", "#"],
           ],
         );
-        const rejected = await request("Runtime.evaluate", {
-          expression:
-            'window.__TAURI_INTERNALS__.invoke("open_launcher_link", {link: "notAnAllowedLink"}).then(() => false, () => true)',
-          returnByValue: true,
-          awaitPromise: true,
-        });
         assert.equal(
-          rejected.result.value,
+          await evaluate(
+            'window.__TAURI_INTERNALS__.invoke("open_launcher_link", {link: "notAnAllowedLink"}).then(() => false, () => true)',
+            true,
+          ),
           true,
           "Native IPC rejects identifiers outside the allowlist",
         );
@@ -591,6 +589,24 @@ async function captureSuite(state) {
         );
         assert.match(await readFile(settings, "utf8"), /^width = 1440$/m);
         await open("mods");
+        assert.deepEqual(
+          await evaluate(`[...document.querySelectorAll("#settingsTabMods [data-content-folder]")]
+            .filter(button => !button.disabled).map(button => button.dataset.contentFolder)`),
+          ["mods", "shaderpacks"],
+        );
+        for (const [serverId, content] of [
+          ["stale-instance", "mods"],
+          [distro.servers[0].id, "../common"],
+        ]) {
+          assert(
+            await evaluate(
+              `window.__TAURI_INTERNALS__.invoke("open_arcade_content_folder",
+              ${JSON.stringify({ serverId, content })}).then(() => false, () => true)`,
+              true,
+            ),
+          );
+        }
+        await assert.rejects(stat(join(profile, "game/instances")), { code: "ENOENT" });
         await capture("mods", "#settingsTabMods");
         await click(".settingsSwitchServerButton");
         assert(await evaluate('document.querySelector(".arcade-servers").open'));

@@ -127,8 +127,8 @@ export async function mountPreferences(home) {
           <div id="settingsModsContainer" class="sa-equipment-rack" data-sa-label="RACK // MÓDULOS DEL PACK">
             <div class="sa-equipment-panel sa-equipment-panel-external">
               <h3 class="settingsModsHeader sa-rack-heading">Mods Adicionales</h3>
-              <button type="button" id="settingsDropinFileSystemButton" aria-describedby="workspace-local-mods" disabled>Agregar Mods</button>
-              <p id="workspace-local-mods">Los mods locales y shaderpacks no están disponibles en este corte.</p>
+              <button type="button" id="settingsDropinFileSystemButton" data-content-folder="mods" aria-describedby="workspace-local-mods" disabled>Agregar Mods</button>
+              <p id="workspace-local-mods">Abre la carpeta de mods de este servidor.</p>
             </div>
             <div class="sa-mod-bank" data-sa-required-lock-slot>
               <h3 class="settingsModsHeader sa-rack-heading">Mods Requeridos</h3>
@@ -137,6 +137,10 @@ export async function mountPreferences(home) {
             <div class="sa-mod-bank">
               <h3 class="settingsModsHeader sa-rack-heading">Mods Opcionales</h3>
               <div id="settingsOptModsContent" data-optional></div>
+            </div>
+            <div id="settingsShadersContainer" class="sa-equipment-panel sa-equipment-panel-shaders" data-sa-rack="shaderpacks">
+              <h3 class="settingsModsHeader sa-rack-heading">Shaderpacks</h3>
+              <button type="button" id="settingsShaderpackButton" data-content-folder="shaderpacks" aria-label="Agregar paquete de shaders" disabled>+</button>
             </div>
           </div>`,
         )}
@@ -213,6 +217,21 @@ export async function mountPreferences(home) {
   const form = section.querySelector("#settingsContainer");
   const mods = form.querySelector("#settingsTabMods");
   const status = form.querySelector(".workspace-status");
+  const contentFolders = [...mods.querySelectorAll("[data-content-folder]")];
+  for (const button of contentFolders) {
+    button.addEventListener("click", async () => {
+      status.textContent = "";
+      try {
+        await invoke("open_arcade_content_folder", {
+          serverId: mods.dataset.serverId,
+          content: button.dataset.contentFolder,
+        });
+      } catch (error) {
+        status.textContent =
+          typeof error === "string" ? error : "No se pudo abrir la carpeta del servidor.";
+      }
+    });
+  }
   const saveButton = form.querySelector('[type="submit"]');
   const settingsTrigger = home.root.querySelector('[data-sa-open="settings"]');
   const modsTrigger = home.root.querySelector('[data-sa-open="mods"]');
@@ -321,6 +340,8 @@ export async function mountPreferences(home) {
   ).href;
 
   home.renderModules = (server) => {
+    mods.dataset.serverId = server?.id ?? "";
+    for (const button of contentFolders) button.disabled = !server;
     if (javaServerId !== server?.id) {
       javaServerId = server?.id;
       javaServer.textContent = server?.name || "Sin servidor seleccionado";
