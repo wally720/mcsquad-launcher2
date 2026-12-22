@@ -1,5 +1,11 @@
 # Decisiones técnicas
 
+## ADR-008 — Selección de Java mediante diálogo nativo (aceptada para Windows)
+
+Se usa [Tauri Dialog](https://v2.tauri.app/plugin/dialog/) fijado a `2.9.0`, sin bindings JavaScript ni permisos de diálogo/archivos agregados al renderer. El comando propio acepta solo acción e ID de servidor y delega la elección de archivo al diálogo en Rust. Se descarta recibir una ruta libre por IPC y se evita mantener código de diálogo Win32/COM en el launcher. La ruta canónica queda en el perfil local; se vuelve a validar contra el catálogo, plataforma y arquitectura cuando se lanza el juego. No se ejecuta el archivo para validarlo; el usuario debe elegir una instalación de confianza. Un ejecutable manual que deja de ser válido no se reemplaza por otro en silencio.
+
+El plugin y `tauri-plugin-fs` `2.8.0` son MIT OR Apache-2.0; `rfd` `0.18.0` es MIT. El plugin es dependencia de Windows y usa el selector del sistema, sin cambiar el stack ni agregar capacidades de sistema de archivos.
+
 ## ADR-007 — Portar primero la presentación original (aceptada)
 
 Se ratifica ADR-001 sin excepciones a ADR-005/006. La prueba del fatal y la reconstrucción de Inicio no validaron que el frontend original pudiera ejecutarse en Tauri. El [análisis del original](FRONTEND_AUDIT.md) separa presentación y dependencias del escritorio. Primero demostrar en WebView2 una vista original autorizada con datos sintéticos, después integrar el IPC existente. La prueba aislada no cierra F1. No sustituir presentación por aproximaciones sin obstáculo concreto y decisión explícita. Se conserva el núcleo y se reemplaza el orden A–D por [P0–P4](ARCADE_ROADMAP.md).

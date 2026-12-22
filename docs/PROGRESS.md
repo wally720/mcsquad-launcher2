@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Elegir Java por servidor en Windows
+
+- `5097b9e63db85edb974176b90490d5142fd95597`: Ajustes QA abre el selector de archivos nativo. Rust valida la instalación local y el rango del servidor activo sin ejecutar Java; una selección de `javaw.exe` se normaliza a `java.exe`. Se guarda al confirmar el diálogo; «Usar selección automática» retira solo la preferencia activa. Al jugar, los modos unido y desacoplado revalidan la selección, y si dejó de servir, devuelven el diagnóstico sin instalar ni elegir otro runtime en silencio. [ADR-008](DECISIONS.md#adr-008--selección-de-java-mediante-diálogo-nativo-aceptada-para-windows) registra los límites y licencias.
+- [QA Windows](UI05_P4_VISUAL.md#selector-nativo-de-java): WebView2 + selector nativo pasaron cancelación, rechazo de Java 25 en un pack de Java 21, elección compatible, persistencia tras reiniciar y retorno a automático. Formato, Clippy, 51 pruebas de biblioteca, 8 del binario y `npm run check` pasaron. Los ejecutables eran fixtures; no se ejecutó Minecraft en este corte.
+- **Siguiente:** opciones JVM seguras (sin texto arbitrario convertido en flags), y prueba con Minecraft real usando selección y memoria personalizadas desde el candidato Windows. No se incorporaron permisos de diálogo ni de archivos al renderer. Otras plataformas siguen fuera de esta validación.
+
 ### P4 · Memoria JVM por servidor en Windows
 
 - `ca738cbb866d1052762cea8ed4bd3a65641ef45d`: Java en Ajustes QA permite elegir memoria inicial y máxima en MiB por servidor o volver a automático. **Hecho** guarda el cambio con el resto de los ajustes; Escape o cambiar de servidor descarta el borrador de memoria. El modo automático conserva el dimensionamiento anterior de la JVM para perfiles sin personalización.

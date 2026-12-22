@@ -63,7 +63,7 @@ La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del
 
 ## Acerca de y Java
 
-`49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. El [corte siguiente](#memoria-jvm-por-servidor) añadió la edición de RAM, no la selección de ejecutable ni las opciones JVM avanzadas.
+`49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. Los cortes posteriores añadieron [edición de RAM](#memoria-jvm-por-servidor) y [selección de ejecutable](#selector-nativo-de-java); las opciones JVM avanzadas siguen pendientes.
 
 «Acerca de» presenta la versión real del binario QA (`0.0.0`, no una versión de release). Java usó metadatos locales sintéticos para 21, cambió de servidor a un rango de Java 25, anticipó el aprovisionamiento y detectó Temurin gestionado al reabrir la pestaña tras sembrar un fixture. No ejecutó Java, no escribió en el directorio de runtimes al consultarlo y no abrió un juego. Los datos de RAM son recomendaciones de Nebula, no preferencias aplicadas.
 
@@ -75,6 +75,12 @@ Evidencia local: `.atl/arcade-info-comparison/{electron,webview}-{about,java}.{p
 
 - **WebView2:** el modo `info` rechazó inicial > máxima sin alterar el TOML; guardó 2048/3072 MiB en el servidor principal y 1024/2048 MiB en el secundario. Cambiar de servidor descartó un borrador. Tras reiniciar, volver a automático eliminó solo la preferencia del secundario. Evidencia local: `.atl/arcade-heap-comparison/webview-java.{png,json}`. Se repite como el modo `info` anterior, usando un perfil nuevo.
 - **Java real:** la prueba `launches_java_with_the_configured_heap` (con `MCSQUAD_TEST_JAVA` y `--ignored`) verificó los tamaños inicial y máximo de HotSpot en el proceso y la eliminación del archivo temporal de argumentos. El plan NeoForge con fixture también verificó que los flags preceden a la clase principal y se omiten cuando no hay personalización. No se abrió Minecraft ni se usaron cuentas.
+
+## Selector nativo de Java
+
+`5097b9e`: el botón «Elegir ejecutable» usa el diálogo nativo de Windows. El renderer muestra el modo elegido y la versión mayor, no la ruta; el control se guarda al confirmar, a diferencia del borrador de RAM. El estado automático se restaura por servidor. La validación no garantiza la autenticidad del binario: se debe elegir una instalación de Java de confianza.
+
+El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -java-picker2 picker` verificó el diálogo real con un perfil sintético: cancelar o elegir Java 25 conservó el TOML, elegir `javaw.exe` de Java 21 guardó su `java.exe` local, y al reiniciar se conservó la elección hasta volver a automático. La prueba controla solo el diálogo con título y PID de la aplicación QA. Navegación con foco de vuelta a Ajustes y cierre normal en ambos arranques. Evidencia local en `.atl/arcade-picker-comparison/webview-picker.{png,json}`. Usar un identificador nuevo al repetir. No se ejecutó un juego ni los binarios sintéticos.
 
 ## Repetir
 
