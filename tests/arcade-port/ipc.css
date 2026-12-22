@@ -2,6 +2,33 @@
   position: relative;
 }
 
+.arcade-frame .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arcade-frame .window-actions {
+  flex: none;
+}
+
+.arcade-frame button svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  vertical-align: middle;
+}
+
+.arcade-frame button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.arcade-frame button[data-close]:not(:disabled):hover {
+  background: #b92b36;
+}
+
 .port-ipc main {
   min-height: 0;
 }

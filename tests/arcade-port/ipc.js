@@ -3,6 +3,7 @@ import { startLauncher } from "../../src/startup.js";
 import { mountAccess } from "./access.js";
 import { mountPreferences } from "./preferences.js";
 import startupMarkup from "./startup.html?raw";
+import frameMarkup from "./window-frame.html?raw";
 import "../../src/style.css";
 import "./ipc.css";
 import "./squad-arcade-startup.css";
@@ -33,7 +34,7 @@ export async function mountIpcHome(home) {
     serverSelect.focus();
   });
   serverDialog.addEventListener("close", () => home.openServer.focus());
-  document.querySelector(".titlebar").replaceWith(page.querySelector(".titlebar"));
+  document.querySelector(".titlebar").outerHTML = frameMarkup;
   document.querySelector("main").replaceWith(page.querySelector("main"));
   document.body.classList.add("port-ipc");
   document.querySelector('#startup-status > [role="status"]').outerHTML = startupMarkup;

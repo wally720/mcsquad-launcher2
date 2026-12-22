@@ -1,0 +1,8 @@
+{
+  "identifier": "com.mcsquad.arcade-frame-qa",
+  "mainBinaryName": "mcsquad-arcade-frame-qa",
+  "build": {
+    "beforeBuildCommand": "npm run build -- tests/arcade-port --mode arcade-ipc --outDir ../../src-tauri/target/arcade-frame-dist --assetsInlineLimit 0",
+    "frontendDist": "target/arcade-frame-dist"
+  }
+}

@@ -2,6 +2,15 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Marco propio y controles nativos de ventana
+
+El build integrado de QA conserva el alto de 22 px y conecta minimizar, maximizar, restaurar y cerrar al puente existente, con iconos propios y foco visible. No incorpora el marco heredado ni cambia la entrada normal.
+
+- `npm run tauri -- build --debug --no-bundle --config tests/arcade-port/frame.conf.json` genera `src-tauri/target/debug/mcsquad-arcade-frame-qa.exe`.
+- `tests/arcade-frame-window.ps1 -Exe src-tauri/target/debug/mcsquad-arcade-frame-qa.exe`: **PASS** en Windows/WebView2. UI Automation invocó los controles; Win32 confirmó maximización, restauración y minimización, y Cerrar terminó el proceso con código 0. Se usó el estado de error forzado, sin cuenta.
+
+No se comprobó el arrastre ni se certificó la paridad visual o de controles en macOS y Linux.
+
 ### P4 · Selección de mods opcionales por servidor
 
 Mods permite cambiar los módulos Forge opcionales del catálogo activo. Rust rechaza módulos obligatorios, hijos indisponibles y cambios para otro servidor. La selección se guarda por servidor y llega al mismo plan NeoForge en los modos unido y desacoplado. No cambia la reparación de artefactos: puede descargar un mod desactivado, pero el plan no lo carga.
