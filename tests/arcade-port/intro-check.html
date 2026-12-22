@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arcade intro regression</title>
+    <link rel="stylesheet" href="./squad-arcade-intro.css" />
+  </head>
+  <body>
+    <output id="result">Pending</output>
+    <script type="module">
+      import markup from "./intro.html?raw";
+      import { createIntro } from "./intro.js";
+
+      const result = document.querySelector("#result");
+      const assert = (condition, message) => {
+        if (!condition) {
+          result.textContent = `FAIL: ${message}`;
+          throw new Error(message);
+        }
+      };
+
+      assert(matchMedia("(prefers-reduced-motion: reduce)").matches, "Requires reduced motion");
+      result.insertAdjacentHTML("afterend", markup);
+      const root = document.querySelector("#welcomeContainer");
+      const button = root.querySelector("[data-sai-continue]");
+      const optOut = root.querySelector("[data-sai-opt-out]");
+      root.querySelector(".sai-seal").src = new URL(
+        "./assets/images/SealCircle.png",
+        import.meta.url,
+      ).href;
+      root.querySelector("audio").src = new URL(
+        "./assets/audio/intro-tormenta-arcade.wav",
+        import.meta.url,
+      ).href;
+      let continued = 0;
+      let saves = 0;
+      const intro = createIntro(
+        root,
+        () => {
+          continued += 1;
+          root.remove();
+        },
+        () => (saves += 1),
+      );
+      intro.start();
+      assert(root.hasAttribute("data-final"), "Reduced motion should skip the animation");
+      assert(button.disabled && optOut.parentElement.hidden, "Must wait for the launcher");
+      intro.setRuntimeReady();
+      assert(document.activeElement === button, "Continue should receive focus when ready");
+      optOut.checked = true;
+      button.click();
+      button.click();
+      assert(continued === 1 && saves === 1 && !root.isConnected, "Continue and opt-out run once");
+      result.textContent = "PASS: Arcade intro regression";
+    </script>
+  </body>
+</html>

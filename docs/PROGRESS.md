@@ -2,9 +2,19 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Intro original y regresión de teclado
+
+Se incorpora el primer corte de la intro: plantilla adaptada de `app/welcome.ejs`, lógica visual de `app/assets/js/scripts/welcome.js`, CSS y WAV originales de `bb83228`. El CSS y el WAV coinciden con los objetos Git de referencia. Este corte no incorpora el marco ni cambia la entrada normal.
+
+- El botón Continuar conserva el bloqueo hasta que el launcher esté listo y recibe el foco al habilitarse si nadie lo movió. El caso importa especialmente con movimiento reducido, cuando la intro termina antes de que responda el arranque.
+- `npm run dev -- tests/arcade-port --host 127.0.0.1 --port 4178 --strictPort` y `/intro-check.html` en Edge con movimiento reducido: `PASS: Arcade intro regression`. Comprueba espera, foco, continuación y guardado simulado una sola vez.
+- `npm run tauri -- build --debug --no-bundle --config tests/arcade-port/p4.conf.json` compiló el borrador integrado local con el WAV empaquetado. No se abrió la ventana P4 ni se comprobó audio real o persistencia nativa en este corte.
+
+**Siguiente:** validar la intro integrada en WebView2 y continuar con las pantallas restantes de P4. La prueba aislada no sustituye el corte de paridad.
+
 ### P4 · Autorización del material propio y revisión de los bloques heredados
 
-Base `6aa5e9e`, rama `codex/port-frontend-original`. El borrador local incorpora marco, intro, acceso, overlays, cuenta, Mods y Ajustes en el build QA. Su código y recursos quedan sin commit; esta entrada no certifica el port ni modifica la entrada normal.
+Base de revisión `6aa5e9e`, rama `codex/port-frontend-original`. El borrador local incorporaba marco, intro, acceso, overlays, cuenta, Mods y Ajustes en el build QA. Esta revisión no certificó el port ni modificó la entrada normal.
 
 El titular ratificó la autorización de uso, adaptación y subida para todo el material de su autoría en MCSquad, no solo para Inicio. Esto incluye el audio propio de Arcade y no requiere confirmaciones por archivo. Sigue vigente ADR-006 para el código de terceros y se conservan los avisos legales aplicables.
 
@@ -14,7 +24,7 @@ El titular ratificó la autorización de uso, adaptación y subida para todo el 
 | Pantallas mixtas y audio | `overlay.ejs`, `settings.ejs`, `loginOptions.ejs` y `waiting.ejs` preceden al cambio Arcade `e5b76fe`; falta separar bloques propios de heredados. El WAV se incorporó en `e5b76fe`, coincide con el objeto Git de la referencia y queda cubierto por la autorización ratificada para el audio propio. |
 | Rust | `cargo test --manifest-path src-tauri/Cargo.toml --locked --bin mcsquad-launcher`: 5 aprobadas, incluidas preferencias y proyección de módulos, sobre el borrador local. No se ejecutó la ventana P4 ni se validó fidelidad visual. |
 
-**Siguiente:** incorporar el material propio, incluido el WAV, y separar el código heredado excluido sin rediseñar Arcade. Después ejecutar QA nativo por pantalla y actualizar la matriz. P3 sigue siendo el último corte validado.
+Los bloques restantes del borrador requieren la validación nativa por pantalla y la actualización de la matriz. P3 sigue siendo el último corte integrado validado.
 
 ### P3 · Inicio original integrado y NeoForge verificado
 
