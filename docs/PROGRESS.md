@@ -2,17 +2,19 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
-### P4 · Borrador local retenido por procedencia
+### P4 · Autorización del material propio y revisión de los bloques heredados
 
 Base `6aa5e9e`, rama `codex/port-frontend-original`. El borrador local incorpora marco, intro, acceso, overlays, cuenta, Mods y Ajustes en el build QA. Su código y recursos quedan sin commit; esta entrada no certifica el port ni modifica la entrada normal.
 
+El titular ratificó la autorización de uso, adaptación y subida para todo el material de su autoría en MCSquad, no solo para Inicio. Esto incluye el audio propio de Arcade y no requiere confirmaciones por archivo. Sigue vigente ADR-006 para el código de terceros y se conservan los avisos legales aplicables.
+
 | Bloque | Evidencia y límite |
 |---|---|
-| Marco y CSS base | `tests/arcade-port/frame.html` comparte marcado con `app/frame.ejs` de la referencia fijada `bb83228` (alta `582ea96`). `legacy-shell.css` conserva reglas de marco de `app/assets/css/launcher.css`. Ambos estaban excluidos en P0–P1. El aviso MIT del borrador no modifica ADR-006. |
-| Pantallas mixtas y audio | `overlay.ejs`, `settings.ejs`, `loginOptions.ejs` y `waiting.ejs` preceden al cambio Arcade `e5b76fe`; falta separar bloques propios de heredados. El WAV del borrador coincide con el objeto Git de la referencia, pero esa coincidencia no acredita permiso de redistribución. |
+| Marco y CSS base | `tests/arcade-port/frame.html` comparte marcado con `app/frame.ejs` de la referencia fijada `bb83228` (alta `582ea96`, atribuida en Git a Daniel Scalzi). `legacy-shell.css` conserva reglas de marco de `app/assets/css/launcher.css`. El aviso MIT del borrador no modifica ADR-006. |
+| Pantallas mixtas y audio | `overlay.ejs`, `settings.ejs`, `loginOptions.ejs` y `waiting.ejs` preceden al cambio Arcade `e5b76fe`; falta separar bloques propios de heredados. El WAV se incorporó en `e5b76fe`, coincide con el objeto Git de la referencia y queda cubierto por la autorización ratificada para el audio propio. |
 | Rust | `cargo test --manifest-path src-tauri/Cargo.toml --locked --bin mcsquad-launcher`: 5 aprobadas, incluidas preferencias y proyección de módulos, sobre el borrador local. No se ejecutó la ventana P4 ni se validó fidelidad visual. |
 
-**Siguiente:** aislar los bloques propios acreditados y decidir la adaptación mínima para los heredados excluidos antes de incorporarlos. Mantener el WAV fuera mientras no se acredite su permiso. Después ejecutar QA nativo por pantalla y actualizar la matriz. P3 sigue siendo el último corte validado.
+**Siguiente:** incorporar el material propio, incluido el WAV, y separar el código heredado excluido sin rediseñar Arcade. Después ejecutar QA nativo por pantalla y actualizar la matriz. P3 sigue siendo el último corte validado.
 
 ### P3 · Inicio original integrado y NeoForge verificado
 
