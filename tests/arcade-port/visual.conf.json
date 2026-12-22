@@ -1,0 +1,8 @@
+{
+  "identifier": "com.mcsquad.arcade-visual-qa",
+  "mainBinaryName": "mcsquad-arcade-visual-qa",
+  "build": {
+    "beforeBuildCommand": "npm run build -- tests/arcade-port --mode arcade-ipc --outDir ../../src-tauri/target/arcade-visual-dist --assetsInlineLimit 0",
+    "frontendDist": "target/arcade-visual-dist"
+  }
+}

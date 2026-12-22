@@ -1,7 +1,7 @@
 const { app, BrowserWindow } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const [source, destination] = process.argv.slice(2);
+const [source, destination, suite = "home"] = process.argv.slice(2);
 if (!source || !destination)
   throw new Error("Pass the clean Electron reference directory and output directory.");
 const output = path.resolve(destination);
@@ -30,20 +30,27 @@ const expires = Date.now() + 86400000;
 fs.writeFileSync(
   path.join(root, "config.json"),
   JSON.stringify({
-    settings: { launcher: { showIntro: false, theme: "overworld" } },
+    settings: { launcher: { showIntro: suite === "intro", theme: "overworld" } },
     selectedServer: distro.servers[0].id,
-    selectedAccount: uuid,
-    authenticationDatabase: {
-      [uuid]: {
-        uuid,
-        displayName: "ArcadeQA",
-        username: "ArcadeQA",
-        type: "microsoft",
-        accessToken: "synthetic",
-        expiresAt: expires,
-        microsoft: { access_token: "synthetic", refresh_token: "synthetic", expires_at: expires },
-      },
-    },
+    selectedAccount: suite === "signed-out" ? null : uuid,
+    authenticationDatabase:
+      suite === "signed-out"
+        ? {}
+        : {
+            [uuid]: {
+              uuid,
+              displayName: "ArcadeQA",
+              username: "ArcadeQA",
+              type: "microsoft",
+              accessToken: "synthetic",
+              expiresAt: expires,
+              microsoft: {
+                access_token: "synthetic",
+                refresh_token: "synthetic",
+                expires_at: expires,
+              },
+            },
+          },
   }),
 );
 require(path.resolve(source, "index.js"));
@@ -61,6 +68,67 @@ app
     await evalJS(
       "document.body.style.backgroundImage = \"url('assets/images/backgrounds/0.jpg')\"",
     );
+    if (suite !== "home") {
+      await wc.debugger.sendCommand("Emulation.setEmulatedMedia", {
+        features: [{ name: "prefers-reduced-motion", value: "reduce" }],
+      });
+      const click = (selector) =>
+        evalJS(`document.querySelector(${JSON.stringify(selector)}).click()`);
+      const visible = (selector) =>
+        evalJS(`Boolean(document.querySelector(${JSON.stringify(selector)})?.checkVisibility())`);
+      async function waitVisible(selector) {
+        for (let i = 0; i < 50; i++) {
+          if (await visible(selector)) return;
+          await delay(100);
+        }
+        throw new Error(`Reference screen not visible: ${selector}`);
+      }
+      async function capture(name, selector) {
+        await waitVisible(selector);
+        await delay(1100);
+        const metrics = await evalJS(`(() => {
+          const { x, y, width, height } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+          return {
+            viewport: [innerWidth, innerHeight, devicePixelRatio],
+            surface: [x, y, width, height],
+          };
+        })()`);
+        if (metrics.viewport.join() !== "980,552,1.25") throw new Error(JSON.stringify(metrics));
+        const shot = await wc.debugger.sendCommand("Page.captureScreenshot", { format: "png" });
+        fs.writeFileSync(
+          path.join(output, `electron-${name}.png`),
+          Buffer.from(shot.data, "base64"),
+        );
+        fs.writeFileSync(
+          path.join(output, `electron-${name}.json`),
+          JSON.stringify(metrics, null, 2),
+        );
+        console.log(`PASS Electron ${name}: ${metrics.surface.join(", ")}`);
+      }
+      if (suite === "p4") {
+        await waitVisible(".squad-arcade");
+        await click("[data-sa-select-server]");
+        await capture("server", "#serverSelectContent");
+        await click("#serverSelectCancel");
+        await delay(600);
+        await click('nav [data-sa-open="settings"]');
+        await waitVisible("#settingsContainer");
+        await click("#settingsNavMinecraft");
+        await capture("settings", "#settingsTabMinecraft");
+        await click("#settingsNavMods");
+        await capture("mods", "#settingsTabMods");
+        await click("#settingsNavAccount");
+        await capture("account", "#settingsTabAccount");
+      } else if (suite === "signed-out") {
+        await capture("signed-out", "#loginOptionsContainer");
+      } else if (suite === "intro") {
+        await capture("intro", "#welcomeContainer");
+      } else {
+        throw new Error(`Unknown reference suite: ${suite}`);
+      }
+      app.quit();
+      return;
+    }
     for (const motion of ["no-preference", "reduce"]) {
       await wc.debugger.sendCommand("Emulation.setEmulatedMedia", {
         features: [{ name: "prefers-reduced-motion", value: motion }],

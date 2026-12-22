@@ -1,0 +1,35 @@
+# P4 · Comparación visual Windows pendiente de paridad
+
+**Inicio conserva sus cinco rectángulos principales, pero Acceso, Servidores, Cuenta, Ajustes y Mods aún difieren del original.** No sustituir la entrada normal con este resultado.
+
+## Condiciones
+
+- Referencia: Electron v1.1.12, `bb83228`, ejecutado desde la copia de QA ya preparada. Se reutilizó la captura estable de Inicio; se capturaron seis pantallas adicionales, con perfiles sintéticos.
+- Candidato: WebView2 del frontend de `59b0ef8` exportado del índice, sin trabajo local ajeno, y nueva pasada con las dos correcciones de esta revisión. Ambas: 980 × 552 CSS, escala 125 %, PNG 1225 × 690 y Overworld. Se compararon estados estáticos; en Electron se aplicó movimiento reducido después de iniciar, por lo que no se acredita fidelidad de la animación.
+- Evidencia local: `.atl/arcade-p4-comparison/`, retoma `retake/` y referencia de Inicio en `.atl/arcade-port-evidence/electron-reduce.{png,json}`. Se revisaron las imágenes completas; las medidas son CSS salvo que se indiquen píxeles físicos. No se incluyeron capturas ni perfiles en Git.
+
+## Diferencias por pantalla
+
+| Pantalla | Observación y trabajo pendiente |
+|---|---|
+| Marco | Ambos reservan 22 px. Difieren la posición del título, la intensidad del fondo y el aspecto de los iconos. En Windows el arrastre desplazó `(84,54)` píxeles físicos tanto desde el título como desde el tramo vacío, sin redimensionar. No cubre otras plataformas. |
+| Preparación | No se capturó la transición equivalente de Electron en este corte. WebView2 dejaba una franja de 22 px debajo del marco por aplicar el desplazamiento dos veces. Corregido: la superficie volvió de `(0,44,980,508)` a `(0,22,980,530)`. |
+| Intro | Ambas ocupan `(0,22,980,530)` y se compararon con Continuar habilitado. WebView2 muestra la marca en una línea y Electron en dos; difieren tipografía, posición del sello y espaciado. La preferencia de no volver a mostrar es visible en la captura QA, no en la captura original. |
+| Acceso | Electron ocupa los 980 × 530 px con un fondo más oscuro y botón Microsoft con icono. QA muestra un bloque de 310 × 101,2 px, fondo más claro, encabezado partido y botón simple. |
+| Inicio | Delta 0 px CSS en marquesina, cartucho, P1, Jugar y pie. Jugar coincide en `(22,420,936,84)`. Persisten el cambio de tipografía y salto del título, la etiqueta `QA`, los remplazos del icono y avatar, y la falta de datos de estado en vivo. |
+| Servidores | El contenido original mide 386,6 × 397,5 px, con tarjetas y fondo desenfocado. QA mide 238,4 × 156,8 px y usa un selector nativo con fondo oscurecido. Confirmación y cancelación ya probadas, no fidelidad. |
+| Cuenta | El destino original del botón ocupa el espacio de Ajustes: barra lateral, tarjeta de Microsoft, avatar y acción de agregar. QA abre un diálogo de 213,7 × 220,4 px sobre Inicio. Son los destinos equivalentes del botón, no el mismo tipo de overlay. |
+| Ajustes de Minecraft | Electron usa una pestaña de 766 × 530 px junto a la navegación lateral. QA usa un formulario modal de 401,7 × 350 px. Persisten controles y jerarquía distintos. |
+| Mods | Electron coloca grupos requeridos y opcionales en paralelo, junto con servidor y mods adicionales. QA usa un diálogo vertical de 312,3 × 481,6 px. Se corrigió que el foco inicial saltara hasta los opcionales: ahora abre arriba (`scrollTop = 0`). Los nombres de módulos no se usaron como criterio visual. |
+| Error de distribución | Solo se capturó el error forzado de WebView2 en este corte; no hay par comparable de Electron. El mensaje aparece fuera de preparación y tiene un botón de cierre. |
+
+## Repetir
+
+```powershell
+npm run tauri -- build --debug --no-bundle --config tests/arcade-port/visual.conf.json
+node tests/arcade-p4-visual.mjs .atl/arcade-p4-comparison
+npm run tauri -- build --debug --no-bundle --config tests/arcade-port/frame.conf.json
+& tests/arcade-frame-drag.ps1 -Exe src-tauri/target/debug/mcsquad-arcade-frame-qa.exe
+```
+
+El comparador requiere un perfil QA nuevo y el puerto local 8451 libre; no sobreescribe un perfil existente. Para la referencia, usar el ejecutable Electron de la copia de consulta con `tests/arcade-reference.cjs <copia> <salida> <p4|signed-out|intro>`, un modo por proceso. El arrastre no envía eventos si cambia el foco fuera de la ventana de QA.

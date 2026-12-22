@@ -2,6 +2,15 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Comparación visual y arrastre en Windows
+
+[Comparación por pantalla](UI05_P4_VISUAL.md) con Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %. Se reutilizó Inicio y se capturaron seis pantallas más del original y nueve estados de QA. Inicio conserva cinco rectángulos con delta 0 CSS; la apariencia de Acceso, los selectores y Ajustes/Mods aún no tiene paridad.
+
+- La segunda pasada de `tests/arcade-p4-visual.mjs` pasó los nueve estados sin scroll del documento: preparación pegada al marco en y=22 y Mods al inicio (`scrollTop = 0`).
+- `tests/arcade-frame-drag.ps1` pasó desde el título y el espacio vacío: `(84,54)` píxeles físicos en ambos casos, sin redimensionar. No se repitió la prueba de los cuatro botones.
+
+**Siguiente:** recuperar la composición original de Acceso y de las pantallas de Cuenta, Ajustes y Mods usando estas parejas como referencia. No sustituir todavía la entrada normal.
+
 ### P4 · Marco propio y controles nativos de ventana
 
 El build integrado de QA conserva el alto de 22 px y conecta minimizar, maximizar, restaurar y cerrar al puente existente, con iconos propios y foco visible. No incorpora el marco heredado ni cambia la entrada normal.

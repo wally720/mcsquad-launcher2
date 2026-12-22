@@ -29,7 +29,7 @@ export async function mountPreferences(home) {
     </dialog>
     <dialog id="arcade-mods" aria-labelledby="arcade-mods-title">
       <form method="dialog">
-        <h3 id="arcade-mods-title">Mods del catálogo</h3>
+        <h3 id="arcade-mods-title" tabindex="-1" autofocus>Mods del catálogo</h3>
         <p></p>
         <h4>Requeridos</h4><ul data-required></ul>
         <h4>Opcionales</h4><ul data-optional></ul>
