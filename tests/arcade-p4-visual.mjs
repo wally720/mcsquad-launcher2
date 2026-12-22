@@ -10,7 +10,7 @@ const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
-assert(["all", "access"].includes(suite), "Invalid visual suite");
+assert(["all", "access", "server"].includes(suite), "Invalid visual suite");
 const output = resolve(destination);
 const profile = join(process.env.LOCALAPPDATA, `com.mcsquad.arcade-visual-qa${suffix}`);
 const endpoint = "http://127.0.0.1:8451/json/list";
@@ -45,21 +45,34 @@ async function until(probe, description) {
 }
 
 async function captureSuite(state) {
-  await writeFile(
-    join(profile, "settings.toml"),
-    `[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
-  );
-  await writeFile(
-    registry,
-    JSON.stringify(
-      state === "ready" || state === "keyboard"
-        ? {
-            profiles: { [id]: { id, name: "ArcadeQA" } },
-            ...(state === "ready" && { selected: id }),
-          }
-        : { profiles: {} },
-    ),
-  );
+  const serverId = "qa-secondary";
+  const settings = join(profile, "settings.toml");
+  if (state === "server-flow") {
+    distro.servers.push({
+      ...distro.servers[0],
+      id: serverId,
+      name: "QA secondary",
+      description: "Secondary server description",
+      mainServer: false,
+    });
+    await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
+  }
+  if (state !== "server-restart") {
+    const chosen = state === "server-flow" ? 'selected_server = "AxiosMC-1.21.1"\n' : "";
+    await writeFile(
+      settings,
+      `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
+    );
+    const signedIn = state === "ready" || state.startsWith("server");
+    await writeFile(
+      registry,
+      JSON.stringify(
+        signedIn || state === "keyboard"
+          ? { profiles: { [id]: { id, name: "ArcadeQA" } }, ...(signedIn && { selected: id }) }
+          : { profiles: {} },
+      ),
+    );
+  }
   const app = spawn(
     resolve("src-tauri/target/debug/mcsquad-arcade-visual-qa.exe"),
     state === "fatal" ? ["--preview-startup-error"] : [],
@@ -101,6 +114,15 @@ async function captureSuite(state) {
     (await request("Runtime.evaluate", { expression, returnByValue: true })).result.value;
   const click = (selector) =>
     evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const key = async (key, windowsVirtualKeyCode) => {
+    const params = { key, code: key, windowsVirtualKeyCode };
+    await request("Input.dispatchKeyEvent", {
+      ...params,
+      type: "keyDown",
+      ...(key === "Enter" && { text: "\r" }),
+    });
+    await request("Input.dispatchKeyEvent", { ...params, type: "keyUp" });
+  };
   async function capture(screen, selector) {
     const target = JSON.stringify(selector);
     await until(() => evaluate(`document.querySelector(${target})?.checkVisibility()`), screen);
@@ -142,6 +164,13 @@ async function captureSuite(state) {
       );
     }
     if (screen === "mods") assert.equal(metrics.surfaceScroll, 0, "Mods must open at the top");
+    if (screen === "server" && suite === "server") {
+      const reference = JSON.parse(await readFile(join(output, "electron-server.json"), "utf8"));
+      assert.deepEqual(metrics.viewport, reference.viewport);
+      assert(
+        metrics.surface.every((value, index) => Math.abs(value - reference.surface[index]) <= 1),
+      );
+    }
     if (screen === "ready") {
       assert.equal(metrics.title.toLowerCase(), name.toLowerCase());
       assert.equal(metrics.description, description);
@@ -202,20 +231,69 @@ async function captureSuite(state) {
       }
     } else if (state === "intro") {
       await capture("intro", "#welcomeContainer[data-final]:has([data-sai-continue]:enabled)");
+    } else if (state.startsWith("server")) {
+      const opener = "[data-sa-select-server]";
+      const modal = ".arcade-servers";
+      const selected = () => evaluate(`document.querySelector('${modal} input:checked')?.value`);
+      const open = async () => {
+        await evaluate(`document.querySelector('${opener}').focus()`);
+        await key("Enter", 13);
+        assert(await evaluate(`document.querySelector('${modal}').open`));
+      };
+      await until(
+        () => evaluate(`document.querySelector('${opener}')?.checkVisibility()`),
+        "Home ready",
+      );
+      await open();
+      if (state === "server") {
+        await capture("server", `${modal}[open]`);
+      } else if (state === "server-restart") {
+        assert.equal(await selected(), serverId);
+        assert.equal(await evaluate("document.activeElement.value"), serverId);
+        console.log("PASS WebView2 restart: saved server card selected and focused.");
+      } else {
+        const before = await readFile(settings, "utf8");
+        const waitForFocus = () =>
+          until(
+            () =>
+              evaluate(`!document.querySelector('${modal}').open &&
+              document.activeElement === document.querySelector('${opener}')`),
+            "focus back on server picker",
+          );
+        for (const cancel of ["button", "escape"]) {
+          await key("ArrowDown", 40);
+          assert.equal(await selected(), serverId);
+          assert.equal(await readFile(settings, "utf8"), before);
+          if (cancel === "button") await click(`${modal} [value=cancel]`);
+          else await key("Escape", 27);
+          await waitForFocus();
+          assert.equal(await readFile(settings, "utf8"), before);
+          await open();
+          assert.equal(await selected(), "AxiosMC-1.21.1");
+        }
+        await key("ArrowDown", 40);
+        assert.equal(await selected(), serverId);
+        await key("Tab", 9);
+        assert.equal(await evaluate("document.activeElement.value"), "confirm");
+        await key("Enter", 13);
+        await until(
+          async () => /^selected_server = "qa-secondary"$/m.test(await readFile(settings, "utf8")),
+          "confirmed server persisted",
+        );
+        await waitForFocus();
+        assert.equal(
+          await evaluate('document.querySelector("[data-sa-server-name]").textContent'),
+          "QA secondary",
+        );
+        console.log(
+          "PASS WebView2 server: draft and both cancels unchanged; confirm saved and restored focus.",
+        );
+      }
     } else if (state === "keyboard") {
       await until(
         () => evaluate('document.querySelector("#open-saved-accounts")?.checkVisibility()'),
         "saved accounts available",
       );
-      const key = async (key, windowsVirtualKeyCode) => {
-        const params = { key, code: key, windowsVirtualKeyCode };
-        await request("Input.dispatchKeyEvent", {
-          ...params,
-          type: "keyDown",
-          ...(key === "Enter" && { text: "\r" }),
-        });
-        await request("Input.dispatchKeyEvent", { ...params, type: "keyUp" });
-      };
       const active = () => evaluate("document.activeElement.id");
       await evaluate('document.querySelector(".arcade-frame [data-close]").focus()');
       await key("Tab", 9);
@@ -254,7 +332,11 @@ async function captureSuite(state) {
 
 try {
   const states =
-    suite === "access" ? ["signed-out", "keyboard"] : ["ready", "signed-out", "intro", "fatal"];
+    suite === "server"
+      ? ["server", "server-flow", "server-restart"]
+      : suite === "access"
+        ? ["signed-out", "keyboard"]
+        : ["ready", "signed-out", "intro", "fatal"];
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());

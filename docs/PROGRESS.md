@@ -2,6 +2,14 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Selector de servidores con tarjetas en QA
+
+El selector de QA recupera la lista de tarjetas, la descripción y el fondo desenfocado. Con el mismo fixture a 980 × 552 CSS y 125 %, su rectángulo `(296,70; 88,25; 386,60; 397,50)` coincide con Electron v1.1.12. Aún difieren la tipografía, el sello local de respaldo y la sombra del diálogo.
+
+`node tests/arcade-p4-visual.mjs .atl/arcade-server-comparison -server server`: **PASS**. En WebView2, cambiar con flechas no escribió ajustes; Cancelar y Escape conservaron el servidor; Seleccionar guardó el nuevo servidor, volvió el foco al botón de origen y el reinicio restauró la tarjeta seleccionada y su foco al abrir. `cargo test --manifest-path src-tauri/Cargo.toml --locked --bin mcsquad-launcher`: 6 aprobadas. No se usaron cuentas reales.
+
+**Punto de pausa:** retomar con Cuenta y Ajustes/Mods. La entrada de producción, las pruebas multiplataforma y los borradores locales restantes no cambiaron.
+
 ### P4 · Composición original de Acceso en QA
 
 Se amplió Acceso al área completa bajo el marco, se recuperaron el fondo atenuado, el título centrado de una línea y el botón Microsoft con marca decorativa, sin cambiar IPC ni la entrada normal. En [la comparación puntual](UI05_P4_VISUAL.md#acceso--segunda-comparación) a 980 × 552 CSS y 125 %, la superficie coincidió exactamente. El botón conservó 256 × 50 CSS y quedó a 0,01 px de diferencia horizontal y 0,19 px vertical respecto a Electron v1.1.12. La fuente de sistema sigue difiriendo de Avenir.

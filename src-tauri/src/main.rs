@@ -115,6 +115,7 @@ impl ServerSummary {
 struct ServerChoice {
     id: String,
     name: String,
+    description: String,
 }
 
 #[tauri::command]
@@ -166,6 +167,7 @@ async fn initialize_launcher(
                 .map(|server| ServerChoice {
                     id: server.id.clone(),
                     name: server.name.clone(),
+                    description: server.description.clone(),
                 })
                 .collect();
             Ok(StartupStatus::Ready { server, servers })

@@ -47,7 +47,11 @@ export async function showAccounts(invoke, { server, servers }, home) {
   placeholder.disabled = true;
   serverSelect.replaceChildren(
     placeholder,
-    ...servers.map(({ id, name }) => new Option(name.trim() || id, id)),
+    ...servers.map(({ id, name, description }) => {
+      const option = new Option(name.trim() || id, id);
+      option.dataset.description = description ?? "";
+      return option;
+    }),
   );
   renderServer();
 

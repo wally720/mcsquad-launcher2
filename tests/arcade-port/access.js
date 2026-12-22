@@ -11,41 +11,67 @@ export function mountAccess(home) {
 
   const dialog = home.serverDialog;
   const select = dialog.querySelector("#arcade-server");
+  select.hidden = true;
+  dialog.classList.add("arcade-servers");
+  dialog.setAttribute("aria-labelledby", "arcade-server-title");
+  dialog.insertAdjacentHTML(
+    "beforeend",
+    `<form method="dialog">
+      <h3 id="arcade-server-title">Servidores Disponibles</h3>
+      <div class="arcade-server-cards" role="radiogroup" aria-labelledby="arcade-server-title"></div>
+      <div class="arcade-server-actions">
+        <button type="submit" value="confirm">Seleccionar</button>
+        <button type="submit" value="cancel">Cancelar</button>
+      </div>
+    </form>`,
+  );
   const form = dialog.querySelector("form");
-  const close = form.querySelector('button[type="submit"]');
-  const title = document.createElement("h3");
-  title.id = "arcade-server-title";
-  title.textContent = "Servidores disponibles";
-  form.prepend(title);
-  dialog.removeAttribute("aria-label");
-  dialog.setAttribute("aria-labelledby", title.id);
-  close.textContent = "Cancelar";
-  close.value = "cancel";
-  const confirm = document.createElement("button");
-  confirm.type = "submit";
-  confirm.value = "confirm";
-  confirm.textContent = "Confirmar";
-  form.append(confirm);
+  const cards = form.querySelector(".arcade-server-cards");
+  const confirm = form.querySelector('[value="confirm"]');
 
   home.serverChoiceEvent = "arcade-confirm-server";
-  let initialChoice;
-  home.openServer.addEventListener(
-    "click",
-    () => {
-      initialChoice = select.value;
-      dialog.returnValue = "";
-      confirm.disabled = !select.value;
-    },
-    { capture: true },
-  );
-  select.addEventListener("change", () => {
+  home.openServer.addEventListener("click", () => {
+    cards.replaceChildren(
+      ...Array.from(select.options)
+        .filter((option) => !option.disabled)
+        .map((option) => serverCard(option, option.value === select.value)),
+    );
+    cards.scrollTop = 0;
+    dialog.returnValue = "";
     confirm.disabled = !select.value;
+    dialog.showModal();
+    (cards.querySelector("input:checked") ?? cards.querySelector("input"))?.focus();
   });
+  cards.addEventListener("change", () => (confirm.disabled = false));
   dialog.addEventListener("close", () => {
-    if (dialog.returnValue !== "confirm") {
-      select.value = initialChoice;
-    } else if (select.value && select.value !== initialChoice) {
+    home.openServer.focus();
+    const choice = cards.querySelector("input:checked")?.value;
+    if (dialog.returnValue === "confirm" && choice && choice !== select.value) {
+      select.value = choice;
       select.dispatchEvent(new Event(home.serverChoiceEvent));
     }
   });
+}
+
+function serverCard(option, current) {
+  const card = document.createElement("label");
+  card.className = "arcade-server-card";
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "server";
+  radio.value = option.value;
+  radio.checked = current;
+  radio.setAttribute("aria-label", option.textContent);
+
+  const emblem = document.createElement("img");
+  emblem.alt = "";
+  emblem.src = new URL("./assets/images/SealCircle.png", import.meta.url).href;
+  const text = document.createElement("span");
+  const title = document.createElement("strong");
+  title.textContent = option.textContent;
+  const detail = document.createElement("small");
+  detail.textContent = option.dataset.description;
+  text.append(title, detail);
+  card.append(radio, emblem, text);
+  return card;
 }

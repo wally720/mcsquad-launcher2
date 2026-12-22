@@ -29,14 +29,11 @@
       result.after(main);
       $("#startup-status").hidden = false;
       const serverDialog = document.createElement("dialog");
-      serverDialog.innerHTML = '<form method="dialog"><button type="submit">Close</button></form>';
-      serverDialog.querySelector("form").prepend($("#arcade-server"));
+      serverDialog.append($("#arcade-server"));
       $("#accounts").append(serverDialog);
       const openServer = document.createElement("button");
       openServer.type = "button";
       $(".arcade").append(openServer);
-      openServer.addEventListener("click", () => serverDialog.showModal());
-      serverDialog.addEventListener("close", () => openServer.focus());
       const home = {
         root: $(".arcade"),
         openServer,
@@ -50,7 +47,7 @@
       let selected = null;
       const requests = [];
       const first = { id: "first", name: "First" };
-      const second = { id: "second", name: "Second" };
+      const second = { id: "second", name: "Second", description: "Second server description" };
       const invoke = async (command, args) => {
         switch (command) {
           case "list_accounts":
@@ -78,8 +75,17 @@
         new Promise((resolve) => {
           serverDialog.addEventListener("close", resolve, { once: true });
           openServer.click();
-          $("#arcade-server").value = "second";
-          $("#arcade-server").dispatchEvent(new Event("change"));
+          assert(
+            [...serverDialog.querySelectorAll("small")].some(
+              (detail) => detail.textContent === second.description,
+            ),
+            "The alternate server description appears in its card",
+          );
+          serverDialog.querySelector('input[value="second"]').click();
+          assert(
+            $("#arcade-server").value === "first",
+            "The draft does not replace the current server",
+          );
           assert(requests.length === 0, "Draft selections do not call IPC");
           action();
         });

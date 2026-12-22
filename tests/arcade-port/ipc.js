@@ -22,18 +22,8 @@ export async function mountIpcHome(home) {
   }
   const serverDialog = document.createElement("dialog");
   home.serverDialog = serverDialog;
-  serverDialog.innerHTML = `<form method="dialog">
-    <label for="arcade-server">Seleccionar servidor</label>
-    <button type="submit">Cerrar</button>
-  </form>`;
-  serverDialog.setAttribute("aria-label", "Seleccionar servidor");
-  serverDialog.querySelector("label").after(serverSelect);
+  serverDialog.append(serverSelect);
   section.append(serverDialog);
-  home.openServer.addEventListener("click", () => {
-    serverDialog.showModal();
-    serverSelect.focus();
-  });
-  serverDialog.addEventListener("close", () => home.openServer.focus());
   document.querySelector(".titlebar").outerHTML = frameMarkup;
   document.querySelector("main").replaceWith(page.querySelector("main"));
   document.body.classList.add("port-ipc");
