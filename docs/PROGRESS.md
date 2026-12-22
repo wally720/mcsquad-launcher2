@@ -9,7 +9,7 @@ Mods permite cambiar los módulos Forge opcionales del catálogo activo. Rust re
 - Rust: 6 pruebas del binario pasaron, incluidas persistencia y validación de servidor y módulo. También pasó `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib creates_a_mod_list_for_required_and_selected_optional_mods_only`.
 - WebView2: `node .atl/arcade-startup-native.mjs --mods` confirmó guardado y foco; `node .atl/arcade-intro-native.mjs --mods` confirmó que la casilla se restaura después de reiniciar. Se usó un catálogo saneado, cuenta sintética y el binario QA de `.atl/arcade-mods.conf.json`.
 
-No se ejecutó Java con la nueva selección. Mods locales y shaderpacks siguen pendientes.
+- **Juego real (Windows, base `8acb08d`):** el [recorrido actualizado](UI05_IPC_QA.md) desactivó un mod opcional por IPC, abrió NeoForge y comprobó que la lista usada por el lanzamiento lo omitió y conservó 97 mods. El cierre fue normal, sin Java hijo ni directorio temporal de sesión; se restauraron los ajustes iniciales del perfil QA. Mods locales y shaderpacks siguen pendientes.
 
 ### P4 · Ajustes persistentes y Mods del catálogo en QA
 

@@ -11,11 +11,13 @@ El build de integración sustituye las entradas sintéticas de P2 sin alterar la
 
 ## Repetir
 
-Usar únicamente el perfil QA aislado `com.mcsquad.launcher.qa-arcade-live`, con una cuenta de prueba activa y autorizada. Mantener `auto_connect = false` y `launch_detached = false` en sus ajustes. El script envía teclas solo si la ventana del launcher QA tiene el foco y cierra el juego mediante su ventana; no mata Java si la prueba falla.
+Usar únicamente el perfil QA aislado `com.mcsquad.launcher.qa-arcade-live`, con una cuenta de prueba activa y autorizada. Mantener `auto_connect = false` y `launch_detached = false`, seleccionar `AxiosMC-1.21.1` y dejar Dynamic FPS habilitado antes de ejecutar. El recorrido actualizado desactiva ese mod desde QA, verifica la lista de lanzamiento y restaura los ajustes tras cerrar. El script envía teclas solo si la ventana del launcher QA tiene el foco y cierra el juego mediante su ventana; no mata Java si la prueba falla.
 
 ```powershell
 npm run tauri -- build --debug --no-bundle --config tests/arcade-port/ipc.conf.json
 pwsh -NoProfile -File tests/arcade-ipc-live.ps1 -Output .atl/arcade-ipc-evidence
 ```
 
-**Fuera de este corte:** paridad de marco, login, avatar, icono remoto, persistencia de tema, Mods y Ajustes. El prototipo sigue siendo la entrada normal y no se publicó ningún paquete.
+**Evidencia posterior de P4:** NeoForge abrió con Dynamic FPS omitido de la lista de lanzamiento y otros 97 mods presentes. Jugar permaneció bloqueado durante el proceso; el cierre registró `Stopping!`, sin Java hijo ni sesión temporal. Evidencia saneada local en `.atl/arcade-live-optional-evidence`. No se repitió OAuth ni se conectó al servidor.
+
+**Fuera del corte P3:** paridad de marco, login, avatar, icono remoto, persistencia de tema, Mods y Ajustes. El prototipo sigue siendo la entrada normal y no se publicó ningún paquete.
