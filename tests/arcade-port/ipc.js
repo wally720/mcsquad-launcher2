@@ -1,7 +1,9 @@
 import shell from "../../index.html?raw";
 import { startLauncher } from "../../src/startup.js";
+import startupMarkup from "./startup.html?raw";
 import "../../src/style.css";
 import "./ipc.css";
+import "./squad-arcade-startup.css";
 
 export function mountIpcHome(home) {
   const page = new DOMParser().parseFromString(shell, "text/html");
@@ -32,5 +34,6 @@ export function mountIpcHome(home) {
   document.querySelector(".titlebar").replaceWith(page.querySelector(".titlebar"));
   document.querySelector("main").replaceWith(page.querySelector("main"));
   document.body.classList.add("port-ipc");
+  document.querySelector('#startup-status > [role="status"]').outerHTML = startupMarkup;
   startLauncher(home);
 }

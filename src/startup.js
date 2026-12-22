@@ -7,7 +7,7 @@ export function startLauncher(home) {
   const maximize = document.querySelector("#maximize");
   const closeButtons = document.querySelectorAll("[data-close]");
   const status = document.querySelector("#startup-status");
-  const statusHeading = status.querySelector("h1");
+  const statusHeading = status.querySelector("h1, [role='heading']");
   const startupError = document.querySelector(".startup-error");
 
   if (isTauri()) {
@@ -27,6 +27,9 @@ export function startLauncher(home) {
       .catch((error) => {
         statusHeading.textContent =
           typeof error === "string" ? error : "No se pudo iniciar el launcher.";
+      })
+      .finally(() => {
+        status.querySelector(".sa-startup")?.setAttribute("aria-busy", "false");
       });
 
     minimize.addEventListener("click", () => getCurrentWindow().minimize());

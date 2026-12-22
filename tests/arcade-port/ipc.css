@@ -6,6 +6,10 @@
   min-height: 0;
 }
 
+.port-ipc .sa-startup[aria-busy="false"] :is(.sa-startup-detail, .sa-startup-track) {
+  display: none;
+}
+
 .port-ipc main:has(.squad-arcade:not([hidden])) {
   padding: 0;
 }

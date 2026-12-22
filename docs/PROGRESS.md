@@ -2,6 +2,15 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Pantalla de arranque conectada al catálogo
+
+El build integrado de QA muestra la pantalla de preparación de Squad Arcade mientras responde `initialize_launcher`, en lugar del encabezado anterior. Usa la hoja de estilos original de `bb83228` (objeto Git idéntico) y conserva el acceso y el error fatal existentes. La entrada normal no cambia.
+
+- **Windows/WebView2:** `node .atl/arcade-startup-native.mjs`, perfil aislado `com.mcsquad.arcade-startup-qa` y movimiento reducido. Con una conexión demorada en bucle local, se observó «Preparando launcher» mientras el catálogo estaba pendiente. Al rechazar esa conexión, el catálogo saneado en caché llevó al acceso y ocultó la preparación. El arranque con `--preview-startup-error` mostró el error fatal y también retiró la preparación. Ambos procesos cerraron con código 0.
+- Binario local: `npm run tauri -- build --debug --no-bundle --config .atl/arcade-startup.conf.json`. Usa el frontend `arcade-ipc`; el marco y las demás pantallas del borrador P4 no se incorporan en este corte. También compilaron los frontends QA y normal desde una copia del índice, sin los cambios locales pendientes.
+
+**Siguiente:** validar acceso y overlays de P4 con perfiles sintéticos. No se verificó paridad visual completa.
+
 ### P4 · Intro original y regresión de teclado
 
 Se incorpora el primer corte de la intro: plantilla adaptada de `app/welcome.ejs`, lógica visual de `app/assets/js/scripts/welcome.js`, CSS y WAV originales de `bb83228`. El CSS y el WAV coinciden con los objetos Git de referencia. Este corte no incorpora el marco ni cambia la entrada normal.
