@@ -1,6 +1,6 @@
 # P4 · Comparación visual Windows pendiente de paridad
 
-**Inicio conserva sus cinco rectángulos principales y Acceso recuperó la composición sin sesión.** Servidores, Cuenta, Ajustes y Mods aún difieren del original. No sustituir la entrada normal con este resultado.
+**Inicio, Acceso y Servidores cuentan con cortes verificados.** El [corte de Ajustes](#cuenta-minecraft-y-mods--segunda-comparación) recupera el espacio de trabajo original en QA; ninguna de estas pruebas cierra la paridad final ni sustituye la entrada normal.
 
 ## Condiciones
 
@@ -18,9 +18,9 @@
 | Acceso | La primera pasada mostraba un bloque QA de 310 × 101,2 px, fondo claro y título partido. La [segunda comparación](#acceso--segunda-comparación) recuperó el fondo atenuado, la superficie completa y la composición centrada. |
 | Inicio | Delta 0 px CSS en marquesina, cartucho, P1, Jugar y pie. Jugar coincide en `(22,420,936,84)`. Persisten el cambio de tipografía y salto del título, la etiqueta `QA`, los remplazos del icono y avatar, y la falta de datos de estado en vivo. |
 | Servidores | La primera pasada QA era un selector de 238,4 × 156,8 px. La revisión recuperó las tarjetas, descripción y desenfoque: ambos paneles miden 386,6 × 397,5 px y ocupan `(296,7; 88,25)` CSS. Persisten diferencias de tipografía, sello de respaldo y sombra del diálogo. |
-| Cuenta | El destino original del botón ocupa el espacio de Ajustes: barra lateral, tarjeta de Microsoft, avatar y acción de agregar. QA abre un diálogo de 213,7 × 220,4 px sobre Inicio. Son los destinos equivalentes del botón, no el mismo tipo de overlay. |
-| Ajustes de Minecraft | Electron usa una pestaña de 766 × 530 px junto a la navegación lateral. QA usa un formulario modal de 401,7 × 350 px. Persisten controles y jerarquía distintos. |
-| Mods | Electron coloca grupos requeridos y opcionales en paralelo, junto con servidor y mods adicionales. QA usa un diálogo vertical de 312,3 × 481,6 px. Se corrigió que el foco inicial saltara hasta los opcionales: ahora abre arriba (`scrollTop = 0`). Los nombres de módulos no se usaron como criterio visual. |
+| Cuenta | La primera pasada de QA abría un diálogo sobre Inicio. La segunda recuperó la pestaña de Ajustes con navegación lateral y tarjeta Microsoft. La gestión de cuentas sigue usando el diálogo nativo del cliente; el avatar es local y no se muestra el UUID. |
+| Ajustes de Minecraft | La primera pasada de QA usaba un diálogo de 401,7 × 350 px. La segunda recuperó el panel de 766 × 530 px y los controles de resolución y lanzamiento. Java, Acerca de y Actualizaciones no están disponibles desde esta vista de QA. |
+| Mods | La primera pasada de QA usaba un diálogo vertical. La segunda recuperó la franja del servidor, el bloque de mods adicionales y las columnas de módulos requeridos y opcionales. La edición de opcionales se conserva; añadir archivos locales y shaderpacks sigue pendiente. |
 | Error de distribución | Solo se capturó el error forzado de WebView2 en este corte; no hay par comparable de Electron. El mensaje aparece fuera de preparación y tiene un botón de cierre. |
 
 ## Acceso · Segunda comparación
@@ -37,6 +37,22 @@ La prueba nativa de teclado, en un segundo arranque con una cuenta guardada sint
 
 Evidencia local: `.atl/arcade-access-comparison/{electron,webview}-signed-out.{png,json}`. Para repetir solo Acceso, capturar `signed-out` con `tests/arcade-reference.cjs` en ese directorio y ejecutar `node tests/arcade-p4-visual.mjs .atl/arcade-access-comparison access` con el build visual y perfil QA nuevo.
 
+## Cuenta, Minecraft y Mods · Segunda comparación
+
+En `8523d92`, las tres pestañas coincidieron con v1.1.12 en el rectángulo `(214, 22, 766, 530)` CSS a 980 × 552 y 125 %, sin desbordamiento del documento. Se reutilizaron las métricas y capturas de Electron. El CSS de Arcade recupera la barra, el encabezado y las columnas; aún difieren la fuente, el fondo del marco, el avatar/sello y los detalles de algunas filas. Muchas etiquetas del catálogo se sanearon para QA. No se comprobó la animación de Ajustes ni otras escalas o plataformas.
+
+La prueba verificó navegación con flechas y End entre pestañas habilitadas; foco de vuelta después de cerrar los selectores de cuenta y servidor; Escape sin guardar; rechazo de ancho cero; y persistencia de ancho 1440 y un mod opcional tras reiniciar. Mods se abrió al inicio de la lista. Ambos arranques cerraron con código 0; no se inició OAuth ni Minecraft.
+
+Evidencia local: `.atl/arcade-workspace-comparison/{electron,webview}-{account,settings,mods}.*` (las capturas de referencia Electron siguen en `.atl/arcade-p4-comparison/`). Para repetir, copiar las tres métricas `electron-*.json` existentes al directorio de salida. Usar el build visual con un identificador de QA nuevo; **el sufijo pasado al script debe coincidir con el identificador incorporado al binario**. Por ejemplo:
+
+```powershell
+$config = Get-Content tests/arcade-port/visual.conf.json -Raw | ConvertFrom-Json
+$config.identifier += '-workspace-nuevo'
+$config | ConvertTo-Json -Depth 8 | Set-Content .atl/workspace-run.conf.json
+npm run tauri -- build --debug --no-bundle --config .atl/workspace-run.conf.json
+node tests/arcade-p4-visual.mjs .atl/arcade-workspace-comparison -workspace-nuevo workspace
+```
+
 ## Repetir
 
 ```powershell
@@ -46,4 +62,4 @@ npm run tauri -- build --debug --no-bundle --config tests/arcade-port/frame.conf
 & tests/arcade-frame-drag.ps1 -Exe src-tauri/target/debug/mcsquad-arcade-frame-qa.exe
 ```
 
-El comparador requiere un perfil QA nuevo y el puerto local 8451 libre; no sobreescribe un perfil existente. Para la referencia, usar el ejecutable Electron de la copia de consulta con `tests/arcade-reference.cjs <copia> <salida> <p4|signed-out|intro>`, un modo por proceso. El arrastre no envía eventos si cambia el foco fuera de la ventana de QA.
+El comparador requiere un perfil QA nuevo y el puerto local 8451 libre. La pasada general cubre Inicio, Servidores, Acceso, Intro y Fatal; el modo `workspace` cubre Cuenta, Ajustes y Mods. Para la referencia, usar el ejecutable Electron de la copia de consulta con `tests/arcade-reference.cjs <copia> <salida> <p4|signed-out|intro>`, un modo por proceso. El arrastre no envía eventos si cambia el foco fuera de la ventana de QA.

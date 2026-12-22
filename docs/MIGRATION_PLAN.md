@@ -1,6 +1,6 @@
 # Plan de migración
 
-**Prioridad F0/F1 → UI-05:** [port del frontend original P0–P4](ARCADE_ROADMAP.md) según ADR-007. La [auditoría estática](FRONTEND_AUDIT.md) ya existe. Siguiente: acreditar los bloques prioritarios y montar Inicio original en Tauri con datos sintéticos, no seguir retocando el prototipo. La conexión real y prueba de lanzamiento vienen después de la demostración.
+**Prioridad F0/F1 → UI-05:** [port del frontend original P0–P4](ARCADE_ROADMAP.md) según ADR-007. Inicio ya pasó la [demostración original](UI05_PORT_QA.md) y el [lanzamiento integrado de QA](UI05_IPC_QA.md). P4 continúa por pantallas según el [relevo vigente](PROGRESS.md#relevo-vigente--port-original-no-reconstrucción); no sustituir aún la entrada normal.
 
 - [ ] F0 Caracterización: fijar SHAs y versiones reales; inventario de pantallas/funciones, distribución real saneada, comandos Java redactados, baseline visual/rendimiento, licencias. Cierre: matriz completa con referencias y fixtures.
 - [ ] F1 Tauri/Vite+: prueba vertical con pantalla original, IPC real, build reproducible. Cierre: aplicación ejecutable sin Electron y comparación visual.

@@ -2,13 +2,19 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Cuenta, Minecraft y Mods en el espacio original de Ajustes
+
+- Implementación `8523d92d5dd6fe0b2b23bcc9b7153e333f65ee82`. Portadas sin cambios las hojas propias `app/assets/css/squad-arcade-settings.css` y `squad-arcade-settings-mods.css` de `bb83228` (alta `e5b76fe`; blobs `891a5ffd` y `2033e014`). El resto usa marcado de adaptación y controladores propios; no se importaron el borrador mixto de `settings.ejs`, fuentes ni gestores Electron. La entrada de producción y el backend quedan intactos; los demás borradores locales no se confirmaron.
+- [WebView2 en Windows](UI05_P4_VISUAL.md#cuenta-minecraft-y-mods--segunda-comparación): mismo rectángulo de panel que Electron en las tres pestañas, sin scroll del documento. `node tests/arcade-p4-visual.mjs .atl/arcade-workspace-comparison -workspace5 workspace`: **PASS** para navegación, foco, validación de resolución, descarte y guardado, y persistencia de un opcional y del ancho al reiniciar. Perfil QA aislado y sintético. Pasaron también la compilación web normal, `npm run check` y las regresiones de cuentas y selector con IPC simulado en Edge.
+- **Siguiente:** comparar el fatal de distribución y el estado de espera de Microsoft con el original usando fixtures separados; revisar luego las animaciones, idiomas y apariencia de Ajustes. Java, Acerca de, Actualizaciones, mods locales y shaderpacks siguen pendientes en el port. No se probó OAuth, Minecraft ni otras plataformas en este corte. Esfuerzo y tokens sin medición fiable.
+
 ### P4 · Selector de servidores con tarjetas en QA
 
 El selector de QA recupera la lista de tarjetas, la descripción y el fondo desenfocado. Con el mismo fixture a 980 × 552 CSS y 125 %, su rectángulo `(296,70; 88,25; 386,60; 397,50)` coincide con Electron v1.1.12. Aún difieren la tipografía, el sello local de respaldo y la sombra del diálogo.
 
 `node tests/arcade-p4-visual.mjs .atl/arcade-server-comparison -server server`: **PASS**. En WebView2, cambiar con flechas no escribió ajustes; Cancelar y Escape conservaron el servidor; Seleccionar guardó el nuevo servidor, volvió el foco al botón de origen y el reinicio restauró la tarjeta seleccionada y su foco al abrir. `cargo test --manifest-path src-tauri/Cargo.toml --locked --bin mcsquad-launcher`: 6 aprobadas. No se usaron cuentas reales.
 
-**Punto de pausa:** retomar con Cuenta y Ajustes/Mods. La entrada de producción, las pruebas multiplataforma y los borradores locales restantes no cambiaron.
+**Relevo de ese corte:** Cuenta y Ajustes/Mods. La entrada de producción, las pruebas multiplataforma y los borradores locales restantes no cambiaron.
 
 ### P4 · Composición original de Acceso en QA
 
