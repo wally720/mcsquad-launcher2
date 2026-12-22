@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Perfil JVM G1 por servidor en Windows
+
+- `afdc6555be24e0f4f72126eda5d34baf0ea33149`: Java en Ajustes QA permite modo automático o G1 personalizado con pausa objetivo y reserva. **Hecho** guarda la preferencia por servidor en la misma transacción que memoria y resolución. Automático no agrega flags ni cambia el comportamiento de perfiles existentes. No se acepta texto libre, opciones experimentales, agentes ni rutas desde este control.
+- El plan común de Jugar exige HotSpot 21+ y detiene el lanzamiento si el pack selecciona un recolector incompatible; no quita flags de Mojang, NeoForge o Nebula para forzar G1. [Evidencia Windows](UI05_P4_VISUAL.md#perfil-jvm-g1-por-servidor): WebView2 rechazó un valor fuera de rango sin escribir, mantuvo perfiles independientes y persistió tras reiniciar; el retorno a automático solo limpió el servidor activo. Procesos sintéticos con HotSpot 21 y 25 confirmaron valores efectivos de heap, G1, pausa y reserva. Pasaron 52 pruebas de biblioteca, 9 del binario, Clippy y `npm run check`.
+- **Siguiente:** comprobar el plan NeoForge del candidato Windows con Java, memoria y G1 personalizados, empezando por verificación sin credenciales. Ejecutar Minecraft real solo con un perfil QA cuya autorización se confirme; mientras tanto continuar los demás pendientes de P4. No se midió rendimiento, no se ejecutó Minecraft en este corte y el modo automático de memoria frente a v1.1.12 sigue pendiente.
+
 ### P4 · Elegir Java por servidor en Windows
 
 - `5097b9e63db85edb974176b90490d5142fd95597`: Ajustes QA abre el selector de archivos nativo. Rust valida la instalación local y el rango del servidor activo sin ejecutar Java; una selección de `javaw.exe` se normaliza a `java.exe`. Se guarda al confirmar el diálogo; «Usar selección automática» retira solo la preferencia activa. Al jugar, los modos unido y desacoplado revalidan la selección, y si dejó de servir, devuelven el diagnóstico sin instalar ni elegir otro runtime en silencio. [ADR-008](DECISIONS.md#adr-008--selección-de-java-mediante-diálogo-nativo-aceptada-para-windows) registra los límites y licencias.

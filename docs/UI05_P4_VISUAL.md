@@ -63,7 +63,7 @@ La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del
 
 ## Acerca de y Java
 
-`49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. Los cortes posteriores añadieron [edición de RAM](#memoria-jvm-por-servidor) y [selección de ejecutable](#selector-nativo-de-java); las opciones JVM avanzadas siguen pendientes.
+`49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados. Los cortes posteriores añadieron [edición de RAM](#memoria-jvm-por-servidor), [selección de ejecutable](#selector-nativo-de-java) y [opciones G1 tipadas](#perfil-jvm-g1-por-servidor).
 
 «Acerca de» presenta la versión real del binario QA (`0.0.0`, no una versión de release). Java usó metadatos locales sintéticos para 21, cambió de servidor a un rango de Java 25, anticipó el aprovisionamiento y detectó Temurin gestionado al reabrir la pestaña tras sembrar un fixture. No ejecutó Java, no escribió en el directorio de runtimes al consultarlo y no abrió un juego. Los datos de RAM son recomendaciones de Nebula, no preferencias aplicadas.
 
@@ -81,6 +81,13 @@ Evidencia local: `.atl/arcade-info-comparison/{electron,webview}-{about,java}.{p
 `5097b9e`: el botón «Elegir ejecutable» usa el diálogo nativo de Windows. El renderer muestra el modo elegido y la versión mayor, no la ruta; el control se guarda al confirmar, a diferencia del borrador de RAM. El estado automático se restaura por servidor. La validación no garantiza la autenticidad del binario: se debe elegir una instalación de Java de confianza.
 
 El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -java-picker2 picker` verificó el diálogo real con un perfil sintético: cancelar o elegir Java 25 conservó el TOML, elegir `javaw.exe` de Java 21 guardó su `java.exe` local, y al reiniciar se conservó la elección hasta volver a automático. La prueba controla solo el diálogo con título y PID de la aplicación QA. Navegación con foco de vuelta a Ajustes y cierre normal en ambos arranques. Evidencia local en `.atl/arcade-picker-comparison/webview-picker.{png,json}`. Usar un identificador nuevo al repetir. No se ejecutó un juego ni los binarios sintéticos.
+
+## Perfil JVM G1 por servidor
+
+`afdc655`: la pestaña Java ofrece modo automático o G1, pausa objetivo (1–1000 ms) y reserva (1–50 %). Solo Rust genera `-XX:+UseG1GC`, `-XX:MaxGCPauseMillis` y `-XX:G1ReservePercent` antes de la clase principal. Son límites de la interfaz, no límites generales de HotSpot ni una recomendación para todos los equipos. La pausa es un objetivo, no una garantía. [Manual de Java 21](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html), [guía de ajuste G1 en Java 25](https://docs.oracle.com/en/java/javase/25/gctuning/garbage-first-garbage-collector-tuning.html). El perfil explícito requiere metadata de HotSpot (21 o posterior). Si un manifiesto habilita otro recolector o deshabilita G1, Jugar devuelve un error claro en vez de quitar sus argumentos. No se porta el campo libre ni se habilitan flags experimentales.
+
+- **WebView2, Windows:** el modo `info` rechazó 0 ms sin escribir. Guardó 65 ms/15 % y 90 ms/10 % en servidores distintos; cambiar de servidor descartó el borrador, y el reinicio conservó el perfil activo. Volver a automático retiró solo ese perfil. Evidencia local en `.atl/arcade-g1-comparison/`; repetir con un build visual que use un sufijo de QA nuevo.
+- **Java real:** con `MCSQUAD_TEST_JAVA`, `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib launches_java_with_the_configured_heap_and_g1 -- --ignored` pasó con Temurin 21 y 25. Una clase sintética verificó G1 activo, 75 ms, 15 % y heap 512/768 MiB mediante HotSpot; el archivo temporal se eliminó. No hubo prueba de FPS/latencia ni juego autenticado.
 
 ## Repetir
 
