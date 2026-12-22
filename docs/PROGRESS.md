@@ -8,9 +8,10 @@ Se incorpora el primer corte de la intro: plantilla adaptada de `app/welcome.ejs
 
 - El botón Continuar conserva el bloqueo hasta que el launcher esté listo y recibe el foco al habilitarse si nadie lo movió. El caso importa especialmente con movimiento reducido, cuando la intro termina antes de que responda el arranque.
 - `npm run dev -- tests/arcade-port --host 127.0.0.1 --port 4178 --strictPort` y `/intro-check.html` en Edge con movimiento reducido: `PASS: Arcade intro regression`. Comprueba espera, foco, continuación y guardado simulado una sola vez.
-- `npm run tauri -- build --debug --no-bundle --config tests/arcade-port/p4.conf.json` compiló el borrador integrado local con el WAV empaquetado. No se abrió la ventana P4 ni se comprobó audio real o persistencia nativa en este corte.
+- `npm run tauri -- build --debug --no-bundle --config tests/arcade-port/p4.conf.json` compiló el borrador integrado local con el WAV empaquetado.
+- **WebView2 nativo en Windows, sobre `e37c10e` y el borrador P4 local:** `node .atl/arcade-intro-native.mjs` pasó con perfil nuevo `com.mcsquad.arcade-p4-qa`, catálogo saneado y sin cuenta. En movimiento normal, el audio sin silenciar avanzó a `0,223 s` durante la intro. «No volver a mostrar esta introducción» guardó `show_intro = false` por IPC; tras cerrar normalmente y reabrir, apareció la pantalla de acceso sin la intro. Ambas ejecuciones cerraron con código 0. Se comprobó reproducción en el motor, no la salida física de audio.
 
-**Siguiente:** validar la intro integrada en WebView2 y continuar con las pantallas restantes de P4. La prueba aislada no sustituye el corte de paridad.
+**Siguiente:** continuar con las pantallas restantes de P4. La prueba nativa de la intro no certifica la paridad visual ni las demás pantallas.
 
 ### P4 · Autorización del material propio y revisión de los bloques heredados
 
