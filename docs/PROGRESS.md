@@ -2,6 +2,13 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Acerca de y Java del servidor en Windows
+
+- `49036e501bbab8d94c637f7c2186593464beda5b`: «Acerca de» usa el nombre y la versión que devuelve Tauri, con permisos limitados a esos dos campos. Java muestra rango, versión sugerida, memoria del catálogo y si se usaría Java local, Temurin gestionado o una instalación durante Jugar. La consulta no ejecuta binarios, no instala y no envía rutas del equipo al renderer.
+- La vista y Jugar comparten el plan de selección en Rust. Si Nebula no especifica el requisito completo, la consulta usa el manifiesto de la versión de Mojang, sin pedir el índice de assets; si el contrato de Nebula está completo, funciona sin red.
+- [QA Windows](UI05_P4_VISUAL.md#acerca-de-y-java): `node tests/arcade-p4-visual.mjs .atl/arcade-info-comparison -info2 info` pasó en WebView2 con catálogo y metadatos Java sintéticos. Verificó la versión nativa, el cambio de servidor y las tres fuentes de Java; también pasó el modo `workspace`. Referencia Electron y WebView2: paneles `(214, 22, 766, 530)` a 125 %. Pasaron 5 unitarias Java/preparación, 6 del binario, formato, Clippy y `npm run check`.
+- **Siguiente:** cablear la memoria JVM por servidor de forma verificable; luego selección de ejecutable y opciones JVM sin aceptar comandos arbitrarios desde el renderer. Quedan abiertos los enlaces, las notas reales y las actualizaciones de «Acerca de», además de la comparación completa de la pestaña Java. No se lanzó Minecraft en este bloque.
+
 ### P4 · Espera de Microsoft y errores de arranque
 
 - `dd7ec261772ce986b8fd39bc210cd00aa2b2925a`: el acceso QA muestra «Esperando a Microsoft...» y conserva Cancelar mientras la operación está pendiente. No se importó el spinner heredado ni se cambió la autenticación. El arranque compartido retira preparación al fallar, muestra el error correcto y enfoca Cerrar.

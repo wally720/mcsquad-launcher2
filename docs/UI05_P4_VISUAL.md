@@ -19,7 +19,7 @@
 | Inicio | Delta 0 px CSS en marquesina, cartucho, P1, Jugar y pie. Jugar coincide en `(22,420,936,84)`. Persisten el cambio de tipografía y salto del título, la etiqueta `QA`, los remplazos del icono y avatar, y la falta de datos de estado en vivo. |
 | Servidores | La primera pasada QA era un selector de 238,4 × 156,8 px. La revisión recuperó las tarjetas, descripción y desenfoque: ambos paneles miden 386,6 × 397,5 px y ocupan `(296,7; 88,25)` CSS. Persisten diferencias de tipografía, sello de respaldo y sombra del diálogo. |
 | Cuenta | La primera pasada de QA abría un diálogo sobre Inicio. La segunda recuperó la pestaña de Ajustes con navegación lateral y tarjeta Microsoft. La gestión de cuentas sigue usando el diálogo nativo del cliente; el avatar es local y no se muestra el UUID. |
-| Ajustes de Minecraft | La primera pasada de QA usaba un diálogo de 401,7 × 350 px. La segunda recuperó el panel de 766 × 530 px y los controles de resolución y lanzamiento. Java, Acerca de y Actualizaciones no están disponibles desde esta vista de QA. |
+| Ajustes de Minecraft | La primera pasada de QA usaba un diálogo de 401,7 × 350 px. La segunda recuperó el panel de 766 × 530 px y los controles de resolución y lanzamiento. [Java y Acerca de](#acerca-de-y-java) tienen un primer corte funcional; Actualizaciones sigue pendiente. |
 | Mods | La primera pasada de QA usaba un diálogo vertical. La segunda recuperó la franja del servidor, el bloque de mods adicionales y las columnas de módulos requeridos y opcionales. La edición de opcionales se conserva; añadir archivos locales y shaderpacks sigue pendiente. |
 | Error de distribución | El [segundo corte](#espera-de-microsoft-y-fatal-de-arranque) compara el fatal de Electron y el fallo real sin caché de WebView2. También distingue el rechazo por ajustes inválidos. |
 
@@ -60,6 +60,14 @@ En Electron v1.1.12 se ejecutaron el manejador fatal y la transición a espera e
 Un segundo arranque con TOML inválido mostró el diagnóstico de ajustes en lugar de un falso error del catálogo. En ambos casos, preparación quedó oculta, «Cerrar» recibió el foco y Enter terminó el proceso con código 0. Evidencia local en `.atl/arcade-errors-comparison/`; con un build visual cuyo identificador termine en `-errors1`, el comando fue `node tests/arcade-p4-visual.mjs .atl/arcade-errors-comparison -errors1 errors` (usar un sufijo nuevo al recompilar). La captura de referencia se repite con `arcade-reference.cjs <copia> <salida> fatal` o `microsoft-wait`.
 
 La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del `waiting.ejs` heredado no se importó. En Edge, `access-check.html` verificó transición, foco en Cancelar, un solo intento, cancelación y retorno de foco a Microsoft con IPC simulado. Queda abierta la comparación del estado de espera en WebView2 con la operación nativa.
+
+## Acerca de y Java
+
+`49036e5` recupera la navegación y las superficies de las dos pestañas: `(214, 22, 766, 530)` en Electron v1.1.12 y WebView2 a 980 × 552 CSS y 125 %, sin desbordamiento del documento. Conserva la tarjeta de versión y las secciones de servidor, memoria e instalación de Java usando el CSS propio ya trazado. No traslada los iconos heredados ni presenta como funcionales los controles de ejecutable, RAM y JVM aún no implementados.
+
+«Acerca de» presenta la versión real del binario QA (`0.0.0`, no una versión de release). Java usó metadatos locales sintéticos para 21, cambió de servidor a un rango de Java 25, anticipó el aprovisionamiento y detectó Temurin gestionado al reabrir la pestaña tras sembrar un fixture. No ejecutó Java, no escribió en el directorio de runtimes al consultarlo y no abrió un juego. Los datos de RAM son recomendaciones de Nebula, no preferencias aplicadas.
+
+Evidencia local: `.atl/arcade-info-comparison/{electron,webview}-{about,java}.{png,json}`. Repetir con `tests/arcade-reference.cjs <copia> <salida> info` y `node tests/arcade-p4-visual.mjs <salida> -info-nuevo info`; el sufijo debe corresponder con el identificador del build QA.
 
 ## Repetir
 
