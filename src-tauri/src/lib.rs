@@ -5,6 +5,7 @@ pub mod downloads;
 pub mod java;
 pub mod launch;
 pub mod layout;
+pub mod local_mods;
 pub mod mojang;
 pub mod prepare;
 pub mod settings;

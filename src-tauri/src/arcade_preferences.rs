@@ -1,8 +1,9 @@
-use crate::{Distribution, LauncherState, Layout, Settings};
+use crate::{Distribution, LauncherState, Layout, Server, Settings, detached};
 use mcsquad_launcher::settings::{GameSettings, JavaG1, JavaMemory, Theme, java_memory_limit_mib};
 use mcsquad_launcher::{
     java::JavaRequirement,
     layout::InstanceContent,
+    local_mods::{self, LocalMod},
     mojang::fetch_java_major,
     prepare::{JavaSelection, plan_java, validate_configured_java},
 };
@@ -99,13 +100,12 @@ fn read(file: &Path) -> Result<Settings, &'static str> {
     Settings::read(file).map_err(|_| "No se pudieron cargar los ajustes del launcher.")
 }
 
-#[tauri::command]
-pub async fn open_arcade_content_folder(
-    app: tauri::AppHandle,
-    state: tauri::State<'_, LauncherState>,
-    server_id: String,
-    content: InstanceContent,
-) -> Result<(), &'static str> {
+async fn with_selected_instance<T>(
+    app: &tauri::AppHandle,
+    state: &LauncherState,
+    server_id: &str,
+    operation: impl FnOnce(&Path, &Layout, &Server) -> Result<T, &'static str>,
+) -> Result<T, &'static str> {
     let _playing = state
         .playing
         .try_lock()
@@ -125,18 +125,65 @@ pub async fn open_arcade_content_folder(
         })
         .filter(|server| server.id == server_id)
         .ok_or("El servidor seleccionado no está disponible.")?;
-    let folder = Layout::new(root, &settings)
-        .map_err(|_| "Los ajustes del launcher no son válidos.")?
-        .create_instance_content_dir(&server.id, content)
-        .map_err(|_| "No se pudo preparar la carpeta del servidor.")?;
-    app.opener()
-        .open_path(
-            folder
-                .to_str()
-                .ok_or("La carpeta del servidor no es válida.")?,
-            None::<&str>,
-        )
-        .map_err(|_| "No se pudo abrir la carpeta del servidor.")
+    let layout = Layout::new(root.clone(), &settings)
+        .map_err(|_| "Los ajustes del launcher no son válidos.")?;
+    operation(&root, &layout, server)
+}
+
+#[tauri::command]
+pub async fn open_arcade_content_folder(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+    content: InstanceContent,
+) -> Result<(), &'static str> {
+    with_selected_instance(&app, &state, &server_id, |_, layout, server| {
+        let folder = layout
+            .create_instance_content_dir(&server.id, content)
+            .map_err(|_| "No se pudo preparar la carpeta del servidor.")?;
+        app.opener()
+            .open_path(
+                folder
+                    .to_str()
+                    .ok_or("La carpeta del servidor no es válida.")?,
+                None::<&str>,
+            )
+            .map_err(|_| "No se pudo abrir la carpeta del servidor.")
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn list_arcade_local_mods(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+) -> Result<Vec<LocalMod>, &'static str> {
+    with_selected_instance(&app, &state, &server_id, |_, layout, server| {
+        local_mods::list(layout, server).map_err(|_| "No se pudieron leer los mods locales.")
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn toggle_arcade_local_mod(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+    filename: String,
+    enabled: bool,
+) -> Result<LocalMod, &'static str> {
+    with_selected_instance(&app, &state, &server_id, |root, layout, server| {
+        let _game = detached::reserve_game(root)?;
+        local_mods::toggle(layout, server, &filename, enabled).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::AlreadyExists {
+                "Ya existe un archivo con ese nombre; no se reemplazó."
+            } else {
+                "No se pudo cambiar el mod local."
+            }
+        })
+    })
+    .await
 }
 
 fn apply(

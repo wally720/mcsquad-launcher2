@@ -129,6 +129,7 @@ export async function mountPreferences(home) {
               <h3 class="settingsModsHeader sa-rack-heading">Mods Adicionales</h3>
               <button type="button" id="settingsDropinFileSystemButton" data-content-folder="mods" aria-describedby="workspace-local-mods" disabled>Agregar Mods</button>
               <p id="workspace-local-mods">Abre la carpeta de mods de este servidor.</p>
+              <div id="settingsDropinModsContent"></div>
             </div>
             <div class="sa-mod-bank" data-sa-required-lock-slot>
               <h3 class="settingsModsHeader sa-rack-heading">Mods Requeridos</h3>
@@ -217,6 +218,67 @@ export async function mountPreferences(home) {
   const form = section.querySelector("#settingsContainer");
   const mods = form.querySelector("#settingsTabMods");
   const status = form.querySelector(".workspace-status");
+  const localMods = mods.querySelector("#settingsDropinModsContent");
+  let localRequest = 0;
+  async function refreshLocalMods() {
+    const request = ++localRequest;
+    const serverId = mods.dataset.serverId;
+    localMods.replaceChildren();
+    if (!serverId) return;
+    try {
+      const files = await invoke("list_arcade_local_mods", { serverId });
+      if (request !== localRequest || mods.hidden || form.hidden) return;
+      for (const file of files) {
+        const row = document.createElement("label");
+        row.className = "settingsBaseMod settingsMod";
+        const name = document.createElement("span");
+        name.className = "settingsModName";
+        name.textContent = file.name;
+        row.append(name);
+        row.insertAdjacentHTML("beforeend", toggle());
+        const input = row.querySelector("input");
+        input.checked = file.enabled;
+        row.toggleAttribute("enabled", file.enabled);
+        input.addEventListener("change", async () => {
+          input.disabled = true;
+          try {
+            Object.assign(
+              file,
+              await invoke("toggle_arcade_local_mod", {
+                serverId,
+                filename: file.filename,
+                enabled: input.checked,
+              }),
+            );
+            if (row.isConnected) status.textContent = "Selección guardada.";
+          } catch (error) {
+            if (row.isConnected)
+              status.textContent =
+                typeof error === "string" ? error : "No se pudo cambiar el mod local.";
+          } finally {
+            input.checked = file.enabled;
+            row.toggleAttribute("enabled", file.enabled);
+            input.disabled = false;
+            if (
+              row.isConnected &&
+              !form.hidden &&
+              !mods.hidden &&
+              document.activeElement === document.body
+            )
+              input.focus();
+          }
+        });
+        localMods.append(row);
+      }
+    } catch (error) {
+      if (request === localRequest && !mods.hidden && !form.hidden)
+        status.textContent =
+          typeof error === "string" ? error : "No se pudieron leer los mods locales.";
+    }
+  }
+  window.addEventListener("focus", () => {
+    if (!mods.hidden && !form.hidden) void refreshLocalMods();
+  });
   const contentFolders = [...mods.querySelectorAll("[data-content-folder]")];
   for (const button of contentFolders) {
     button.addEventListener("click", async () => {
@@ -340,8 +402,10 @@ export async function mountPreferences(home) {
   ).href;
 
   home.renderModules = (server) => {
+    const changed = mods.dataset.serverId !== (server?.id ?? "");
     mods.dataset.serverId = server?.id ?? "";
     for (const button of contentFolders) button.disabled = !server;
+    if (changed && !mods.hidden && !form.hidden) void refreshLocalMods();
     if (javaServerId !== server?.id) {
       javaServerId = server?.id;
       javaServer.textContent = server?.name || "Sin servidor seleccionado";
@@ -497,6 +561,7 @@ export async function mountPreferences(home) {
     }
     tab.focus();
     if (tab.id === "settingsNavJava") void refreshJava();
+    if (tab.id === "settingsNavMods") void refreshLocalMods();
   }
   tablist.addEventListener("keydown", (event) => {
     const index = available.indexOf(event.target);

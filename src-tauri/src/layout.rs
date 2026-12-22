@@ -54,6 +54,17 @@ impl Layout {
         server: &str,
         content: InstanceContent,
     ) -> io::Result<PathBuf> {
+        let directory = self.instance_content_dir(server, content)?;
+        fs::create_dir_all(&directory)?;
+        self.check_game_directories(&directory)?;
+        Ok(directory)
+    }
+
+    pub(crate) fn instance_content_dir(
+        &self,
+        server: &str,
+        content: InstanceContent,
+    ) -> io::Result<PathBuf> {
         let instance = self.instance_directory(server).map_err(|_| {
             io::Error::new(io::ErrorKind::InvalidData, "invalid instance identifier")
         })?;
@@ -61,8 +72,6 @@ impl Layout {
             InstanceContent::Mods => "mods",
             InstanceContent::Shaderpacks => "shaderpacks",
         });
-        self.check_game_directories(&directory)?;
-        fs::create_dir_all(&directory)?;
         self.check_game_directories(&directory)?;
         Ok(directory)
     }
@@ -162,14 +171,14 @@ impl Layout {
 }
 
 #[cfg(windows)]
-fn is_link(metadata: &fs::Metadata) -> bool {
+pub(crate) fn is_link(metadata: &fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
     const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
 
 #[cfg(not(windows))]
-fn is_link(metadata: &fs::Metadata) -> bool {
+pub(crate) fn is_link(metadata: &fs::Metadata) -> bool {
     metadata.file_type().is_symlink()
 }
 

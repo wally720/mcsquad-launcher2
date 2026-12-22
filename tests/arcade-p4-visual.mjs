@@ -530,6 +530,8 @@ async function captureSuite(state) {
       };
       const width = () => evaluate("document.querySelector('[name=width]').valueAsNumber");
       const optional = "input[type=checkbox][value]";
+      const local = "#settingsDropinModsContent input";
+      const modPath = join(profile, "game", "instances", distro.servers[0].id, "mods");
       if (state === "workspace-restart") {
         await open("settings");
         assert.equal(await width(), 1440);
@@ -543,6 +545,10 @@ async function captureSuite(state) {
             `document.querySelector(${JSON.stringify(`${optional}[value="${persisted.id}"]`)}).checked`,
           ),
           persisted.enabled,
+        );
+        await until(
+          () => evaluate(`document.querySelector('${local}')?.checked === false`),
+          "local mod remained disabled after restart",
         );
         await key("Escape", 27);
         console.log("PASS WebView2 restart: window size and optional module persisted.");
@@ -607,6 +613,19 @@ async function captureSuite(state) {
           );
         }
         await assert.rejects(stat(join(profile, "game/instances")), { code: "ENOENT" });
+        await mkdir(modPath, { recursive: true });
+        await writeFile(join(modPath, "fixture.jar"), "synthetic fixture, never launched");
+        await evaluate('window.dispatchEvent(new Event("focus"))');
+        await until(
+          () => evaluate(`document.querySelector('${local}')?.checked`),
+          "local mod control",
+        );
+        await click(local);
+        await until(
+          () => stat(join(modPath, "fixture.jar.disabled")).catch(() => false),
+          "local mod disabled on disk",
+        );
+        await assert.rejects(stat(join(modPath, "fixture.jar")), { code: "ENOENT" });
         await capture("mods", "#settingsTabMods");
         await click(".settingsSwitchServerButton");
         assert(await evaluate('document.querySelector(".arcade-servers").open'));
