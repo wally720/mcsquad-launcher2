@@ -14,3 +14,15 @@
 Calibrar esfuerzo con F2: horas reales, tokens disponibles, correcciones y pruebas; no extrapolar sin declarar supuestos. Actualizar PROGRESS.md y commits por bloque.
 
 F6 incluye fuente única de versión, publicación por tag, manifiesto latest.json, firmas y pruebas de actualización completa entre versiones Rust. No implementar migración Electron ni deltas. Revisar avisos de terceros antes de publicar bajo MIT.
+
+## Aceptación de Windows primero
+
+La [matriz](PARITY_MATRIX.md) conserva todo el alcance. Los resultados históricos del prototipo, de un build QA o de otra plataforma solo cuentan para los casos que ya demuestran. Validar Linux y macOS después del candidato Windows; no quitar su soporte ni sus controles de CI.
+
+| Orden | Trabajo abierto en Windows | Evidencia para cerrar |
+|---|---|---|
+| 1 · P4/F1 | Completar recorridos originales, pestañas y ajustes, idioma/recursos, temas y movimiento reducido. Mantener los bloques excluidos fuera del producto. | Comparación nativa de cada pantalla y sus errores, teclado/foco, reapertura y persistencia; diferencias sin resolver registradas. |
+| 2 · F2–F4 | Comprobar Nebula vigente, caché y reparación, Java efectivo, progreso/cancelación, y modos unido/desacoplado. Validar la variante 26.4.1/Java 25 si entra en el catálogo objetivo. | Instalación limpia en perfil aislado y sin modificar el catálogo; reparación selectiva, restauración offline, lanzamiento NeoForge desde el renderer candidato, cierre y temporales limpios. |
+| 3 · F5 | Completar cuentas, Java/Ajustes, mods locales y shaderpacks; validar skins, estado de servidor, Discord y enlaces. | Pruebas positivas y negativas en el launcher candidato; verificar OAuth con cuenta QA autorizada, cancelación/renovación, cierre de la última cuenta y persistencia por servidor sin exponer identidad ni secretos. |
+| 4 · F6 | Sustituir la entrada provisional una vez validado el port; instalador Windows, primera instalación manual, actualizador oficial y rollback entre versiones Rust. | Ejecutar el paquete candidato en Windows, verificar instalación/arranque/juego y actualizaciones completas firmadas, rechazar firmas inválidas y comprobar rollback sin pérdida. Sin migración Electron ni publicación no autorizada. |
+| 5 · F7 | Revisar el candidato Windows, licencias, identidad y rendimiento. | Evidencia vigente por fila de la matriz, auditoría de bundle y dependencias, mediciones reproducibles y cero regresiones críticas. Una aprobación de publicación es independiente de la QA. |

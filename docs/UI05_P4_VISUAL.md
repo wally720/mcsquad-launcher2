@@ -21,7 +21,7 @@
 | Cuenta | La primera pasada de QA abría un diálogo sobre Inicio. La segunda recuperó la pestaña de Ajustes con navegación lateral y tarjeta Microsoft. La gestión de cuentas sigue usando el diálogo nativo del cliente; el avatar es local y no se muestra el UUID. |
 | Ajustes de Minecraft | La primera pasada de QA usaba un diálogo de 401,7 × 350 px. La segunda recuperó el panel de 766 × 530 px y los controles de resolución y lanzamiento. Java, Acerca de y Actualizaciones no están disponibles desde esta vista de QA. |
 | Mods | La primera pasada de QA usaba un diálogo vertical. La segunda recuperó la franja del servidor, el bloque de mods adicionales y las columnas de módulos requeridos y opcionales. La edición de opcionales se conserva; añadir archivos locales y shaderpacks sigue pendiente. |
-| Error de distribución | Solo se capturó el error forzado de WebView2 en este corte; no hay par comparable de Electron. El mensaje aparece fuera de preparación y tiene un botón de cierre. |
+| Error de distribución | El [segundo corte](#espera-de-microsoft-y-fatal-de-arranque) compara el fatal de Electron y el fallo real sin caché de WebView2. También distingue el rechazo por ajustes inválidos. |
 
 ## Acceso · Segunda comparación
 
@@ -52,6 +52,14 @@ $config | ConvertTo-Json -Depth 8 | Set-Content .atl/workspace-run.conf.json
 npm run tauri -- build --debug --no-bundle --config .atl/workspace-run.conf.json
 node tests/arcade-p4-visual.mjs .atl/arcade-workspace-comparison -workspace-nuevo workspace
 ```
+
+## Espera de Microsoft y fatal de arranque
+
+En Electron v1.1.12 se ejecutaron el manejador fatal y la transición a espera en un perfil sintético, sin abrir Microsoft. En WebView2 (`dd7ec26`), sin caché y con el proxy de QA inaccesible, el backend real mostró el fatal sin usar `--preview-startup-error`. A 980 × 552 CSS y 125 %, el panel mide `(340, 141,13; 300, 291,75)` frente a `(340, 138; 300, 298)` en Electron; «Cerrar» difiere 2,73 px CSS en altura de colocación. El título, ambos párrafos y el botón tienen el mismo texto. El fondo difiere: Tauri atenúa el único fondo autorizado en este corte, no incorpora la imagen nocturna ni la fuente heredada.
+
+Un segundo arranque con TOML inválido mostró el diagnóstico de ajustes en lugar de un falso error del catálogo. En ambos casos, preparación quedó oculta, «Cerrar» recibió el foco y Enter terminó el proceso con código 0. Evidencia local en `.atl/arcade-errors-comparison/`; con un build visual cuyo identificador termine en `-errors1`, el comando fue `node tests/arcade-p4-visual.mjs .atl/arcade-errors-comparison -errors1 errors` (usar un sufijo nuevo al recompilar). La captura de referencia se repite con `arcade-reference.cjs <copia> <salida> fatal` o `microsoft-wait`.
+
+La espera QA conserva la superficie atenuada y el aviso centrado; el spinner del `waiting.ejs` heredado no se importó. En Edge, `access-check.html` verificó transición, foco en Cancelar, un solo intento, cancelación y retorno de foco a Microsoft con IPC simulado. Queda abierta la comparación del estado de espera en WebView2 con la operación nativa.
 
 ## Repetir
 

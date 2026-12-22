@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Espera de Microsoft y errores de arranque
+
+- `dd7ec261772ce986b8fd39bc210cd00aa2b2925a`: el acceso QA muestra «Esperando a Microsoft...» y conserva Cancelar mientras la operación está pendiente. No se importó el spinner heredado ni se cambió la autenticación. El arranque compartido retira preparación al fallar, muestra el error correcto y enfoca Cerrar.
+- [Evidencia Windows](UI05_P4_VISUAL.md#espera-de-microsoft-y-fatal-de-arranque): WebView2 pasó catálogo ausente sin caché y TOML inválido (sin forzar el error por argumento). Enter en Cerrar terminó ambos procesos con código 0. Edge con IPC simulado pasó espera, bloqueo de doble intento, cancelación y retorno de foco, además de las regresiones de cuentas y servidor. Compilaron la entrada de QA y la normal; pasó `npm run check`.
+- **Siguiente:** revisar destinos pendientes de Ajustes en P4, empezando por «Acerca de» (identidad y versión reales) y Java (runtime efectivo y contrato por servidor). [Orden de aceptación de Windows](MIGRATION_PLAN.md#aceptación-de-windows-primero). Quedan pendientes la comparación nativa de espera con una operación Microsoft controlada, el spinner, la igualdad del fondo fatal y la paridad completa. No se usaron credenciales ni se midieron esfuerzo/tokens.
+
 ### P4 · Cuenta, Minecraft y Mods en el espacio original de Ajustes
 
 - Implementación `8523d92d5dd6fe0b2b23bcc9b7153e333f65ee82`. Portadas sin cambios las hojas propias `app/assets/css/squad-arcade-settings.css` y `squad-arcade-settings-mods.css` de `bb83228` (alta `e5b76fe`; blobs `891a5ffd` y `2033e014`). El resto usa marcado de adaptación y controladores propios; no se importaron el borrador mixto de `settings.ejs`, fuentes ni gestores Electron. La entrada de producción y el backend quedan intactos; los demás borradores locales no se confirmaron.
