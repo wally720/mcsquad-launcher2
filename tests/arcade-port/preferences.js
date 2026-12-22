@@ -167,6 +167,20 @@ export async function mountPreferences(home) {
               <button type="button" id="workspace-java-auto" disabled>Usar selección automática</button>
             </div>
             <p>La elección se guarda de inmediato para este servidor.</p>
+          </section>
+          <section id="settingsJVMOptsContainer">
+            <h3 id="settingsJVMOptsTitle">Opciones de la JVM</h3>
+            <label>Recolección de memoria
+              <select id="workspace-g1-mode" aria-describedby="workspace-g1-note" disabled>
+                <option value="automatic">Automática</option>
+                <option value="g1" disabled>G1 personalizado</option>
+              </select>
+            </label>
+            <div id="workspace-g1-values" hidden>
+              <label>Pausa objetivo (ms) <input type="number" id="workspace-g1-pause" min="1" max="1000" required /></label>
+              <label>Reserva de G1 (%) <input type="number" id="workspace-g1-reserve" min="1" max="50" required /></label>
+            </div>
+            <p id="workspace-g1-note">G1 personalizado requiere HotSpot 21 o posterior. La pausa es un objetivo, no un límite garantizado.</p>
           </section>`,
         )}
         ${panel("Launcher", field("showIntro"))}
@@ -218,7 +232,15 @@ export async function mountPreferences(home) {
   const heapInitial = heap.querySelector("#workspace-heap-initial");
   const heapMaximum = heap.querySelector("#workspace-heap-maximum");
   const heapLimit = heap.querySelector("#workspace-heap-limit");
-  const savedHeap = () => preferences?.javaMemory[javaServerId];
+  const g1Mode = form.querySelector("#workspace-g1-mode");
+  const g1Values = form.querySelector("#workspace-g1-values");
+  const g1Pause = form.querySelector("#workspace-g1-pause");
+  const g1Reserve = form.querySelector("#workspace-g1-reserve");
+  const ownServerSetting = (map) =>
+    Object.hasOwn(map ?? {}, javaServerId) ? map[javaServerId] : undefined;
+  const savedHeap = () => ownServerSetting(preferences?.javaMemory);
+  const savedG1 = () => ownServerSetting(preferences?.javaG1);
+  let supportsG1 = false;
   let javaServerId;
   let javaRequest = 0;
 
@@ -245,6 +267,22 @@ export async function mountPreferences(home) {
     syncHeapControls();
   }
   heapCustom.addEventListener("change", syncHeapControls);
+
+  function syncG1() {
+    g1Mode.disabled = !javaServerId || !preferences;
+    g1Mode.options[1].disabled = !supportsG1;
+    g1Values.hidden = g1Mode.value !== "g1";
+    g1Pause.disabled = g1Reserve.disabled = g1Values.hidden || !supportsG1;
+  }
+  function resetG1() {
+    const saved = savedG1();
+    supportsG1 = false;
+    g1Mode.value = saved ? "g1" : "automatic";
+    g1Pause.value = saved?.pause_millis ?? 50;
+    g1Reserve.value = saved?.reserve_percent ?? 20;
+    syncG1();
+  }
+  g1Mode.addEventListener("change", syncG1);
   form.querySelector("#settingsAboutLogo").src = new URL(
     "./assets/images/SealCircle.png",
     import.meta.url,
@@ -281,6 +319,7 @@ export async function mountPreferences(home) {
       javaServerId = server?.id;
       javaServer.textContent = server?.name || "Sin servidor seleccionado";
       resetHeap();
+      resetG1();
       if (!form.hidden && !javaPanel.hidden) void refreshJava();
     }
     mods.querySelector(".serverListingName").textContent =
@@ -360,6 +399,8 @@ export async function mountPreferences(home) {
         javaRuntime.textContent = "Volvé a abrir Java para comprobar el servidor seleccionado.";
         return;
       }
+      supportsG1 = result.supportsG1;
+      syncG1();
       javaRange.textContent = `Rango compatible: ${result.range} · Recomendado: Java ${result.suggestedMajor}`;
       if (result.minimumMib !== null && result.recommendedMib !== null) {
         javaMemory.textContent = `Mínima: ${result.minimumMib} MiB · Recomendada: ${result.recommendedMib} MiB (según el catálogo)`;
@@ -383,6 +424,8 @@ export async function mountPreferences(home) {
       }[kind];
     } catch (error) {
       if (request === javaRequest) {
+        supportsG1 = false;
+        syncG1();
         javaRuntime.textContent =
           typeof error === "string" ? error : "No se pudo comprobar Java para este servidor.";
       }
@@ -474,6 +517,7 @@ export async function mountPreferences(home) {
     }
     for (const input of form.querySelectorAll("[name]:not([name=''])")) input.disabled = !game;
     resetHeap();
+    resetG1();
     status.textContent = game ? "" : "No se pudieron cargar los ajustes guardados.";
     home.root.inert = true;
     home.root.classList.add("workspace-open");
@@ -548,6 +592,25 @@ export async function mountPreferences(home) {
       }
     } else if (!heapCustom.checked && saved) {
       change.javaMemory = { serverId: javaServerId, preference: { mode: "automatic" } };
+    }
+    const savedProfile = savedG1();
+    if (!g1Pause.disabled) {
+      const pause = g1Pause.valueAsNumber;
+      const reserve = g1Reserve.valueAsNumber;
+      if (savedProfile?.pause_millis !== pause || savedProfile?.reserve_percent !== reserve) {
+        const invalidG1 = [g1Pause, g1Reserve].find((input) => !input.validity.valid);
+        if (invalidG1) {
+          selectTab(form.querySelector("#settingsNavJava"));
+          invalidG1.reportValidity();
+          return;
+        }
+        change.javaG1 = {
+          serverId: javaServerId,
+          preference: { mode: "g1", settings: { pause_millis: pause, reserve_percent: reserve } },
+        };
+      }
+    } else if (g1Mode.value === "automatic" && savedProfile) {
+      change.javaG1 = { serverId: javaServerId, preference: { mode: "automatic" } };
     }
     if (!Object.keys(change).length) {
       closeWorkspace();

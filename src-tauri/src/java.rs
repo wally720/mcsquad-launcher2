@@ -10,6 +10,7 @@ use std::{
 pub struct JavaRuntime {
     pub executable: PathBuf,
     pub major: u32,
+    pub(crate) hotspot: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -195,7 +196,17 @@ impl JavaRuntime {
             .ok_or_else(|| invalid("no Java home"))?;
         let release = fs::read_to_string(home.join("release"))?;
         let major = compatible_release(&release)?;
-        Ok(Self { executable, major })
+        let hotspot = release_value(&release, "JVM_VARIANT")
+            .is_some_and(|variant| variant.eq_ignore_ascii_case("hotspot"));
+        Ok(Self {
+            executable,
+            major,
+            hotspot,
+        })
+    }
+
+    pub fn supports_g1(&self) -> bool {
+        self.major >= 21 && self.hotspot
     }
 }
 
@@ -295,13 +306,16 @@ fn host_keys() -> (&'static str, &'static str) {
     (platform, architecture)
 }
 
+fn release_value<'a>(release: &'a str, name: &str) -> Option<&'a str> {
+    release
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .find_map(|(field, value)| (field == name).then(|| value.trim().trim_matches('"')))
+}
+
 fn compatible_release(release: &str) -> io::Result<u32> {
-    let value = |name: &str| {
-        release
-            .lines()
-            .filter_map(|line| line.split_once('='))
-            .find_map(|(field, value)| (field == name).then(|| value.trim().trim_matches('"')))
-            .ok_or_else(|| invalid("Java release metadata incomplete"))
+    let value = |name| {
+        release_value(release, name).ok_or_else(|| invalid("Java release metadata incomplete"))
     };
     let version = value("JAVA_VERSION")?;
     let version = version.strip_prefix("1.").unwrap_or(version);

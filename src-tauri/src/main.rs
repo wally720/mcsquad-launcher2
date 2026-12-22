@@ -334,7 +334,7 @@ fn run_launch(
 ) -> Result<(), &'static str> {
     use mcsquad_launcher::{
         auth::MCSQUAD_CLIENT_ID,
-        launch::{LaunchStaging, MinecraftIdentity, recover_launch_staging},
+        launch::{IncompatibleJavaG1, LaunchStaging, MinecraftIdentity, recover_launch_staging},
         prepare::{InvalidConfiguredJava, MissingCompatibleJava, prepare_neoforge_game},
     };
     let _game = detached::reserve_game(app_data)?;
@@ -357,13 +357,16 @@ fn run_launch(
         .java_executable
         .get(&server.id)
         .map(|path| path.as_path());
+    let g1 = settings.java_g1.get(&server.id).copied();
     let prepared =
-        prepare_neoforge_game(&layout, server, configured_java, optional_mods, memory).map_err(|error| {
+        prepare_neoforge_game(&layout, server, configured_java, optional_mods, memory, g1).map_err(|error| {
             match error.get_ref() {
                 Some(source) if source.is::<InvalidConfiguredJava>() =>
                     "El Java elegido no está disponible o no es compatible. Elige otro en Ajustes o vuelve a automático.",
                 Some(source) if source.is::<MissingCompatibleJava>() =>
                     "No se encontró una instalación de Java compatible con este servidor.",
+                Some(source) if source.is::<IncompatibleJavaG1>() =>
+                    "El perfil G1 requiere HotSpot 21 o posterior y un pack compatible. Prueba el modo automático.",
                 _ => "No se pudo preparar Minecraft.",
             }
         })?;

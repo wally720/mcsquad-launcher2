@@ -180,6 +180,18 @@
   width: 95px;
 }
 
+.arcade-workspace #settingsJVMOptsContainer {
+  margin-bottom: 14px;
+  padding: 16px;
+}
+
+.arcade-workspace #workspace-g1-values:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
 .arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section :is(h3, p) {
   margin: 0;
 }

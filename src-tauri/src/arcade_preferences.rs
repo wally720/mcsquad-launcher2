@@ -1,5 +1,5 @@
 use crate::{Distribution, LauncherState, Layout, Settings};
-use mcsquad_launcher::settings::{GameSettings, JavaMemory, Theme, java_memory_limit_mib};
+use mcsquad_launcher::settings::{GameSettings, JavaG1, JavaMemory, Theme, java_memory_limit_mib};
 use mcsquad_launcher::{
     java::JavaRequirement,
     mojang::fetch_java_major,
@@ -18,6 +18,7 @@ pub struct ArcadePreferences {
     game: GameSettings,
     java_memory: BTreeMap<String, JavaMemory>,
     java_memory_limit_mib: Option<u32>,
+    java_g1: BTreeMap<String, JavaG1>,
 }
 
 impl From<&Settings> for ArcadePreferences {
@@ -28,6 +29,7 @@ impl From<&Settings> for ArcadePreferences {
             game: settings.game,
             java_memory: settings.java_memory.clone(),
             java_memory_limit_mib: java_memory_limit_mib(),
+            java_g1: settings.java_g1.clone(),
         }
     }
 }
@@ -43,6 +45,26 @@ pub struct ArcadeChange {
     auto_connect: Option<bool>,
     launch_detached: Option<bool>,
     java_memory: Option<JavaMemoryChange>,
+    java_g1: Option<JavaG1Change>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct JavaG1Change {
+    server_id: String,
+    preference: JavaG1Override,
+}
+
+#[derive(Deserialize)]
+#[serde(
+    tag = "mode",
+    content = "settings",
+    rename_all = "camelCase",
+    deny_unknown_fields
+)]
+enum JavaG1Override {
+    Automatic,
+    G1(JavaG1),
 }
 
 #[derive(Deserialize)]
@@ -97,6 +119,21 @@ fn apply(
             settings.java_memory.remove(&change.server_id);
         }
     }
+    if let Some(change) = change.java_g1 {
+        let (catalog, _) = catalog.ok_or("El catálogo todavía no está disponible.")?;
+        let server = catalog
+            .selected_server(settings.selected_server.as_deref())
+            .filter(|server| server.id == change.server_id)
+            .ok_or("El servidor cambió antes de guardar las opciones de Java.")?;
+        if let JavaG1Override::G1(g1) = change.preference {
+            if !g1.is_valid() {
+                return Err("Usa una pausa entre 1 y 1000 ms y una reserva entre 1 y 50 %.");
+            }
+            settings.java_g1.insert(server.id.clone(), g1);
+        } else {
+            settings.java_g1.remove(&server.id);
+        }
+    }
     if let Some(theme) = change.theme {
         settings.launcher.theme = theme;
     }
@@ -133,7 +170,7 @@ pub fn save_arcade_preferences(
         .try_lock()
         .map_err(|_| "Espera a que termine la operación de Jugar.")?;
     let file = settings_file(&app)?;
-    if change.java_memory.is_none() {
+    if change.java_memory.is_none() && change.java_g1.is_none() {
         return apply(&file, change, None);
     }
     let catalog = state
@@ -155,6 +192,7 @@ pub struct ArcadeJava {
     suggested_major: u32,
     runtime: JavaStatus,
     configured: bool,
+    supports_g1: bool,
     minimum_mib: Option<u32>,
     recommended_mib: Option<u32>,
 }
@@ -208,12 +246,19 @@ pub async fn get_arcade_java(
             .java_executable
             .get(&server_id)
             .map(PathBuf::as_path);
-        let runtime = match plan_java(&requirement, chosen, &layout.runtime_directory()) {
-            Ok(JavaSelection::Local(runtime)) => JavaStatus::Local(runtime.major),
-            Ok(JavaSelection::Managed(runtime)) => JavaStatus::Managed(runtime.major),
-            Ok(JavaSelection::InstallTemurin(major)) => JavaStatus::InstallTemurin(major),
-            Err(_) => JavaStatus::Unavailable,
-        };
+        let (runtime, supports_g1) =
+            match plan_java(&requirement, chosen, &layout.runtime_directory()) {
+                Ok(JavaSelection::Local(runtime)) => {
+                    (JavaStatus::Local(runtime.major), runtime.supports_g1())
+                }
+                Ok(JavaSelection::Managed(runtime)) => {
+                    (JavaStatus::Managed(runtime.major), runtime.supports_g1())
+                }
+                Ok(JavaSelection::InstallTemurin(major)) => {
+                    (JavaStatus::InstallTemurin(major), major >= 21)
+                }
+                Err(_) => (JavaStatus::Unavailable, false),
+            };
         let ram = options
             .and_then(|options| options.ram)
             .filter(|ram| ram.minimum > 0 && ram.minimum <= ram.recommended);
@@ -223,6 +268,7 @@ pub async fn get_arcade_java(
             suggested_major: requirement.suggested_major(),
             runtime,
             configured: chosen.is_some(),
+            supports_g1,
             minimum_mib: ram.as_ref().map(|ram| ram.minimum),
             recommended_mib: ram.map(|ram| ram.recommended),
         })
@@ -326,6 +372,67 @@ pub async fn set_arcade_java_executable(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn g1_patch_rejects_arbitrary_arguments_and_preserves_other_servers() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("settings.toml");
+        let distribution = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let server = &distribution.servers[0].id;
+        let baseline = Settings {
+            java_g1: BTreeMap::from([(
+                "other".into(),
+                JavaG1 {
+                    pause_millis: 100,
+                    reserve_percent: 10,
+                },
+            )]),
+            ..Default::default()
+        };
+        baseline.write(&file).unwrap();
+        let original = std::fs::read(&file).unwrap();
+        let patch = |id: &str, values| {
+            serde_json::json!({
+                "width": 1800,
+                "javaG1": { "serverId": id, "preference": values }
+            })
+        };
+        let manual = |pause, reserve| {
+            serde_json::json!({
+                "mode": "g1", "settings": { "pause_millis": pause, "reserve_percent": reserve }
+            })
+        };
+        for (id, values) in [
+            ("other", manual(50, 20)),
+            (server.as_str(), manual(0, 20)),
+            (server.as_str(), manual(50, 51)),
+        ] {
+            let change = serde_json::from_value(patch(id, values)).unwrap();
+            assert!(apply(&file, change, Some((&distribution, None))).is_err());
+            assert_eq!(std::fs::read(&file).unwrap(), original);
+        }
+        let mut unsupported = manual(50, 20);
+        unsupported["settings"]["arguments"] = serde_json::json!(["unexpected"]);
+        assert!(serde_json::from_value::<ArcadeChange>(patch(server, unsupported)).is_err());
+        let change = serde_json::from_value(patch(server, manual(50, 20))).unwrap();
+        apply(&file, change, Some((&distribution, None))).unwrap();
+        let saved = read(&file).unwrap();
+        assert_eq!(saved.game.width, 1800);
+        assert_eq!(
+            saved.java_g1[server],
+            JavaG1 {
+                pause_millis: 50,
+                reserve_percent: 20
+            }
+        );
+        let reset = serde_json::from_value(patch(server, serde_json::json!({"mode": "automatic"})))
+            .unwrap();
+        apply(&file, reset, Some((&distribution, None))).unwrap();
+        assert_eq!(read(&file).unwrap().java_g1, baseline.java_g1);
+    }
 
     #[cfg(windows)]
     #[test]

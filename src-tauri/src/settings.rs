@@ -17,6 +17,21 @@ pub struct Settings {
     pub java_memory: BTreeMap<String, JavaMemory>,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub java_executable: BTreeMap<String, PathBuf>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub java_g1: BTreeMap<String, JavaG1>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct JavaG1 {
+    pub pause_millis: u16,
+    pub reserve_percent: u8,
+}
+
+impl JavaG1 {
+    pub fn is_valid(self) -> bool {
+        (1..=1000).contains(&self.pause_millis) && (1..=50).contains(&self.reserve_percent)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
@@ -132,6 +147,7 @@ pub enum SettingsError {
     Serialize(toml::ser::Error),
     InvalidResolution,
     InvalidJavaMemory,
+    InvalidJavaG1,
     RelativeDataDirectory,
 }
 
@@ -160,6 +176,9 @@ impl Settings {
             memory.initial_mib < JavaMemory::BASE_MIN_MIB || memory.initial_mib > memory.maximum_mib
         }) {
             return Err(SettingsError::InvalidJavaMemory);
+        }
+        if self.java_g1.values().any(|profile| !profile.is_valid()) {
+            return Err(SettingsError::InvalidJavaG1);
         }
         if self
             .launcher

@@ -3,7 +3,7 @@ use crate::{
     java::JavaRuntime,
     layout::Layout,
     mojang::{ArgumentValue, ManifestArgument, VersionMetadata, matches_host_rules, matches_rules},
-    settings::{GameSettings, JavaMemory},
+    settings::{GameSettings, JavaG1, JavaMemory},
     storage::write_atomically,
 };
 use serde::Deserialize;
@@ -36,6 +36,17 @@ pub struct NeoForgeLaunchPlan {
     pub mods: Option<NeoForgeMods>,
     _natives: tempfile::TempDir,
 }
+
+#[derive(Debug)]
+pub struct IncompatibleJavaG1;
+
+impl std::fmt::Display for IncompatibleJavaG1 {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("G1 profile conflicts with the Java runtime or pack")
+    }
+}
+
+impl std::error::Error for IncompatibleJavaG1 {}
 
 impl NeoForgeLaunchPlan {
     /// Run on a worker that owns the plan until Java exits.
@@ -84,6 +95,7 @@ pub fn plan_neoforge_launch(
     vanilla: &VersionMetadata,
     optional_mods: &BTreeMap<String, bool>,
     memory: Option<JavaMemory>,
+    g1: Option<JavaG1>,
 ) -> io::Result<NeoForgeLaunchPlan> {
     let paths = plan_neoforge_paths(layout, server, vanilla, optional_mods)?;
     // The modern native library JARs remain on the classpath.
@@ -91,6 +103,9 @@ pub fn plan_neoforge_launch(
     let mut jvm = paths.launch_args(layout, vanilla, natives.path())?;
     if let Some(memory) = memory {
         add_java_memory(&mut jvm, memory);
+    }
+    if let Some(g1) = g1 {
+        add_java_g1(&mut jvm, g1)?;
     }
     let mods = write_neoforge_mods(layout, server, optional_mods)?;
     Ok(NeoForgeLaunchPlan {
@@ -111,6 +126,40 @@ fn add_java_memory(jvm: &mut Vec<String>, memory: JavaMemory) {
             format!("-Xmx{}m", memory.maximum_mib),
         ],
     );
+}
+
+fn add_java_g1(jvm: &mut Vec<String>, g1: JavaG1) -> io::Result<()> {
+    if !g1.is_valid() {
+        return Err(invalid("G1 tuning is outside the supported limits"));
+    }
+    let main_class = jvm.len() - 1;
+    if jvm[..main_class].iter().any(|arg| {
+        matches!(
+            arg.as_str(),
+            "-XX:-UseG1GC"
+                | "-XX:+UseSerialGC"
+                | "-XX:+UseParallelGC"
+                | "-XX:+UseParallelOldGC"
+                | "-XX:+UseConcMarkSweepGC"
+                | "-XX:+UseZGC"
+                | "-XX:+UseShenandoahGC"
+                | "-XX:+UseEpsilonGC"
+        )
+    }) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            IncompatibleJavaG1,
+        ));
+    }
+    jvm.splice(
+        main_class..main_class,
+        [
+            "-XX:+UseG1GC".to_owned(),
+            format!("-XX:MaxGCPauseMillis={}", g1.pause_millis),
+            format!("-XX:G1ReservePercent={}", g1.reserve_percent),
+        ],
+    );
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -823,7 +872,7 @@ mod tests {
         }))
         .unwrap();
         let automatic =
-            plan_neoforge_launch(&layout, server, &vanilla, &BTreeMap::new(), None).unwrap();
+            plan_neoforge_launch(&layout, server, &vanilla, &BTreeMap::new(), None, None).unwrap();
         assert!(
             !automatic
                 .jvm
@@ -839,6 +888,7 @@ mod tests {
                 initial_mib: 2048,
                 maximum_mib: 4096,
             }),
+            None,
         )
         .unwrap();
         assert_eq!(
@@ -1046,12 +1096,12 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires MCSQUAD_TEST_JAVA pointing to an installed Java 21 JDK"]
-    fn launches_java_with_the_configured_heap() {
+    #[ignore = "requires MCSQUAD_TEST_JAVA pointing to an installed HotSpot 21 or later JDK"]
+    fn launches_java_with_the_configured_heap_and_g1() {
         let root = tempfile::tempdir().unwrap();
         let java = std::env::var_os("MCSQUAD_TEST_JAVA").expect("set the Java 21 executable");
         let runtime = JavaRuntime::probe(Path::new(&java)).unwrap();
-        assert_eq!(runtime.major, 21);
+        assert!(runtime.supports_g1());
         fs::write(
             root.path().join("Heap.java"),
             r#"
@@ -1061,7 +1111,10 @@ class Heap {
     public static void main(String[] args) {
         var vm = ManagementFactory.getPlatformMXBean(HotSpotDiagnosticMXBean.class);
         if (!"536870912".equals(vm.getVMOption("InitialHeapSize").getValue())
-            || !"805306368".equals(vm.getVMOption("MaxHeapSize").getValue())) System.exit(3);
+            || !"805306368".equals(vm.getVMOption("MaxHeapSize").getValue())
+            || !"true".equals(vm.getVMOption("UseG1GC").getValue())
+            || !"75".equals(vm.getVMOption("MaxGCPauseMillis").getValue())
+            || !"15".equals(vm.getVMOption("G1ReservePercent").getValue())) System.exit(3);
     }
 }
 "#,
@@ -1075,6 +1128,14 @@ class Heap {
                 maximum_mib: 768,
             },
         );
+        add_java_g1(
+            &mut jvm,
+            JavaG1 {
+                pause_millis: 75,
+                reserve_percent: 15,
+            },
+        )
+        .unwrap();
         let invocation = JavaInvocation::new(
             &runtime.executable,
             root.path(),
@@ -1086,6 +1147,43 @@ class Heap {
         let staged = invocation._args.path().to_path_buf();
         assert!(invocation.wait().unwrap().success());
         assert!(!staged.exists());
+    }
+
+    #[test]
+    fn g1_emits_only_fixed_flags_and_refuses_an_incompatible_collector() {
+        let tuning = JavaG1 {
+            pause_millis: 50,
+            reserve_percent: 20,
+        };
+        let mut jvm = vec![
+            "-XX:MaxGCPauseMillis=200".to_owned(),
+            "example.Main".to_owned(),
+        ];
+        add_java_g1(&mut jvm, tuning).unwrap();
+        assert_eq!(
+            jvm,
+            [
+                "-XX:MaxGCPauseMillis=200",
+                "-XX:+UseG1GC",
+                "-XX:MaxGCPauseMillis=50",
+                "-XX:G1ReservePercent=20",
+                "example.Main"
+            ]
+        );
+        let mut incompatible = vec!["-XX:+UseZGC".to_owned(), "example.Main".to_owned()];
+        let before = incompatible.clone();
+        assert!(add_java_g1(&mut incompatible, tuning).is_err());
+        assert_eq!(incompatible, before);
+        assert!(
+            add_java_g1(
+                &mut jvm,
+                JavaG1 {
+                    pause_millis: 0,
+                    ..tuning
+                }
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1134,6 +1232,7 @@ class Heap {
         let runtime = JavaRuntime {
             executable: root.path().join("missing-java"),
             major: 21,
+            hotspot: false,
         };
         let game = GameArguments(vec!["--accessToken".into(), "synthetic-token".into()]);
         let err = verify_java_arguments(

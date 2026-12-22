@@ -60,7 +60,7 @@ async function captureSuite(state) {
     await writeFile(join(home, "bin/java.exe"), "Not executable: metadata-only QA fixture.");
     await writeFile(
       join(home, "release"),
-      `JAVA_VERSION="${major}.0.1"\nOS_NAME="Windows"\nOS_ARCH="${arch}"\n`,
+      `JAVA_VERSION="${major}.0.1"\nOS_NAME="Windows"\nOS_ARCH="${arch}"\nJVM_VARIANT="HotSpot"\n`,
     );
   };
   const javaHome = join(profile, "qa-local-java");
@@ -357,9 +357,30 @@ async function captureSuite(state) {
         document.querySelector("#workspace-heap-initial").value = ${initial};
         document.querySelector("#workspace-heap-maximum").value = ${maximum};
       `);
+      const g1 = () =>
+        evaluate(`[
+        document.querySelector("#workspace-g1-mode").value,
+        document.querySelector("#workspace-g1-pause").valueAsNumber,
+        document.querySelector("#workspace-g1-reserve").valueAsNumber
+      ]`);
+      const setG1 = (mode, pause = 50, reserve = 20) =>
+        evaluate(`(() => {
+        const select = document.querySelector("#workspace-g1-mode");
+        select.value = ${JSON.stringify(mode)};
+        select.dispatchEvent(new Event("change"));
+        document.querySelector("#workspace-g1-pause").value = ${pause};
+        document.querySelector("#workspace-g1-reserve").value = ${reserve};
+      })()`);
+      const waitForG1 = () =>
+        until(
+          () => evaluate('!document.querySelector("#workspace-g1-mode").options[1].disabled'),
+          "HotSpot G1 available",
+        );
       if (state === "info-restart") {
         await open("#settingsNavJava");
         assert.deepEqual(await limits(), [true, 1024, 2048]);
+        assert.deepEqual(await g1(), ["g1", 90, 10]);
+        await setG1("automatic");
         await click("#workspace-heap-custom");
         await done();
         const persisted = await readFile(settings, "utf8");
@@ -368,6 +389,11 @@ async function captureSuite(state) {
           /\[java_memory\."AxiosMC-1\.21\.1"\]\r?\ninitial_mib = 2048\r?\nmaximum_mib = 3072/,
         );
         assert.doesNotMatch(persisted, /\[java_memory\.qa-secondary\]/);
+        assert.match(
+          persisted,
+          /\[java_g1\."AxiosMC-1\.21\.1"\]\r?\npause_millis = 65\r?\nreserve_percent = 15/,
+        );
+        assert.doesNotMatch(persisted, /\[java_g1\.qa-secondary\]/);
         console.log(
           "PASS WebView2 restart: per-server heap persisted; automatic resets only the selected server.",
         );
@@ -408,15 +434,23 @@ async function captureSuite(state) {
         assert.equal(await evaluate("document.activeElement.id"), "workspace-heap-initial");
         assert.equal(await readFile(settings, "utf8"), before);
         await setLimits(2048, 3072);
+        await waitForG1();
+        await setG1("g1", 0, 15);
+        await click("#settingsNavDone");
+        assert.equal(await evaluate("document.activeElement.id"), "workspace-g1-pause");
+        assert.equal(await readFile(settings, "utf8"), before);
+        await setG1("g1", 65, 15);
         await done();
         await open("#settingsNavJava");
         assert.deepEqual(await limits(), [true, 2048, 3072]);
+        assert.deepEqual(await g1(), ["g1", 65, 15]);
         await until(
           async () => (await runtime()) === "Java 21 · instalación local",
           "local Java after save",
         );
         await capture("java", "#settingsTabJava");
         await setLimits(2048, 4096);
+        await setG1("g1", 300, 33);
         await click("#settingsTabJava .settingsSwitchServerButton");
         await key("ArrowDown", 40);
         await key("Tab", 9);
@@ -430,6 +464,11 @@ async function captureSuite(state) {
           "QA secondary",
         );
         assert.equal((await limits())[0], false, "Do not carry a heap draft to another server");
+        assert.equal(
+          (await g1())[0],
+          "automatic",
+          "Do not carry a collector draft to another server",
+        );
         assert.match(
           await evaluate('document.querySelector("#workspace-java-range").textContent'),
           />=25 <26/,
@@ -446,13 +485,16 @@ async function captureSuite(state) {
         await key("Escape", 27);
         assert(await evaluate(`document.activeElement.matches('${trigger}')`));
         assert.match(await readFile(settings, "utf8"), /^maximum_mib = 3072$/m);
+        assert.match(await readFile(settings, "utf8"), /^pause_millis = 65$/m);
         await open("#settingsNavJava");
         assert.equal((await limits())[0], false);
         await click("#workspace-heap-custom");
         await setLimits(1024, 2048);
+        await waitForG1();
+        await setG1("g1", 90, 10);
         await done();
         console.log(
-          "PASS WebView2 information: Java plan, heap bounds, save and independent server selection.",
+          "PASS WebView2 information: Java plan, heap and G1 bounds, save and independent server selection.",
         );
       }
     } else if (state.startsWith("workspace")) {

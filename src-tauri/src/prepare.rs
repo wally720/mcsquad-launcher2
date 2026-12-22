@@ -6,10 +6,10 @@ use crate::{
         provision::{install_windows_temurin, installed_windows_temurin},
         select_runtime, system_candidates,
     },
-    launch::{NeoForgeLaunchPlan, plan_neoforge_launch},
+    launch::{IncompatibleJavaG1, NeoForgeLaunchPlan, plan_neoforge_launch},
     layout::Layout,
     mojang::{VersionMetadata, fetch_metadata},
-    settings::JavaMemory,
+    settings::{JavaG1, JavaMemory},
 };
 use std::{
     collections::BTreeMap,
@@ -60,9 +60,10 @@ pub fn prepare_neoforge_game(
     configured_java: Option<&Path>,
     optional_mods: &BTreeMap<String, bool>,
     memory: Option<JavaMemory>,
+    g1: Option<JavaG1>,
 ) -> io::Result<PreparedNeoForge> {
-    let (game, vanilla) = prepare_with_metadata(layout, server, configured_java)?;
-    let launch = plan_neoforge_launch(layout, server, &vanilla, optional_mods, memory)?;
+    let (game, vanilla) = prepare_with_metadata(layout, server, configured_java, g1.is_some())?;
+    let launch = plan_neoforge_launch(layout, server, &vanilla, optional_mods, memory, g1)?;
     Ok(PreparedNeoForge {
         game,
         vanilla,
@@ -77,13 +78,14 @@ pub fn prepare_game(
     server: &Server,
     configured_java: Option<&Path>,
 ) -> io::Result<PreparedGame> {
-    prepare_with_metadata(layout, server, configured_java).map(|(game, _)| game)
+    prepare_with_metadata(layout, server, configured_java, false).map(|(game, _)| game)
 }
 
 fn prepare_with_metadata(
     layout: &Layout,
     server: &Server,
     configured_java: Option<&Path>,
+    requires_g1: bool,
 ) -> io::Result<(PreparedGame, VersionMetadata)> {
     let instance = layout
         .instance_directory(&server.id)
@@ -94,6 +96,12 @@ fn prepare_with_metadata(
         metadata.version.java_version.major_version,
     )?;
     let java = resolve_java(&requirement, configured_java, &layout.runtime_directory())?;
+    if requires_g1 && !java.supports_g1() {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            IncompatibleJavaG1,
+        ));
+    }
     let base_files = metadata.repair_base(layout)?;
     let nebula_files = ArtifactDownloader::new()?.repair_server(layout, server)?;
     Ok((
