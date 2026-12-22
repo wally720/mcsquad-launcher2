@@ -2,6 +2,15 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Selección de mods opcionales por servidor
+
+Mods permite cambiar los módulos Forge opcionales del catálogo activo. Rust rechaza módulos obligatorios, hijos indisponibles y cambios para otro servidor. La selección se guarda por servidor y llega al mismo plan NeoForge en los modos unido y desacoplado. No cambia la reparación de artefactos: puede descargar un mod desactivado, pero el plan no lo carga.
+
+- Rust: 6 pruebas del binario pasaron, incluidas persistencia y validación de servidor y módulo. También pasó `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib creates_a_mod_list_for_required_and_selected_optional_mods_only`.
+- WebView2: `node .atl/arcade-startup-native.mjs --mods` confirmó guardado y foco; `node .atl/arcade-intro-native.mjs --mods` confirmó que la casilla se restaura después de reiniciar. Se usó un catálogo saneado, cuenta sintética y el binario QA de `.atl/arcade-mods.conf.json`.
+
+No se ejecutó Java con la nueva selección. Mods locales y shaderpacks siguen pendientes.
+
 ### P4 · Ajustes persistentes y Mods del catálogo en QA
 
 El build integrado conecta los ajustes de ventana de Minecraft, pantalla completa, autoconexión, ejecución desacoplada, intro y los cuatro temas al archivo de ajustes propio. Los parches preservan el servidor elegido y los demás valores. Mods muestra los módulos requeridos y opcionales del servidor elegido en solo lectura; no modifica instalaciones ni shaderpacks. El build normal conserva su entrada actual.

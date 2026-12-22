@@ -1,5 +1,6 @@
 use crate::storage::write_atomically;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -10,6 +11,8 @@ pub struct Settings {
     pub game: GameSettings,
     pub launcher: LauncherSettings,
     pub selected_server: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub optional_mods: BTreeMap<String, BTreeMap<String, bool>>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]

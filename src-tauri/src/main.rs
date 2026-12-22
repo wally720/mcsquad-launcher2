@@ -12,6 +12,7 @@ use mcsquad_launcher::distribution::{
 use mcsquad_launcher::layout::Layout;
 use mcsquad_launcher::settings::Settings;
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 use tauri::Manager;
@@ -50,18 +51,26 @@ struct ServerSummary {
 struct ModSummary {
     name: String,
     required: bool,
-    enabled_by_default: bool,
+    enabled: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
 }
 
 fn summarize_mods(
     modules: &[Module],
+    optional: &BTreeMap<String, bool>,
     parent_required: bool,
     parent_enabled: bool,
     mods: &mut Vec<ModSummary>,
 ) {
     for module in modules {
         let required = parent_required && module.is_required();
-        let enabled_by_default = parent_enabled && module.is_enabled_by_default();
+        let enabled = parent_enabled
+            && (module.is_required()
+                || optional
+                    .get(&module.id)
+                    .copied()
+                    .unwrap_or_else(|| module.is_enabled_by_default()));
         if matches!(
             module.kind,
             ModuleType::ForgeMod | ModuleType::FabricMod | ModuleType::LiteMod
@@ -69,17 +78,28 @@ fn summarize_mods(
             mods.push(ModSummary {
                 name: module.name.clone(),
                 required,
-                enabled_by_default,
+                enabled,
+                id: (parent_enabled
+                    && !module.is_required()
+                    && module.kind == ModuleType::ForgeMod)
+                    .then(|| module.id.clone()),
             });
         }
-        summarize_mods(&module.sub_modules, required, enabled_by_default, mods);
+        summarize_mods(&module.sub_modules, optional, required, enabled, mods);
     }
 }
 
-impl From<&Server> for ServerSummary {
-    fn from(server: &Server) -> Self {
+impl ServerSummary {
+    fn new(server: &Server, settings: &Settings) -> Self {
         let mut mods = Vec::new();
-        summarize_mods(&server.modules, true, true, &mut mods);
+        let defaults = BTreeMap::new();
+        summarize_mods(
+            &server.modules,
+            settings.optional_mods.get(&server.id).unwrap_or(&defaults),
+            true,
+            true,
+            &mut mods,
+        );
         Self {
             id: server.id.clone(),
             name: server.name.clone(),
@@ -138,7 +158,7 @@ async fn initialize_launcher(
             let server = loaded
                 .distribution
                 .selected_server(settings.selected_server.as_deref())
-                .map(ServerSummary::from);
+                .map(|server| ServerSummary::new(server, &settings));
             let servers = loaded
                 .distribution
                 .servers
@@ -192,7 +212,68 @@ fn save_server(
     settings
         .write(settings_file)
         .map_err(|_| "No se pudo guardar el servidor seleccionado.")?;
-    Ok(ServerSummary::from(server))
+    Ok(ServerSummary::new(server, &settings))
+}
+
+#[tauri::command]
+async fn save_arcade_mod(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+    module_id: String,
+    enabled: bool,
+) -> Result<ServerSummary, &'static str> {
+    let _playing = state
+        .playing
+        .try_lock()
+        .map_err(|_| "Espera a que termine la operación de Jugar.")?;
+    let app_data = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
+    let catalog = state.catalog.lock().await;
+    let distribution = &catalog
+        .as_ref()
+        .ok_or("El catálogo todavía no está disponible.")?
+        .distribution;
+    save_mod(
+        &Layout::settings_file(&app_data),
+        distribution,
+        &server_id,
+        &module_id,
+        enabled,
+    )
+}
+
+fn save_mod(
+    file: &Path,
+    distribution: &Distribution,
+    server_id: &str,
+    module_id: &str,
+    enabled: bool,
+) -> Result<ServerSummary, &'static str> {
+    let mut settings =
+        Settings::read(file).map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
+    let server = distribution
+        .selected_server(settings.selected_server.as_deref())
+        .filter(|server| server.id == server_id)
+        .ok_or("El servidor seleccionado no está disponible.")?;
+    if !ServerSummary::new(server, &settings)
+        .mods
+        .iter()
+        .any(|module| module.id.as_deref() == Some(module_id))
+    {
+        return Err("Ese mod no se puede cambiar para el servidor seleccionado.");
+    }
+    settings
+        .optional_mods
+        .entry(server.id.clone())
+        .or_default()
+        .insert(module_id.to_owned(), enabled);
+    settings
+        .write(file)
+        .map_err(|_| "No se pudieron guardar los mods seleccionados.")?;
+    Ok(ServerSummary::new(server, &settings))
 }
 
 #[tauri::command]
@@ -262,8 +343,10 @@ fn run_launch(
     let server = distribution
         .selected_server(settings.selected_server.as_deref())
         .ok_or("El servidor seleccionado no está disponible.")?;
+    let defaults = BTreeMap::new();
+    let optional_mods = settings.optional_mods.get(&server.id).unwrap_or(&defaults);
     let prepared =
-        prepare_neoforge_game(&layout, server, None, &Default::default()).map_err(|error| {
+        prepare_neoforge_game(&layout, server, None, optional_mods).map_err(|error| {
             if error
                 .get_ref()
                 .is_some_and(|source| source.is::<MissingCompatibleJava>())
@@ -366,6 +449,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             initialize_launcher,
             select_server,
+            save_arcade_mod,
             launch_game,
             close_launcher,
             arcade_preferences::get_arcade_preferences,
@@ -401,16 +485,19 @@ mod tests {
         }]))
         .unwrap();
         let mut mods = Vec::new();
-        summarize_mods(&modules, true, true, &mut mods);
+        summarize_mods(&modules, &BTreeMap::new(), true, true, &mut mods);
         assert_eq!(mods.len(), 2);
-        assert!(
-            mods.iter()
-                .all(|item| !item.required && !item.enabled_by_default)
-        );
+        assert!(mods.iter().all(|item| !item.required && !item.enabled));
         assert_eq!(
             serde_json::to_value(&mods[1]).unwrap(),
-            serde_json::json!({"name":"Conditional child","required":false,"enabledByDefault":false})
+            serde_json::json!({"name":"Conditional child","required":false,"enabled":false})
         );
+        mods.clear();
+        let optional = BTreeMap::from([("qa:root:1".to_owned(), true)]);
+        summarize_mods(&modules, &optional, true, true, &mut mods);
+        assert!(mods.iter().all(|item| item.enabled));
+        assert_eq!(mods[0].id.as_deref(), Some("qa:root:1"));
+        assert!(mods[1].id.is_none());
     }
 
     #[test]
@@ -432,5 +519,40 @@ mod tests {
         let before = std::fs::read(&file).unwrap();
         assert!(save_server(&file, &catalog, "missing").is_err());
         assert_eq!(std::fs::read(&file).unwrap(), before);
+    }
+
+    #[test]
+    fn saves_optional_mods_for_the_active_server_only() {
+        let catalog = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        let file = Layout::settings_file(tmp.path());
+        let server = catalog.main_server().unwrap();
+        let summary = ServerSummary::new(server, &Settings::default());
+        let optional = summary
+            .mods
+            .iter()
+            .find_map(|module| module.id.as_deref())
+            .unwrap();
+        let required = server
+            .modules
+            .iter()
+            .find(|module| module.kind == ModuleType::ForgeMod && module.is_required())
+            .unwrap();
+        assert!(save_mod(&file, &catalog, "wrong", optional, true).is_err());
+        assert!(save_mod(&file, &catalog, &server.id, &required.id, false).is_err());
+        assert!(!file.exists());
+        for enabled in [true, false] {
+            let updated = save_mod(&file, &catalog, &server.id, optional, enabled).unwrap();
+            assert!(updated.mods.iter().any(|module| {
+                module.id.as_deref() == Some(optional) && module.enabled == enabled
+            }));
+            let saved = Settings::read(&file).unwrap();
+            assert_eq!(saved.optional_mods[&server.id][optional], enabled);
+            assert!(saved.selected_server.is_none());
+            assert_eq!(saved.game, Settings::default().game);
+        }
     }
 }

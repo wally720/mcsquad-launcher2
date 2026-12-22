@@ -33,6 +33,7 @@ export async function mountPreferences(home) {
         <p></p>
         <h4>Requeridos</h4><ul data-required></ul>
         <h4>Opcionales</h4><ul data-optional></ul>
+        <p role="status"></p>
         <button type="submit">Cerrar</button>
       </form>
     </dialog>`,
@@ -41,6 +42,7 @@ export async function mountPreferences(home) {
   const mods = section.querySelector("#arcade-mods");
   const form = settings.querySelector("form");
   const status = form.querySelector("[role=status]");
+  const modsStatus = mods.querySelector("[role=status]");
   const cancel = form.querySelector('[type="button"]');
   const saveButton = form.querySelector('[type="submit"]');
   const settingsTrigger = home.root.querySelector('[data-sa-open="settings"]');
@@ -52,9 +54,7 @@ export async function mountPreferences(home) {
   let preferences;
 
   home.renderModules = (server) => {
-    mods.querySelector("p").textContent = server
-      ? `${server.name} · Solo lectura`
-      : "Sin servidor seleccionado";
+    mods.querySelector("p").textContent = server ? server.name : "Sin servidor seleccionado";
     for (const required of [true, false]) {
       const list = mods.querySelector(required ? "[data-required]" : "[data-optional]");
       list.replaceChildren(
@@ -62,8 +62,43 @@ export async function mountPreferences(home) {
           .filter((mod) => mod.required === required)
           .map((mod) => {
             const row = document.createElement("li");
-            row.textContent =
-              !required && mod.enabledByDefault ? `${mod.name} (activo por defecto)` : mod.name;
+            if (mod.id) {
+              const label = document.createElement("label");
+              const input = document.createElement("input");
+              input.type = "checkbox";
+              input.checked = mod.enabled;
+              input.value = mod.id;
+              input.addEventListener("change", async () => {
+                const controls = mods.querySelectorAll("input");
+                controls.forEach((control) => (control.disabled = true));
+                modsStatus.textContent = "";
+                try {
+                  const updated = await invoke("save_arcade_mod", {
+                    serverId: server.id,
+                    moduleId: mod.id,
+                    enabled: input.checked,
+                  });
+                  home.renderModules(updated);
+                  if (mods.open) {
+                    [...mods.querySelectorAll("input")]
+                      .find((control) => control.value === mod.id)
+                      ?.focus();
+                  }
+                  modsStatus.textContent = "Selección guardada.";
+                } catch (error) {
+                  input.checked = mod.enabled;
+                  modsStatus.textContent =
+                    typeof error === "string" ? error : "No se pudo guardar la selección.";
+                  if (mods.open) input.focus();
+                } finally {
+                  controls.forEach((control) => (control.disabled = false));
+                }
+              });
+              label.append(input, ` ${mod.name}`);
+              row.append(label);
+            } else {
+              row.textContent = required || mod.enabled ? mod.name : `${mod.name} (inactivo)`;
+            }
             return row;
           }),
       );
@@ -77,7 +112,10 @@ export async function mountPreferences(home) {
 
   modsTrigger.removeAttribute("aria-disabled");
   modsTrigger.setAttribute("aria-haspopup", "dialog");
-  modsTrigger.addEventListener("click", () => mods.showModal());
+  modsTrigger.addEventListener("click", () => {
+    modsStatus.textContent = "";
+    mods.showModal();
+  });
   mods.addEventListener("close", () => modsTrigger.focus());
 
   try {
