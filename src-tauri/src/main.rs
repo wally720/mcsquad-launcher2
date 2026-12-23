@@ -51,6 +51,7 @@ struct ServerSummary {
     id: String,
     name: String,
     description: String,
+    icon: Option<String>,
     version: String,
     minecraft_version: String,
     mods: Vec<ModSummary>,
@@ -114,6 +115,7 @@ impl ServerSummary {
             id: server.id.clone(),
             name: server.name.clone(),
             description: server.description.clone(),
+            icon: server_icon(&server.icon),
             version: server.version.clone(),
             minecraft_version: server.minecraft_version.clone(),
             mods,
@@ -126,6 +128,25 @@ struct ServerChoice {
     id: String,
     name: String,
     description: String,
+    icon: Option<String>,
+}
+
+fn server_icon(icon: &str) -> Option<String> {
+    let url = reqwest::Url::parse(icon).ok()?;
+    let allowed = url.scheme() == "https"
+        && url.host_str() == Some("storage.googleapis.com")
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.query().is_none()
+        && url.fragment().is_none()
+        && url
+            .path()
+            .starts_with("/launcher-2f69b.firebasestorage.app/launcher/prod/")
+        && [".png", ".jpg", ".jpeg", ".webp"]
+            .iter()
+            .any(|extension| url.path().ends_with(extension));
+    allowed.then(|| url.into())
 }
 
 #[tauri::command]
@@ -178,6 +199,7 @@ async fn initialize_launcher(
                     id: server.id.clone(),
                     name: server.name.clone(),
                     description: server.description.clone(),
+                    icon: server_icon(&server.icon),
                 })
                 .collect();
             Ok(StartupStatus::Ready { server, servers })
@@ -560,6 +582,26 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn publishes_only_public_raster_icons_from_the_catalog_bucket() {
+        let root =
+            "https://storage.googleapis.com/launcher-2f69b.firebasestorage.app/launcher/prod";
+        let good = format!("{root}/server.png");
+        assert_eq!(server_icon(&good), Some(good));
+        for bad in [
+            format!("{root}/server.svg"),
+            format!("{root}/server.png?token=unused"),
+            format!("{root}/server.png#fragment"),
+            format!("{root}/%2e%2e/server.png"),
+            "http://storage.googleapis.com/launcher-2f69b.firebasestorage.app/launcher/prod/server.png".into(),
+            "https://storage.googleapis.com/other-bucket/launcher/prod/server.png".into(),
+            "https://example.invalid/server.png".into(),
+            String::new(),
+        ] {
+            assert_eq!(server_icon(&bad), None);
+        }
+    }
 
     #[cfg(windows)]
     #[test]

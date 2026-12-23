@@ -13,6 +13,7 @@
       import { mountAccess } from "./access.js";
       import { mountLauncherLinks } from "./links.js";
       import { mountServerStatus } from "./server-status.js";
+      import { setServerIcon } from "./server-icon.js";
 
       const result = document.querySelector("#result");
       window.addEventListener("error", ({ message }) => {
@@ -28,6 +29,14 @@
         }
       };
       const $ = (selector) => document.querySelector(selector);
+      const icon = new Image();
+      const fallbackLoaded = new Promise((resolve, reject) => {
+        icon.addEventListener("load", resolve, { once: true });
+        setTimeout(() => reject(new Error("Missing icon did not fall back")), 3000);
+      });
+      setServerIcon(icon, "/tests/arcade-port/fixture-missing-icon.png");
+      await fallbackLoaded;
+      assert(icon.src.includes("SealCircle"), "A failed icon loads the local seal");
       const statusHome = {
         root: new DOMParser().parseFromString(arcade, "text/html"),
         renderServer() {},

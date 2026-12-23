@@ -35,6 +35,7 @@ pub struct Server {
     pub id: String,
     pub name: String,
     pub description: String,
+    #[serde(default)]
     pub icon: String,
     pub version: String,
     pub address: String,

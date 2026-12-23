@@ -1,5 +1,6 @@
 import * as anime from "animejs";
 import fixture from "../arcade-visual-fixture.txt?raw";
+import { setServerIcon } from "./server-icon.js";
 
 const root = document.querySelector("[data-squad-arcade]");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -252,6 +253,7 @@ if (import.meta.env.MODE === "arcade-ipc") {
       saveTheme = save;
     },
     renderServer(server) {
+      setServerIcon(get("[data-sa-server-icon]"), server?.icon);
       setText("[data-sa-server-id]", server?.id, "SIN SELECCIÓN");
       setText("[data-sa-server-name]", server?.name, "Sin servidor");
       setText("[data-sa-server-description]", server?.description, "Elegí un servidor para jugar.");

@@ -289,7 +289,20 @@ async function captureSuite(state) {
         await evaluate('document.querySelector("[data-sa-players]").textContent'),
         /^\d+\/\d+$/,
       );
-      console.log("PASS WebView2: fresh catalog and live server status with a player count.");
+      const loadedIcon = (selector) =>
+        until(
+          () =>
+            evaluate(`(() => { const img = document.querySelector(${JSON.stringify(selector)});
+            return img?.complete && img.naturalWidth > 0 && img.currentSrc.startsWith("https://storage.googleapis.com/") && img.currentSrc })()`),
+          `catalog icon in ${selector}`,
+        );
+      const homeIcon = await loadedIcon("[data-sa-server-icon]");
+      await click("[data-sa-select-server]");
+      assert.equal(await loadedIcon(".arcade-servers[open] .arcade-server-card img"), homeIcon);
+      await key("Escape", 27);
+      console.log(
+        "PASS WebView2: live status, player count and catalog icon in Home and the server selector.",
+      );
     } else if (state === "ready") {
       await capture("startup", "#startupSurface[aria-busy=true]");
       rejectProxy = setInterval(() => connections.forEach((client) => client.destroy()), 50);
@@ -737,6 +750,12 @@ async function captureSuite(state) {
       );
       await open();
       if (state === "server") {
+        await until(
+          () =>
+            evaluate(`(() => { const img = document.querySelector('${modal}[open] .arcade-server-card img');
+            return img?.complete && img.naturalWidth > 0 && new URL(img.currentSrc).origin === location.origin })()`),
+          "local icon fallback in server selector",
+        );
         await capture("server", `${modal}[open]`);
       } else if (state === "server-restart") {
         assert.equal(await selected(), serverId);

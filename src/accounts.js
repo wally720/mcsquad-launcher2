@@ -50,9 +50,10 @@ export async function showAccounts(invoke, { server, servers }, home) {
   placeholder.disabled = true;
   serverSelect.replaceChildren(
     placeholder,
-    ...servers.map(({ id, name, description }) => {
+    ...servers.map(({ id, name, description, icon }) => {
       const option = new Option(name.trim() || id, id);
       option.dataset.description = description ?? "";
+      if (icon) option.dataset.icon = icon;
       return option;
     }),
   );

@@ -1,3 +1,5 @@
+import { setServerIcon } from "./server-icon.js";
+
 export function mountAccess(home) {
   const login = document.querySelector(".arcade-login");
   login.classList.add("arcade-access");
@@ -80,7 +82,7 @@ function serverCard(option, current) {
 
   const emblem = document.createElement("img");
   emblem.alt = "";
-  emblem.src = new URL("./assets/images/SealCircle.png", import.meta.url).href;
+  setServerIcon(emblem, option.dataset.icon);
   const text = document.createElement("span");
   const title = document.createElement("strong");
   title.textContent = option.textContent;
