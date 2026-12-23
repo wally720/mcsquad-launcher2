@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### F6 · Instalador interno Windows con Arcade integrado
+
+- `8c7ff1a`: configuración NSIS x64 por usuario, con nombre, ejecutable e identidad exclusivos de QA; reutiliza el renderer portado `arcade-ipc` sin cambiar la entrada de producción. `tests/arcade-windows-package.ps1` instala en directorio nuevo, comprueba el desinstalador y ejecuta el smoke desde el programa instalado.
+- PASÓ en Windows local: Acceso sin sesión, error y cancelación de Jugar en ambos modos y salida limpia. Se verificaron LICENSE/NOTICE instalados. Instalador debug sin firma: `MCSquad Launcher Arcade Windows QA_0.0.0_x64-setup.exe`, 7 130 117 bytes, SHA-256 `9b4e35034a2ce7a3d997f5f40884148ef6e2994928eba2e65173ea389024a86b`. Captura local en `.atl/arcade-windows-package-6f070fceecf140e2b97d20dcb2a4f494/`.
+- El ejecutable instalado y el no empaquetado difieren únicamente en los tres bytes de tipo de bundle de Tauri (`UNK` → `NSS`). Quedan pendientes el candidato firmado, la prueba autenticada desde el instalador y el ciclo de actualización/rollback. Sin publicar ni usar Actions.
+
 ### F3–F4 / P4 · Cancelar preparación en Windows
 
 - `b9235f6`: Arcade ya ofrece **Cancelar preparación** durante Jugar. La orden queda ligada al canal del intento actual. En modo unido y desacoplado se comprueba antes de las fases, durante lecturas de artefactos y antes de publicar un archivo o iniciar Java. Un intento cancelado no puede arrancar Java; la orden no detiene un juego ya iniciado.

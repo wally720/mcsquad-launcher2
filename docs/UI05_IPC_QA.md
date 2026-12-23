@@ -34,3 +34,14 @@ pwsh -NoProfile -File tests/arcade-ipc-live.ps1 -Output .atl/arcade-ipc-evidence
 `b9235f6`: Cancelar solicita la interrupción del intento activo. La orden se comprueba entre fases, durante la lectura de artefactos y antes de publicar o lanzar Java. La publicación de un archivo ya verificado es atómica; no se borran archivos válidos de una preparación parcial. El supervisor desacoplado recibe la solicitud por su propio pipe. La orden no sirve para detener una partida que ya arrancó.
 
 `launch-progress` ejercita fallo y cancelación en los modos unido y desacoplado. Para cancelar reproduciblemente, el proxy local detiene la solicitud de metadatos hasta que Arcade acusa «Cancelando preparación…»; al soltarla, Rust devuelve cancelación y rehabilita Jugar. No se inicia sesión ni se ejecuta el juego en esta prueba. Una operación síncrona ya iniciada aún depende de sus tiempos de espera o de su siguiente lectura.
+
+## Instalador Windows de QA
+
+En Windows x64 con WebView2 ya instalado, usar desde una copia limpia de la rama:
+
+```powershell
+npm run tauri -- build --debug --ci --config tests/arcade-port/visual.conf.json --config tests/arcade-port/windows-package.conf.json --bundles nsis -- --locked
+& tests/arcade-windows-package.ps1 -Installer 'src-tauri/target/debug/bundle/nsis/MCSquad Launcher Arcade Windows QA_0.0.0_x64-setup.exe'
+```
+
+La configuración NSIS instala por usuario y no instala WebView2: es para la máquina de QA, no una entrega pública. [Documentación de Tauri sobre instaladores Windows](https://v2.tauri.app/distribute/windows-installer/). La prueba exige un perfil QA nuevo, abre primero Acceso sin sesión y luego usa metadatos sintéticos y red bloqueada para verificar error/cancelación en ambos modos. No renueva cuentas, no abre Minecraft ni modifica la instalación normal. Se conservan el perfil y la instalación aislada para inspección; para repetir, usar un entorno limpio de QA.
