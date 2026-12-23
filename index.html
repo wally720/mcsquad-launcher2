@@ -142,7 +142,7 @@
       </section>
       <section class="startup-error" aria-labelledby="error-heading">
         <h1 id="error-heading">Error Fatal: No se Pudo Cargar el Índice de Distribución</h1>
-        <p>
+        <p id="error-diagnostic">
           No se pudo establecer una conexión con nuestros servidores para descargar el índice de
           distribución. No había copias locales disponibles para cargar.
         </p>
@@ -151,7 +151,14 @@
           reciente del servidor. El launcher no puede iniciar sin él. Asegúrate de estar conectado a
           internet y reinicia la aplicación.
         </p>
-        <button type="button" class="close-button" data-close>Cerrar</button>
+        <button
+          type="button"
+          class="close-button"
+          aria-describedby="error-heading error-diagnostic"
+          data-close
+        >
+          Cerrar
+        </button>
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>

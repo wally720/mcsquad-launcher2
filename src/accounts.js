@@ -127,14 +127,18 @@ export async function showAccounts(invoke, { server, servers }, home) {
     status.textContent = typeof error === "string" ? error : "No se pudo completar la operación.";
   }
 
+  let signInAttempt;
   async function run(command, args) {
     controls.forEach((control) => (control.disabled = true));
     const signingIn = command === "sign_in_microsoft";
     const playing = command === "launch_game";
-    if (signingIn) home?.signingIn?.(true);
+    if (signingIn) {
+      signInAttempt = {};
+      home?.signingIn?.(true);
+    }
     if (playing) home?.launching(true);
     cancel.hidden = !signingIn;
-    cancel.disabled = false;
+    cancel.removeAttribute("aria-disabled");
     status.textContent = signingIn
       ? "Completa el inicio de sesión en el navegador."
       : playing
@@ -150,7 +154,10 @@ export async function showAccounts(invoke, { server, servers }, home) {
       report(error);
     }
     cancel.hidden = true;
-    if (signingIn) home?.signingIn?.(false);
+    if (signingIn) {
+      signInAttempt = undefined;
+      home?.signingIn?.(false);
+    }
     try {
       await refresh();
       if (!failed) {
@@ -182,14 +189,24 @@ export async function showAccounts(invoke, { server, servers }, home) {
 
   signIn.addEventListener("click", () => run("sign_in_microsoft"));
   addAccount.addEventListener("click", () => run("sign_in_microsoft"));
-  cancel.addEventListener("click", async () => {
-    cancel.disabled = true;
+  async function cancelSignIn() {
+    const attempt = signInAttempt;
+    if (!attempt || cancel.getAttribute("aria-disabled") === "true") return;
+    cancel.setAttribute("aria-disabled", "true");
+    status.textContent = "Cancelando el inicio de sesión…";
     try {
       await invoke("cancel_account_operation");
     } catch (error) {
+      if (signInAttempt !== attempt) return;
       report(error);
-      cancel.disabled = false;
+      cancel.removeAttribute("aria-disabled");
     }
+  }
+  cancel.addEventListener("click", cancelSignIn);
+  feedback.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !signInAttempt) return;
+    event.preventDefault();
+    void cancelSignIn();
   });
   account.addEventListener("change", () => run("select_account", { account: account.value }));
   serverSelect.addEventListener(home?.serverChoiceEvent ?? "change", async () => {

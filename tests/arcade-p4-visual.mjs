@@ -1106,6 +1106,10 @@ async function captureSuite(state) {
       await capture(state, modal);
       assert(await evaluate('document.querySelector("#startup-status").hidden'));
       assert(await evaluate('document.activeElement.matches(".startup-error [data-close]")'));
+      assert.equal(
+        await evaluate('document.activeElement.getAttribute("aria-describedby")'),
+        "error-heading error-diagnostic",
+      );
       const metrics = JSON.parse(await readFile(join(output, `webview-${state}.json`), "utf8"));
       if (state === "fatal") {
         const reference = JSON.parse(await readFile(join(output, "electron-fatal.json"), "utf8"));

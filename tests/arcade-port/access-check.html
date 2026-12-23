@@ -9,12 +9,16 @@
     <script type="module">
       import shell from "../../index.html?raw";
       import arcade from "./index.html?raw";
+      import frameMarkup from "./window-frame.html?raw";
       import { showAccounts } from "../../src/accounts.js";
       import { mountAccess } from "./access.js";
       import { mountLauncherLinks } from "./links.js";
       import { mountServerStatus } from "./server-status.js";
       import { setServerIcon } from "./server-icon.js";
       import { mountLaunchProgress } from "./launch-progress.js";
+      import "./base.css";
+      import "../../src/style.css";
+      import "./ipc.css";
 
       const result = document.querySelector("#result");
       window.addEventListener("error", ({ message }) => {
@@ -90,8 +94,15 @@
       assert(status.textContent === "Sin servidor", "Clears status without a server");
 
       const main = new DOMParser().parseFromString(shell, "text/html").querySelector("main");
+      const frame = new DOMParser()
+        .parseFromString(frameMarkup, "text/html")
+        .querySelector(".titlebar");
+      document.body.classList.add("port-ipc");
+      document.body.prepend(frame);
       result.after(main);
+      result.hidden = true;
       $("#startup-status").hidden = false;
+      $(".startup-error").hidden = true;
       const serverDialog = document.createElement("dialog");
       serverDialog.append($("#arcade-server"));
       $("#accounts").append(serverDialog);
@@ -112,6 +123,8 @@
       let finishSignIn;
       let signInRequests = 0;
       let cancelRequests = 0;
+      let rejectCancel;
+      let rejectLateCancel;
       const requests = [];
       const first = { id: "first", name: "First" };
       const second = { id: "second", name: "Second", description: "Second server description" };
@@ -124,7 +137,13 @@
             return new Promise((_, reject) => (finishSignIn = reject));
           case "cancel_account_operation":
             cancelRequests++;
+            if (cancelRequests === 1) {
+              return new Promise((_, reject) => (rejectCancel = reject));
+            }
             finishSignIn("Se canceló el inicio de sesión.");
+            if (cancelRequests === 2) {
+              return new Promise((_, reject) => (rejectLateCancel = reject));
+            }
             break;
           case "select_account":
             selected = args.account;
@@ -153,14 +172,43 @@
       $("#sign-in").click();
       assert(signInRequests === 1, "Only one sign-in can be started");
       assert(!wait.hidden && $(".arcade-login").inert, "Waiting replaces sign-in options");
+      function escapeSignIn() {
+        const event = new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        });
+        assert(!cancel.dispatchEvent(event), "Escape is consumed by the pending sign-in");
+      }
+      assert(
+        wait.contains($("#account-feedback")),
+        "Cancellation and status belong to the waiting surface",
+      );
       assert(document.activeElement === cancel, "Cancel receives focus while waiting");
       assert(
         cancelDescription === "Completa el inicio de sesión en el navegador.",
         "Cancel already describes the current operation when focused",
       );
+      if (location.hash === "#capture-wait") {
+        await new Promise((resolve) => (window.resumeWaitFixture = resolve));
+      }
+      escapeSignIn();
+      cancel.click();
+      assert(cancelRequests === 1, "Escape and pressing Cancel cannot send duplicate requests");
+      assert(document.activeElement === cancel, "Requesting cancellation preserves focus");
+      assert(
+        $("#account-status").textContent === "Cancelando el inicio de sesión…",
+        "The pending cancellation is announced",
+      );
+      rejectCancel("La cancelación falló.");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        cancel.getAttribute("aria-disabled") !== "true" && !wait.hidden,
+        "Cancellation can be retried",
+      );
       cancel.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
-      assert(cancelRequests === 1 && wait.hidden, "Cancel returns to sign-in options");
+      assert(cancelRequests === 2 && wait.hidden, "Cancel returns to sign-in options");
       assert(
         !$(".arcade-login").inert && document.activeElement === $("#sign-in"),
         "Focus returns to Microsoft",
@@ -171,6 +219,25 @@
       );
       $("#open-saved-accounts").click();
       assert($("#account-dialog").open, "Saved accounts overlay opens");
+      $("#add-account").click();
+      assert(
+        $("#account-dialog").contains(cancel) && wait.hidden,
+        "The account dialog owns its own wait context",
+      );
+      rejectLateCancel("Resultado del intento anterior");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        $("#account-status").textContent === "Completa el inicio de sesión en el navegador.",
+        "Late cancellation cannot replace the new sign-in state",
+      );
+      escapeSignIn();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        cancelRequests === 3 &&
+          $("#account-dialog").open &&
+          document.activeElement === $("#add-account"),
+        "Escape cancels sign-in without closing the account dialog and returns focus",
+      );
       $("#account").value = "qa";
       $("#account").dispatchEvent(new Event("change"));
       await new Promise((resolve) => setTimeout(resolve, 0));

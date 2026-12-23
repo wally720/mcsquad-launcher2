@@ -12,12 +12,20 @@ export function mountAccess(home) {
     );
   login.insertAdjacentHTML(
     "afterend",
-    '<section class="arcade-auth-wait" aria-labelledby="arcade-auth-heading" hidden><h2 id="arcade-auth-heading">Esperando a Microsoft...</h2></section>',
+    `<section class="arcade-auth-wait" aria-labelledby="arcade-auth-heading" hidden>
+      <div class="arcade-auth-content">
+        <h2 id="arcade-auth-heading">Esperando a Microsoft...</h2>
+      </div>
+    </section>`,
   );
   const waiting = login.nextElementSibling;
+  const content = waiting.querySelector(".arcade-auth-content");
+  const feedback = document.querySelector("#account-feedback");
   const accountDialog = document.querySelector("#account-dialog");
   home.signingIn = (active) => {
     const show = active && !login.hidden && !accountDialog.open;
+    if (show) content.append(feedback);
+    else if (feedback.parentElement === content) waiting.after(feedback);
     waiting.hidden = !show;
     login.inert = show;
     login.classList.toggle("arcade-auth-pending", show);
