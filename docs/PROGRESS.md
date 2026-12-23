@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Marco y aviso fatal en Windows
+
+- `ab65838`: el marco QA alterna el icono y el nombre accesible Maximizar/Restaurar según el estado nativo. UI Automation y Win32 verificaron ambos botones, incluida una maximización externa, minimizar y cerrar. Solo se añadió el [permiso de lectura del estado de Tauri](https://v2.tauri.app/reference/acl/core-permissions/).
+- `81a35ac`: el fallo de catálogo recuperó la separación entre los dos párrafos. En WebView2 a 980 × 552 CSS y 125 %, el rectángulo y Cerrar quedaron a menos de 1 px CSS de Electron v1.1.12. El error de ajustes inválidos y el cierre por Enter pasaron sin cambios.
+- Pasaron `npm run check` y las dos compilaciones Tauri QA (sin instalador). Evidencia local en `.atl/frame-fatal-ba4d6e/evidence/`. Sigue abierta la comparación de fondo, tipografía, intro y espera; sin OAuth ni Actions.
+
 ### P4 · Implementación agrupada: intro y acceso (Windows)
 
 - `ddafde8`: el audio de la intro solo arranca o se reanuda si la ventana está visible, enfocada y la pista no terminó. Volver a mostrar una ventana aún desenfocada ya no reanuda la pista. Sin cambios en recursos ni en la secuencia de animación.

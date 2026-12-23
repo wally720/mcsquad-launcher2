@@ -123,6 +123,10 @@ El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -jav
 - **WebView2, Windows:** el modo `info` rechazó 0 ms sin escribir. Guardó 65 ms/15 % y 90 ms/10 % en servidores distintos; cambiar de servidor descartó el borrador, y el reinicio conservó el perfil activo. Volver a automático retiró solo ese perfil. Evidencia local en `.atl/arcade-g1-comparison/`; repetir con un build visual que use un sufijo de QA nuevo.
 - **Java real:** con `MCSQUAD_TEST_JAVA`, `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib launches_java_with_the_configured_heap_and_g1 -- --ignored` pasó con Temurin 21 y 25. Una clase sintética verificó G1 activo, 75 ms, 15 % y heap 512/768 MiB mediante HotSpot; el archivo temporal se eliminó. No hubo prueba de FPS/latencia ni juego autenticado.
 
+### Ajuste de marco y fatal de catálogo
+
+En `ab65838`, el marco usa el estado real de Windows para alternar Maximizar/Restaurar, incluso después de cambiar el estado fuera del launcher. `tests/arcade-frame-window.ps1` pasó ambas acciones, minimizar y cerrar. En `81a35ac`, el fatal de catálogo quedó en `(340, 138.125, 300, 297.75)` frente a `(340, 138, 300, 298)` de Electron; Cerrar quedó en `(462, 401.275, 56, 19.6)` frente a `(461.837, 401, 56.313, 20)`. La suite `errors` exige ahora una tolerancia de 1 px CSS por coordenada y sigue comprobando el texto y el cierre por teclado. No se cambió el fondo ni la tipografía.
+
 ## Estado del servidor en Windows
 
 - `d8c5f98`: el inicio con IPC consulta solo la dirección del servidor activo del catálogo. Rust usa [Minecraft Server List Ping](https://minecraft.wiki/w/Java_Edition_protocol/Server_List_Ping), sin login, y devuelve solo los conteos. Se rechazan destinos locales y la consulta expira en 5 s. Arcade consulta al cambiar de servidor y cada cinco minutos si está visible; descarta respuestas de una selección anterior.
