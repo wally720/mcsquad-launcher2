@@ -1,0 +1,17 @@
+{
+  "productName": "MCSquad Launcher Arcade Windows QA",
+  "mainBinaryName": "mcsquad-arcade-windows-qa",
+  "identifier": "com.mcsquad.arcade-visual-qa-windows-package",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      },
+      "webviewInstallMode": {
+        "type": "skip"
+      }
+    }
+  }
+}

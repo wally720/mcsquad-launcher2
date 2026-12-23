@@ -2,13 +2,19 @@ import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
-const [, , destination, mode = "", requestedSuite = "all"] = process.argv;
+const [, , destination, mode = "", requestedSuite = "all", installed] = process.argv;
 const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
+if (installed) {
+  assert.equal(suffix, "-windows-package");
+  assert.equal(suite, "launch-progress");
+  assert.equal(basename(installed), "mcsquad-arcade-windows-qa.exe");
+}
+const launcher = resolve(installed ?? "src-tauri/target/debug/mcsquad-arcade-visual-qa.exe");
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
 assert(
@@ -126,7 +132,7 @@ async function captureSuite(state) {
     );
   }
   const app = spawn(
-    resolve("src-tauri/target/debug/mcsquad-arcade-visual-qa.exe"),
+    launcher,
     state === "fatal" && suite !== "errors" ? ["--preview-startup-error"] : [],
     {
       env: {
@@ -284,7 +290,9 @@ async function captureSuite(state) {
       socket.addEventListener("open", done, { once: true });
       socket.addEventListener("error", fail, { once: true });
     });
-    if (suite === "launch-progress") {
+    if (state === "package-signed-out") {
+      await capture("signed-out", ".arcade-login");
+    } else if (suite === "launch-progress") {
       const play = "[data-sa-play]";
       const cancel = "[data-sa-cancel-preparation]";
       if (cancelling) {
@@ -978,6 +986,7 @@ try {
                   : suite === "status-live"
                     ? ["status-live"]
                     : ["ready", "signed-out", "intro", "fatal"];
+  if (installed) await captureSuite("package-signed-out");
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());
