@@ -12,7 +12,9 @@ const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
 assert(
-  ["all", "access", "server", "workspace", "errors", "info", "picker"].includes(suite),
+  ["all", "access", "server", "workspace", "errors", "info", "picker", "status-live"].includes(
+    suite,
+  ),
   "Invalid visual suite",
 );
 const output = resolve(destination);
@@ -28,7 +30,7 @@ const [name, description] = (await readFile("tests/arcade-visual-fixture.txt", "
   .split(/\r?\n/);
 Object.assign(distro.servers[0], { id: "AxiosMC-1.21.1", name, description });
 if (suite === "server") distro.servers[0].address = "127.0.0.1:25565";
-if (suite !== "errors") {
+if (suite !== "errors" && suite !== "status-live") {
   await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
 }
 const id = "b3a37f0bbcf040748735545b92c062c4";
@@ -102,7 +104,8 @@ async function captureSuite(state) {
         : `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
     const signedIn =
-      ["ready", "info", "picker"].includes(state) || /^(server|workspace)/.test(state);
+      ["ready", "info", "picker", "status-live"].includes(state) ||
+      /^(server|workspace)/.test(state);
     await writeFile(
       registry,
       JSON.stringify(
@@ -123,7 +126,9 @@ async function captureSuite(state) {
             )
           : process.env),
         ...(/^(info|picker)/.test(state) && { JAVA_HOME: javaHome, Path: join(javaHome, "bin") }),
-        HTTPS_PROXY: state === "ready" ? proxyUrl : "http://127.0.0.1:9",
+        ...(state !== "status-live" && {
+          HTTPS_PROXY: state === "ready" ? proxyUrl : "http://127.0.0.1:9",
+        }),
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
           "--remote-debugging-port=8451 --force-prefers-reduced-motion",
       },
@@ -269,7 +274,23 @@ async function captureSuite(state) {
       socket.addEventListener("open", done, { once: true });
       socket.addEventListener("error", fail, { once: true });
     });
-    if (state === "ready") {
+    if (state === "status-live") {
+      const status = () => evaluate('document.querySelector("[data-sa-status]")?.textContent');
+      await until(
+        async () => ["En línea", "Sin conexión"].includes(await status()),
+        "server status from the live catalog",
+      );
+      assert.match(
+        await evaluate('document.querySelector("[data-sa-server-name]").textContent'),
+        /AxiosMC/i,
+      );
+      assert.equal(await status(), "En línea", "The live server did not return a status response");
+      assert.match(
+        await evaluate('document.querySelector("[data-sa-players]").textContent'),
+        /^\d+\/\d+$/,
+      );
+      console.log("PASS WebView2: fresh catalog and live server status with a player count.");
+    } else if (state === "ready") {
       await capture("startup", "#startupSurface[aria-busy=true]");
       rejectProxy = setInterval(() => connections.forEach((client) => client.destroy()), 50);
       await capture("ready", ".squad-arcade");
@@ -767,10 +788,14 @@ async function captureSuite(state) {
           "Native status rejects a stale selection and never connects to the fixture's local address",
         );
         await until(
-          () => evaluate('document.querySelector("[data-sa-status]").textContent === "Sin conexión"'),
+          () =>
+            evaluate('document.querySelector("[data-sa-status]").textContent === "Sin conexión"'),
           "offline server status",
         );
-        assert.equal(await evaluate('document.querySelector("[data-sa-players]").textContent'), "--");
+        assert.equal(
+          await evaluate('document.querySelector("[data-sa-players]").textContent'),
+          "--",
+        );
         console.log(
           "PASS WebView2 server: draft and both cancels unchanged; confirm saved and restored focus.",
         );
@@ -853,7 +878,9 @@ try {
               ? ["server", "server-flow", "server-restart"]
               : suite === "access"
                 ? ["signed-out", "keyboard"]
-                : ["ready", "signed-out", "intro", "fatal"];
+                : suite === "status-live"
+                  ? ["status-live"]
+                  : ["ready", "signed-out", "intro", "fatal"];
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());
