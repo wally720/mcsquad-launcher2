@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Implementación agrupada: intro y acceso (Windows)
+
+- `ddafde8`: el audio de la intro solo arranca o se reanuda si la ventana está visible, enfocada y la pista no terminó. Volver a mostrar una ventana aún desenfocada ya no reanuda la pista. Sin cambios en recursos ni en la secuencia de animación.
+- `cd03587`: durante el acceso, Cancelar queda asociado al estado mediante `aria-describedby`, y el texto se establece antes de enfocar el botón. Se conserva la cancelación y el retorno de foco.
+- Chromium local: regresiones de intro con audio simulado, movimiento reducido y acceso/espera (IPC simulado) aprobadas. Pasaron `npm run check` y el build web del port. Sin OAuth, prueba auditiva, lector de pantalla real ni Actions. Sigue abierta la comparación nativa de la intro y de la espera, incluidos sus recursos visuales.
+
 ### P4 · Lote local de acceso y errores (Windows)
 
 - Sobre `ec84584`, tres comprobaciones aprobadas: (1) WebView2 comparó Acceso con Electron v1.1.12 y verificó la navegación por teclado y el retorno del foco; (2) WebView2 verificó catálogo ausente y ajustes TOML inválidos, con cierre por Enter; (3) Chrome verificó espera/cancelación de Microsoft con IPC simulado.
