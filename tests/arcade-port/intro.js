@@ -557,7 +557,15 @@ export function createIntro(root, onContinue, saveOptOut) {
   }
 
   function playAudio() {
-    if (started && !finalShown && !exitRequested && !reducedMotion && !document.hidden) {
+    if (
+      started &&
+      !finalShown &&
+      !exitRequested &&
+      !reducedMotion &&
+      !document.hidden &&
+      windowFocused &&
+      !audio.ended
+    ) {
       void audio.play().catch(() => {});
     }
   }

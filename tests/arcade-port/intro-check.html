@@ -19,19 +19,23 @@
         }
       };
 
-      assert(matchMedia("(prefers-reduced-motion: reduce)").matches, "Requires reduced motion");
+      const audioMode = new URLSearchParams(location.search).has("audio");
+      assert(
+        matchMedia("(prefers-reduced-motion: reduce)").matches !== audioMode,
+        "Use reduced motion for the default test, normal motion for ?audio",
+      );
       result.insertAdjacentHTML("afterend", markup);
       const root = document.querySelector("#welcomeContainer");
       const button = root.querySelector("[data-sai-continue]");
       const optOut = root.querySelector("[data-sai-opt-out]");
+      const audio = root.querySelector("audio");
       root.querySelector(".sai-seal").src = new URL(
         "./assets/images/SealCircle.png",
         import.meta.url,
       ).href;
-      root.querySelector("audio").src = new URL(
-        "./assets/audio/intro-tormenta-arcade.wav",
-        import.meta.url,
-      ).href;
+      if (!audioMode) {
+        audio.src = new URL("./assets/audio/intro-tormenta-arcade.wav", import.meta.url).href;
+      }
       let continued = 0;
       let saves = 0;
       const intro = createIntro(
@@ -43,15 +47,37 @@
         () => (saves += 1),
       );
       intro.start();
-      assert(root.hasAttribute("data-final"), "Reduced motion should skip the animation");
-      assert(button.disabled && optOut.parentElement.hidden, "Must wait for the launcher");
-      intro.setRuntimeReady();
-      assert(document.activeElement === button, "Continue should receive focus when ready");
-      optOut.checked = true;
-      button.click();
-      button.click();
-      assert(continued === 1 && saves === 1 && !root.isConnected, "Continue and opt-out run once");
-      result.textContent = "PASS: Arcade intro regression";
+      if (audioMode) {
+        let plays = 0;
+        let ended = false;
+        audio.play = async () => {
+          plays++;
+        };
+        Object.defineProperty(audio, "ended", { get: () => ended });
+        window.dispatchEvent(new Event("blur"));
+        document.dispatchEvent(new Event("visibilitychange"));
+        assert(plays === 0, "Visibility alone must not restart audio while unfocused");
+        window.dispatchEvent(new Event("focus"));
+        assert(plays === 1, "Focusing can resume unfinished audio");
+        ended = true;
+        root.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        assert(plays === 1, "A pointer event must not restart a finished track");
+        intro.cancelForFatal();
+        result.textContent = "PASS: Arcade intro audio focus regression";
+      } else {
+        assert(root.hasAttribute("data-final"), "Reduced motion should skip the animation");
+        assert(button.disabled && optOut.parentElement.hidden, "Must wait for the launcher");
+        intro.setRuntimeReady();
+        assert(document.activeElement === button, "Continue should receive focus when ready");
+        optOut.checked = true;
+        button.click();
+        button.click();
+        assert(
+          continued === 1 && saves === 1 && !root.isConnected,
+          "Continue and opt-out run once",
+        );
+        result.textContent = "PASS: Arcade intro regression";
+      }
     </script>
   </body>
 </html>
