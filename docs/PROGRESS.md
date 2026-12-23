@@ -6,7 +6,8 @@
 
 - `d8c5f98`: Inicio QA consulta desde Rust el estado del servidor seleccionado en Nebula. Arcade muestra «En línea» y jugadores, «Sin conexión» o «Sin servidor»; no consume sesiones ni bloquea Jugar. La dirección sale del catálogo, no del renderer, y se rechazan destinos locales.
 - QA local: 58 pruebas de biblioteca y 10 del binario; Clippy y build Tauri aprobados. Chrome verificó `0/20`, estados y respuestas obsoletas. WebView2 verificó IPC nativo, el estado sin conexión y selección/foco tras guardar y reiniciar. Las tres pruebas opcionales de Java no se repitieron.
-- **Siguiente:** verificar también estado en línea con el endpoint real del catálogo. La consulta directa cubre el puerto explícito de Nebula 1.0.116; DNS SRV no está implementado. Quedan abiertos skin, Discord y el cierre visual de P4. Actions permanece apagado.
+- `7527b73`: la prueba opcional `status-live` pasó con un perfil QA nuevo y sin catálogo sembrado. WebView2 mostró «En línea» y un conteo válido para AxiosMC-1.21.1 después de descargar Nebula 1.0.116. Sin OAuth, lanzamiento de Minecraft ni Actions.
+- **Siguiente:** comparación nativa de marco, intro y acceso, incluida espera y error. Quedan abiertos skin, Discord y DNS SRV; el catálogo actual contiene un servidor con puerto explícito.
 
 ### P4 · Selección de shaderpacks de Iris en Windows
 
