@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### F3–F4 / P4 · Progreso real de Jugar en Windows
+
+- `eb888af`: la consola original de Jugar recibe etapas tipadas de Rust mediante un canal por invocación. Minecraft base y el pack muestran porcentajes separados de archivos verificados o reparados, no porcentajes de bytes ni del lanzamiento total. Java, sesión y arranque se muestran sin porcentaje. El supervisor desacoplado reenvía avances y solo confirma la ejecución al iniciar Java.
+- WebView2 verificó Jugar con perfil sintético y fallo de red controlado en ambos modos: llegó la etapa nativa y se restauró el botón tras el error. Chromium verificó indicación medida, estados indeterminados y descarte de eventos después del cierre de la consola. Pasaron 70 pruebas Rust, Clippy, `npm run check` y build Tauri.
+- El `dry-run` de AxiosMC con Nebula 1.0.116 y HotSpot 21 confirmó progreso creciente de 0 a 100 para base y pack; 82 entradas de classpath, 8 de módulos, 98 mods y limpieza de temporales. Sin uso de cuenta ni arranque del juego. **Siguiente:** cancelación cooperativa en preparación y prueba del candidato con el juego real. Actions sigue apagado.
+
 ### P4 · Iconos de servidor en Inicio y selector (Windows)
 
 - `90e0ef3`: se recuperó el icono del catálogo en el cartucho y las tarjetas del selector. Rust y CSP limitan su origen al bucket de producción; solo se proyectan imágenes raster HTTPS sin consulta ni credenciales en la URL. Si no hay icono válido o falla la carga, se mantiene el sello local.

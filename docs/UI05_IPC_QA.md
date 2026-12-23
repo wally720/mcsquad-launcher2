@@ -21,3 +21,10 @@ pwsh -NoProfile -File tests/arcade-ipc-live.ps1 -Output .atl/arcade-ipc-evidence
 **Evidencia posterior de P4:** NeoForge abrió con Dynamic FPS omitido de la lista de lanzamiento y otros 97 mods presentes. Jugar permaneció bloqueado durante el proceso; el cierre registró `Stopping!`, sin Java hijo ni sesión temporal. Evidencia saneada local en `.atl/arcade-live-optional-evidence`. No se repitió OAuth ni se conectó al servidor.
 
 **Fuera del corte P3:** paridad de marco, login, avatar, icono remoto, persistencia de tema, Mods y Ajustes. El prototipo sigue siendo la entrada normal y no se publicó ningún paquete.
+
+## Progreso de Jugar en Windows
+
+`eb888af`: la consola de Arcade usa un [canal Tauri por lanzamiento](https://v2.tauri.app/develop/calling-frontend/#channels). La barra mide archivos verificados/reparados de la etapa, no bytes. La sesión, Java y otras etapas sin total son indeterminadas. En modo desacoplado el supervisor no da respuesta de éxito hasta que arranca Java.
+
+- `node tests/arcade-p4-visual.mjs <salida> <sufijo> launch-progress` usa el build visual y su mismo sufijo. Comprueba en WebView2 la llegada de la etapa real de metadatos, el error de preparación con red bloqueada y la recuperación de Jugar, en modo unido y desacoplado.
+- La prueba Rust `neoforge_dry_run_uses_the_selected_servers_java_settings` verificó con HotSpot 21 y Nebula 1.0.116 que base y pack reportan de 0 a 100 sin retrocesos; no se usa una sesión real. Aún faltan cancelación y validar la consola durante un lanzamiento autenticado.
