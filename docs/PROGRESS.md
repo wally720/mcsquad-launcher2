@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Iconos de servidor en Inicio y selector (Windows)
+
+- `90e0ef3`: se recuperó el icono del catálogo en el cartucho y las tarjetas del selector. Rust y CSP limitan su origen al bucket de producción; solo se proyectan imágenes raster HTTPS sin consulta ni credenciales en la URL. Si no hay icono válido o falla la carga, se mantiene el sello local.
+- WebView2 con Nebula 1.0.116 confirmó el mismo icono de AxiosMC en ambos sitios. El selector con fixture verificó respaldo local, cancelaciones, confirmación, foco y persistencia. Chromium verificó respaldo tras fallo de carga; pasaron la prueba Rust de URLs, Clippy y `npm run check`. Evidencia local en `.atl/server-icons-66e21a/`, sin OAuth ni Actions.
+- **Siguiente:** icono de servidor y skin de la cuenta son recursos distintos; queda pendiente la skin 3D con alternativa estática. Continúan abiertos la espera nativa de Microsoft y el cierre de la intro.
+
 ### P4 · Marco y aviso fatal en Windows
 
 - `ab65838`: el marco QA alterna el icono y el nombre accesible Maximizar/Restaurar según el estado nativo. UI Automation y Win32 verificaron ambos botones, incluida una maximización externa, minimizar y cerrar. Solo se añadió el [permiso de lectura del estado de Tauri](https://v2.tauri.app/reference/acl/core-permissions/).

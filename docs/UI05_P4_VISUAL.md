@@ -134,6 +134,10 @@ En `ab65838`, el marco usa el estado real de Windows para alternar Maximizar/Res
 - `7527b73`: prueba local con un perfil nuevo, sin catálogo sembrado. El launcher descargó Nebula 1.0.116 y WebView2 mostró «En línea» con un conteo válido de AxiosMC-1.21.1. Solo se sembraron metadatos de cuenta sintéticos para mostrar Inicio; no hubo OAuth ni conexión de juego. No guardar conteos transitorios como referencia.
 - Para repetir la prueba real, generar el build `visual.conf.json` con un sufijo nuevo en el identificador de QA (sin cambiar el nombre del binario). Ejecutar `node tests/arcade-p4-visual.mjs <salida> <sufijo> status-live` con el mismo sufijo. Es optativa porque depende de Nebula y de la disponibilidad de AxiosMC. La consulta sigue siendo directa host/puerto: no implementa DNS SRV. Sin cambios en la entrada normal ni en Jugar.
 
+## Icono del servidor en Windows
+
+`90e0ef3`: con un perfil nuevo, `status-live` verificó que WebView2 decodifica la imagen servida por Nebula para AxiosMC tanto en el cartucho de Inicio como en el selector. La suite `server` pasó con el sello local en el catálogo de prueba y no cambió su geometría, selección ni foco. `access-check.html` también verificó fallback cuando falla una carga. El recurso remoto no se empaqueta; no es la skin de la cuenta.
+
 ## Repetir
 
 ```powershell
