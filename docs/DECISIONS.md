@@ -1,5 +1,11 @@
 # Decisiones técnicas
 
+## ADR-009 — Recuperación sin bajar de versión en Windows
+
+Para recuperar un comportamiento anterior, reconstruir una revisión estable con las correcciones de seguridad aplicables y asignarle una versión mayor que la afectada. Mantener la identidad de la aplicación y someter el NSIS completo al mismo canal, firma y confirmación del actualizador. **No** renombrar o volver a anunciar un binario antiguo, ni desactivar la comparación de versiones. Los paquetes Windows además usan [`allowDowngrades: false`](https://v2.tauri.app/reference/config/#allowdowngrades) para impedir que un instalador viejo silencioso sobrescriba uno nuevo.
+
+Antes de aprobar una recuperación, probar que el código a recuperar lee los datos escritos por la versión afectada. Si no los entiende, primero corregir la compatibilidad o definir una restauración comprobada y autorizada; no desinstalar, borrar el perfil ni degradar su formato como atajo. El [ensayo Windows](UI05_IPC_QA.md#actualización-firmada-de-qa-en-windows) no autoriza publicar ni sustituye la revisión del candidato.
+
 ## ADR-008 — Selección de Java mediante diálogo nativo (aceptada para Windows)
 
 Se usa [Tauri Dialog](https://v2.tauri.app/plugin/dialog/) fijado a `2.9.0`, sin bindings JavaScript ni permisos de diálogo/archivos agregados al renderer. El comando propio acepta solo acción e ID de servidor y delega la elección de archivo al diálogo en Rust. Se descarta recibir una ruta libre por IPC y se evita mantener código de diálogo Win32/COM en el launcher. La ruta canónica queda en el perfil local; se vuelve a validar contra el catálogo, plataforma y arquitectura cuando se lanza el juego. No se ejecuta el archivo para validarlo; el usuario debe elegir una instalación de confianza. Un ejecutable manual que deja de ser válido no se reemplaza por otro en silencio.

@@ -13,7 +13,7 @@
 
 Calibrar esfuerzo con F2: horas reales, tokens disponibles, correcciones y pruebas; no extrapolar sin declarar supuestos. Actualizar PROGRESS.md y commits por bloque.
 
-F6 incluye fuente única de versión, publicación por tag, manifiesto latest.json, firmas y pruebas de actualización completa entre versiones Rust. No implementar migración Electron ni deltas. Revisar avisos de terceros antes de publicar bajo MIT.
+F6 incluye fuente única de versión, publicación por tag, manifiesto latest.json, firmas y pruebas de actualización completa entre versiones Rust. En Windows el rollback recupera código estable mediante una nueva versión firmada, no mediante una versión inferior ([ADR-009](DECISIONS.md#adr-009--recuperación-sin-bajar-de-versión-en-windows)). No implementar migración Electron ni deltas. Revisar avisos de terceros antes de publicar bajo MIT.
 
 ## Aceptación de Windows primero
 
