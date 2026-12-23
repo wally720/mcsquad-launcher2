@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
 import { basename, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
-const [, , destination, mode = "", requestedSuite = "all", installed] = process.argv;
+const [, , destination, mode = "", requestedSuite = "all", installed, signedUpdate] = process.argv;
 const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
-if (installed) {
+if (signedUpdate) {
+  assert.equal(suite, "updater");
+  assert.match(suffix, /^-updater-[a-f0-9]+$/);
+  assert.equal(basename(installed), "mcsquad-arcade-updater-qa.exe");
+} else if (installed) {
   assert.equal(suffix, "-windows-package");
   assert.equal(suite, "launch-progress");
   assert.equal(basename(installed), "mcsquad-arcade-windows-qa.exe");
@@ -28,6 +33,7 @@ assert(
     "picker",
     "status-live",
     "launch-progress",
+    "updater",
   ].includes(suite),
   "Invalid visual suite",
 );
@@ -57,6 +63,37 @@ const proxy = createServer((client) => {
 });
 await new Promise((done) => proxy.listen(0, "127.0.0.1", done));
 const proxyUrl = `http://127.0.0.1:${proxy.address().port}`;
+const updateNotes = "<b>Notas de QA sin HTML.</b>";
+let publishedVersion = "0.0.0";
+let packageRequests = 0;
+let deliverSignedPackage = false;
+const signedBytes = signedUpdate && (await readFile(signedUpdate));
+const signedSignature = signedUpdate && (await readFile(`${signedUpdate}.sig`, "utf8")).trim();
+const updateServer =
+  suite === "updater"
+    ? createHttpServer((req, res) => {
+        if (req.url === "/latest.json") {
+          res.setHeader("Content-Type", "application/json");
+          res.end(
+            JSON.stringify({
+              version: publishedVersion,
+              notes: updateNotes,
+              url: "http://127.0.0.1:8453/update.exe",
+              signature: deliverSignedPackage ? signedSignature : "bm90IGEgc2lnbmF0dXJl",
+            }),
+          );
+        } else if (req.url === "/update.exe") {
+          packageRequests++;
+          res.end(
+            deliverSignedPackage
+              ? signedBytes
+              : "Not an installer: intentionally unsigned QA bytes.",
+          );
+        } else {
+          res.writeHead(404).end();
+        }
+      })
+    : null;
 
 async function until(probe, description) {
   for (let i = 0; i < 160; i++) {
@@ -120,7 +157,7 @@ async function captureSuite(state) {
         : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
     const signedIn =
-      ["ready", "info", "picker", "status-live"].includes(state) ||
+      ["ready", "info", "picker", "status-live", "updater"].includes(state) ||
       /^(server|workspace|launch-)/.test(state);
     await writeFile(
       registry,
@@ -521,6 +558,17 @@ async function captureSuite(state) {
       } else {
         await open();
         await key("End", 35);
+        assert.equal(await evaluate("document.activeElement.id"), "settingsNavUpdate");
+        await click("#settingsUpdateActionButton");
+        await until(
+          () =>
+            evaluate(
+              'document.querySelector("#settingsUpdateStatus").textContent.includes("no tiene un canal")',
+            ),
+          "native updater disabled without configured channel",
+        );
+        assert(await evaluate('document.querySelector("#settingsInstallUpdate").hidden'));
+        await click("#settingsNavAbout");
         assert.equal(await evaluate("document.activeElement.id"), "settingsNavAbout");
         const tauri = JSON.parse(await readFile("src-tauri/tauri.conf.json", "utf8"));
         const cargo = await readFile("src-tauri/Cargo.toml", "utf8");
@@ -635,6 +683,87 @@ async function captureSuite(state) {
           "PASS WebView2 information: Java plan, heap and G1 bounds, save and independent server selection.",
         );
       }
+    } else if (state === "updater") {
+      await until(
+        () => evaluate('document.querySelector("[data-sa-open=settings]")?.checkVisibility()'),
+        "Home ready",
+      );
+      await click("[data-sa-open=settings]");
+      await click("#settingsNavUpdate");
+      const readStatus = () =>
+        evaluate('document.querySelector("#settingsUpdateStatus").textContent');
+      const check = "#settingsUpdateActionButton";
+      const install = "#settingsInstallUpdate";
+      await click(check);
+      await until(
+        async () => (await readStatus()).includes("versión más reciente"),
+        "same version",
+      );
+      assert(await evaluate(`document.querySelector("${install}").hidden`));
+      publishedVersion = "0.0.1";
+      await click(check);
+      await until(async () => (await readStatus()).includes("0.0.1 disponible"), "new update");
+      assert.equal(
+        await evaluate('document.querySelector("#settingsUpdateNotes").textContent'),
+        updateNotes,
+      );
+      assert.equal(
+        await evaluate('document.querySelector("#settingsUpdateNotes").childElementCount'),
+        0,
+      );
+      assert.equal(packageRequests, 0, "Checking must not download the update");
+      const lock = spawn(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-Command",
+          "$f=[IO.File]::Open($env:ARCADE_QA_LOCK,'OpenOrCreate','ReadWrite','ReadWrite'); " +
+            "$f.Lock(0,1); [Console]::WriteLine('locked'); [Console]::ReadLine() > $null; $f.Dispose()",
+        ],
+        { env: { ...process.env, ARCADE_QA_LOCK: join(profile, "game.lock") }, windowsHide: true },
+      );
+      const lockExit = new Promise((resolve) => lock.once("close", resolve));
+      try {
+        for await (const reply of lock.stdout) {
+          assert.match(reply.toString(), /locked/);
+          break;
+        }
+        assert.equal(lock.exitCode, null);
+        await click(install);
+        await until(
+          async () => (await readStatus()).includes("Cierra Minecraft"),
+          "active game blocks update",
+        );
+        assert.equal(packageRequests, 0);
+      } finally {
+        lock.stdin.end("\n");
+        await lockExit;
+      }
+      await click(check);
+      await until(
+        async () => (await readStatus()).includes("0.0.1 disponible"),
+        "new update after game stops",
+      );
+      await click(install);
+      await until(
+        async () => (await readStatus()).includes("No se pudo verificar o instalar"),
+        "unsigned update rejected",
+      );
+      assert.equal(packageRequests, 1);
+      assert.equal(app.exitCode, null, "The launcher must survive a rejected update");
+      assert(await evaluate(`document.querySelector("${install}").hidden`));
+      console.log(
+        "PASS Windows updater: same version, new version, explicit install and unsigned package rejection.",
+      );
+      if (signedUpdate) {
+        deliverSignedPackage = true;
+        await click(check);
+        await until(async () => (await readStatus()).includes("0.0.1 disponible"), "signed update");
+        await click(install);
+        await until(() => app.exitCode !== null, "launcher exit for NSIS");
+        assert.equal(await exit, 0);
+        assert.equal(packageRequests, 2);
+      }
     } else if (state.startsWith("workspace")) {
       const workspace = "#settingsContainer";
       const active = () => evaluate("document.activeElement.id");
@@ -713,7 +842,7 @@ async function captureSuite(state) {
         await open("settings");
         await capture("settings", "#settingsTabMinecraft");
         await key("End", 35);
-        assert.equal(await active(), "settingsNavAbout");
+        assert.equal(await active(), "settingsNavUpdate");
         await key("ArrowDown", 40);
         assert.equal(await active(), "settingsNavAccount");
         await evaluate("document.querySelector('[name=width]').value = 0");
@@ -963,6 +1092,12 @@ async function captureSuite(state) {
 }
 
 try {
+  if (updateServer) {
+    await new Promise((resolve, reject) => {
+      updateServer.once("error", reject);
+      updateServer.listen(8453, "127.0.0.1", resolve);
+    });
+  }
   const states =
     suite === "picker"
       ? ["picker", "picker-restart"]
@@ -986,9 +1121,10 @@ try {
                   : suite === "status-live"
                     ? ["status-live"]
                     : ["ready", "signed-out", "intro", "fatal"];
-  if (installed) await captureSuite("package-signed-out");
-  for (const state of states) await captureSuite(state);
+  if (installed && !signedUpdate) await captureSuite("package-signed-out");
+  for (const state of suite === "updater" ? ["updater"] : states) await captureSuite(state);
 } finally {
+  updateServer?.close();
   connections.forEach((connection) => connection.destroy());
   proxy.close();
 }

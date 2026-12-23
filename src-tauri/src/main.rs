@@ -4,6 +4,7 @@ mod account_commands;
 mod arcade_preferences;
 mod detached;
 mod launcher_links;
+mod launcher_updates;
 
 use mcsquad_launcher::distribution::{
     Distribution, Module, ModuleType, Server,
@@ -584,12 +585,20 @@ fn main() {
         active_launch: detached::ActiveLaunch::default(),
         server_status: Mutex::new(None),
     };
+    let context = tauri::generate_context!();
     let builder = tauri::Builder::default();
     #[cfg(windows)]
     let builder = builder.plugin(tauri_plugin_dialog::init());
+    #[cfg(windows)]
+    let builder = if context.config().plugins.0.contains_key("updater") {
+        builder.plugin(tauri_plugin_updater::Builder::new().build())
+    } else {
+        builder
+    };
     builder
         .manage(state)
         .manage(account_commands::AccountOperations::default())
+        .manage(launcher_updates::PendingUpdate::default())
         .plugin(tauri_plugin_opener::init())
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
@@ -607,6 +616,8 @@ fn main() {
             cancel_game_preparation,
             close_launcher,
             launcher_links::open_launcher_link,
+            launcher_updates::check_launcher_update,
+            launcher_updates::install_launcher_update,
             arcade_preferences::open_arcade_content_folder,
             arcade_preferences::list_arcade_local_mods,
             arcade_preferences::toggle_arcade_local_mod,
@@ -622,7 +633,7 @@ fn main() {
             account_commands::select_account,
             account_commands::forget_account
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("MCSquad Launcher could not start");
 }
 

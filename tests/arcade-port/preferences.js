@@ -30,7 +30,11 @@ const tabs = {
   Java: ["Java", "Configuración de Java", "Consulta el runtime y los requisitos del servidor."],
   Launcher: ["Launcher", "Configuración del Launcher", "Opciones de inicio de Squad Arcade."],
   About: ["Acerca de", "Acerca del Launcher", "Información de esta versión de Squad Arcade."],
-  Update: ["Actualizaciones"],
+  Update: [
+    "Actualizaciones",
+    "Actualizaciones del Launcher",
+    "Busca una versión nueva del launcher.",
+  ],
 };
 
 const field = (name) => `
@@ -215,12 +219,78 @@ export async function mountPreferences(home) {
             <p>No hay notas de la versión disponibles en esta compilación.</p>
           </section>`,
         )}
+        ${panel(
+          "Update",
+          `<section id="settingsUpdateStatusContainer" class="settingsChangelogContainer">
+            <h3 id="settingsUpdateTitle">Actualizaciones de Squad Arcade</h3>
+            <p>Versión instalada: <strong id="settingsUpdateVersionValue">Consultando…</strong></p>
+            <p id="settingsUpdateStatus" role="status"></p>
+            <p id="settingsUpdateNotes" hidden></p>
+            <div id="settingsUpdateActionContainer">
+              <button type="button" id="settingsUpdateActionButton">Buscar actualizaciones</button>
+              <button type="button" id="settingsInstallUpdate" hidden>Instalar y cerrar el launcher</button>
+            </div>
+          </section>`,
+        )}
         <p class="workspace-status" role="status"></p>
       </div>
     </form>`,
   );
   mountLauncherLinks(section, invoke);
   const form = section.querySelector("#settingsContainer");
+  const checkUpdate = form.querySelector("#settingsUpdateActionButton");
+  const installUpdate = form.querySelector("#settingsInstallUpdate");
+  const updateStatus = form.querySelector("#settingsUpdateStatus");
+  const updateNotes = form.querySelector("#settingsUpdateNotes");
+  let updateVersion;
+  checkUpdate.addEventListener("click", async () => {
+    checkUpdate.disabled = true;
+    installUpdate.hidden = true;
+    updateVersion = undefined;
+    updateNotes.hidden = true;
+    updateStatus.textContent = "Buscando actualizaciones…";
+    try {
+      const result = await invoke("check_launcher_update");
+      if (result.status === "available") {
+        updateVersion = result.version;
+        updateStatus.textContent = `Versión ${updateVersion} disponible.`;
+        updateNotes.textContent = result.notes;
+        updateNotes.hidden = !result.notes;
+        installUpdate.hidden = false;
+      } else {
+        updateStatus.textContent =
+          result.status === "disabled"
+            ? "Esta compilación no tiene un canal de actualizaciones."
+            : "Ya tienes la versión más reciente.";
+      }
+    } catch (error) {
+      updateStatus.textContent =
+        typeof error === "string" ? error : "No se pudieron buscar actualizaciones.";
+    } finally {
+      checkUpdate.disabled = false;
+    }
+  });
+  installUpdate.addEventListener("click", async () => {
+    if (!updateVersion || checkUpdate.disabled) return;
+    const restoreFocus = document.activeElement === installUpdate;
+    checkUpdate.disabled = true;
+    installUpdate.disabled = true;
+    updateStatus.textContent = "Descargando y verificando la actualización…";
+    try {
+      await invoke("install_launcher_update", { version: updateVersion });
+    } catch (error) {
+      updateStatus.textContent =
+        typeof error === "string" ? error : "No se pudo instalar la actualización.";
+      installUpdate.hidden = true;
+      updateVersion = undefined;
+    } finally {
+      checkUpdate.disabled = false;
+      installUpdate.disabled = false;
+      if (restoreFocus && installUpdate.hidden && document.activeElement === document.body) {
+        checkUpdate.focus();
+      }
+    }
+  });
   const mods = form.querySelector("#settingsTabMods");
   const status = form.querySelector(".workspace-status");
   const localMods = mods.querySelector("#settingsDropinModsContent");
@@ -437,9 +507,11 @@ export async function mountPreferences(home) {
     ([name, version]) => {
       form.querySelector("#settingsAboutTitle").textContent = name;
       form.querySelector("#settingsAboutCurrentVersionValue").textContent = version;
+      form.querySelector("#settingsUpdateVersionValue").textContent = version;
     },
     () => {
       form.querySelector("#settingsAboutCurrentVersionValue").textContent = "No disponible";
+      form.querySelector("#settingsUpdateVersionValue").textContent = "No disponible";
     },
   );
   const accountName = form.querySelector("#settingsAccountName");
