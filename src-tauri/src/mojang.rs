@@ -2,6 +2,7 @@ use crate::{
     distribution::checked_component,
     downloads::{RepairReport, blocking_client, repair_sha1},
     layout::Layout,
+    preparation_cancel::LaunchCancellation,
     storage::write_atomically,
 };
 use reqwest::{StatusCode, Url, blocking::Client};
@@ -245,12 +246,13 @@ impl MojangMetadata {
     /// Install the client, applicable libraries and content-addressed assets. The caller
     /// runs this on a worker and serializes modifications to the trusted game directory.
     pub fn repair_base(&self, layout: &Layout) -> io::Result<RepairReport> {
-        self.repair_base_with_progress(layout, |_, _| {})
+        self.repair_base_with_progress(layout, &LaunchCancellation::default(), |_, _| {})
     }
 
     pub(crate) fn repair_base_with_progress(
         &self,
         layout: &Layout,
+        cancel: &LaunchCancellation,
         mut progress: impl FnMut(usize, usize),
     ) -> io::Result<RepairReport> {
         let (version_path, assets_path) = (
@@ -266,13 +268,14 @@ impl MojangMetadata {
         let client = blocking_client()?;
         let mut report = RepairReport::default();
         for file in plan {
-            if repair_sha1(&client, &file.path, file.size, file.sha1, file.url)? {
+            if repair_sha1(&client, &file.path, file.size, file.sha1, file.url, cancel)? {
                 report.repaired += 1;
             } else {
                 report.unchanged += 1;
             }
             progress(report.repaired + report.unchanged, total);
         }
+        cancel.check()?;
         write_atomically(&version_path, &self.version_json)?;
         write_atomically(&assets_path, &self.asset_json)?;
         Ok(report)

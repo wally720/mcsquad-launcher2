@@ -25,10 +25,14 @@ export function startLauncher(home) {
     const invokeAccountAction = async (command, args) => {
       if (command !== "launch_game") return invoke(command, args);
       const progress = new Channel(home?.showLaunchProgress);
+      home?.bindLaunchCancellation?.(() =>
+        invoke("cancel_game_preparation", { progressId: progress.id }),
+      );
       try {
         return await invoke(command, { ...args, progress });
       } finally {
         progress.onmessage = () => {};
+        home?.bindLaunchCancellation?.(null);
       }
     };
 

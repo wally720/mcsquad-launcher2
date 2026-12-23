@@ -11,7 +11,8 @@ use mcsquad_launcher::distribution::{
     remote::{LoadError, LoadedCatalog, PRODUCTION_URL, load_catalog},
 };
 use mcsquad_launcher::layout::Layout;
-use mcsquad_launcher::prepare::{LaunchPhase, LaunchProgress};
+use mcsquad_launcher::preparation_cancel::LaunchCancellation;
+use mcsquad_launcher::prepare::{LaunchPhase, LaunchProgress, PreparationControl};
 use mcsquad_launcher::server_status::{Players, query};
 use mcsquad_launcher::settings::Settings;
 use serde::Serialize;
@@ -27,6 +28,7 @@ struct LauncherState {
     http: reqwest::Client,
     catalog: Arc<Mutex<Option<LoadedCatalog>>>,
     playing: Arc<Mutex<()>>,
+    active_launch: detached::ActiveLaunch,
     server_status: Mutex<Option<StatusSample>>,
 }
 
@@ -366,6 +368,7 @@ async fn launch_game(
         .try_lock_owned()
         .map_err(|_| "Minecraft ya se está preparando o ejecutando.")?;
     let account = accounts.reserve()?;
+    let active = state.active_launch.start(progress.id());
     let store = account_commands::store(&app)?;
     let app_data = app
         .path()
@@ -375,6 +378,7 @@ async fn launch_game(
     tauri::async_runtime::spawn_blocking(move || {
         let _playing = playing;
         let _account = account;
+        let active = active;
         let mut report = |update| {
             let _ = progress.send(update);
         };
@@ -394,21 +398,38 @@ async fn launch_game(
             .distribution;
         if settings.game.launch_detached {
             drop(catalog);
-            detached::start(&app_data, report)?;
+            detached::start(&app_data, &active.attempt, report)?;
             return Ok(true);
         }
-        run_launch(&app_data, &settings, distribution, &store, &mut report)?;
+        let control = &active.attempt.control;
+        let outcome = run_launch(
+            &app_data,
+            &settings,
+            distribution,
+            &store,
+            control,
+            &mut report,
+        );
+        if control.is_cancelled() {
+            return Err(detached::CANCELLED.into());
+        }
+        outcome?;
         Ok(false)
     })
     .await
     .map_err(|_| "No se pudo completar el lanzamiento de Minecraft.")?
 }
 
+#[tauri::command]
+fn cancel_game_preparation(state: tauri::State<'_, LauncherState>, progress_id: u32) -> bool {
+    state.active_launch.cancel(progress_id)
+}
+
 fn prepare_selected_launch<'a>(
     layout: &Layout,
     settings: &Settings,
     distribution: &'a Distribution,
-    progress: &mut dyn FnMut(LaunchProgress),
+    control: PreparationControl<'_>,
 ) -> Result<(&'a Server, mcsquad_launcher::prepare::PreparedNeoForge), &'static str> {
     use mcsquad_launcher::{
         launch::IncompatibleJavaG1,
@@ -431,7 +452,7 @@ fn prepare_selected_launch<'a>(
         .map(|path| path.as_path());
     let g1 = settings.java_g1.get(&server.id).copied();
     let prepared =
-        prepare_neoforge_game(layout, server, configured_java, optional_mods, memory, g1, progress).map_err(|error| {
+        prepare_neoforge_game(layout, server, configured_java, optional_mods, memory, g1, control).map_err(|error| {
             #[cfg(test)]
             eprintln!("QA: preparation failed ({:?}): {error}", error.kind());
             match error.get_ref() {
@@ -452,6 +473,7 @@ fn run_launch(
     settings: &Settings,
     distribution: &Distribution,
     store: &mcsquad_launcher::auth::accounts::AccountStore,
+    cancel: &LaunchCancellation,
     progress: &mut dyn FnMut(LaunchProgress),
 ) -> Result<(), &'static str> {
     use mcsquad_launcher::{
@@ -463,7 +485,13 @@ fn run_launch(
         .map_err(|_| "No se pudieron recuperar los archivos temporales de Minecraft.")?;
     let layout = Layout::new(app_data.to_path_buf(), settings)
         .map_err(|_| "Los ajustes del launcher no son válidos.")?;
-    let (server, prepared) = prepare_selected_launch(&layout, settings, distribution, progress)?;
+    let (server, prepared) = prepare_selected_launch(
+        &layout,
+        settings,
+        distribution,
+        PreparationControl { cancel, progress },
+    )?;
+    cancel.check().map_err(|_| detached::CANCELLED)?;
     let staging = LaunchStaging::new(app_data)
         .map_err(|_| "No se pudo preparar el directorio temporal de la sesión.")?;
     progress(LaunchPhase::Session.into());
@@ -490,6 +518,9 @@ fn run_launch(
         )
         .map_err(|_| "No se pudieron preparar los argumentos de Minecraft.")?;
     drop(session);
+    if !cancel.begin_start() {
+        return Err(detached::CANCELLED);
+    }
     progress(LaunchPhase::Starting.into());
     let status = prepared
         .launch
@@ -510,6 +541,7 @@ fn run_launch(
 
 fn run_detached_worker(
     app_data: std::path::PathBuf,
+    cancel: &LaunchCancellation,
     progress: &mut dyn FnMut(LaunchProgress),
 ) -> Result<(), &'static str> {
     use mcsquad_launcher::auth::{MCSQUAD_CLIENT_ID, accounts::AccountStore};
@@ -522,7 +554,12 @@ fn run_detached_worker(
         .map_err(|_| "No se pudo leer el catálogo para iniciar Minecraft.")?;
     let store =
         AccountStore::new(&app_data, MCSQUAD_CLIENT_ID).map_err(account_commands::account_error)?;
-    run_launch(&app_data, &settings, &catalog, &store, progress)
+    let outcome = run_launch(&app_data, &settings, &catalog, &store, cancel, progress);
+    if cancel.is_cancelled() {
+        Err(detached::CANCELLED)
+    } else {
+        outcome
+    }
 }
 
 #[tauri::command]
@@ -533,7 +570,7 @@ fn close_launcher(window: tauri::WebviewWindow) -> Result<(), String> {
 fn main() {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new(detached::FLAG)) {
         detached::worker(
-            std::io::stdin().lock(),
+            std::io::stdin(),
             std::io::stdout().lock(),
             run_detached_worker,
         );
@@ -544,6 +581,7 @@ fn main() {
         http: reqwest::Client::new(),
         catalog: Arc::new(Mutex::new(None)),
         playing: Arc::new(Mutex::new(())),
+        active_launch: detached::ActiveLaunch::default(),
         server_status: Mutex::new(None),
     };
     let builder = tauri::Builder::default();
@@ -566,6 +604,7 @@ fn main() {
             get_server_status,
             save_arcade_mod,
             launch_game,
+            cancel_game_preparation,
             close_launcher,
             launcher_links::open_launcher_link,
             arcade_preferences::open_arcade_content_folder,
@@ -676,11 +715,16 @@ mod tests {
             loaded.distribution.version, server.minecraft_version
         );
         let mut reported = Vec::new();
-        let (server, prepared) =
-            prepare_selected_launch(&layout, &settings, &loaded.distribution, &mut |event| {
-                reported.push(event)
-            })
-            .expect("prepare the real QA pack");
+        let (server, prepared) = prepare_selected_launch(
+            &layout,
+            &settings,
+            &loaded.distribution,
+            PreparationControl {
+                cancel: &LaunchCancellation::default(),
+                progress: &mut |event| reported.push(event),
+            },
+        )
+        .expect("prepare the real QA pack");
         assert_eq!(reported.first(), Some(&LaunchPhase::Metadata.into()));
         assert_eq!(reported.last(), Some(&LaunchPhase::Arguments.into()));
         for phase in [LaunchPhase::Base, LaunchPhase::Pack] {

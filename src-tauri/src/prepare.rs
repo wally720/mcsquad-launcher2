@@ -9,6 +9,7 @@ use crate::{
     launch::{IncompatibleJavaG1, NeoForgeLaunchPlan, plan_neoforge_launch},
     layout::Layout,
     mojang::{VersionMetadata, fetch_metadata},
+    preparation_cancel::LaunchCancellation,
     settings::{JavaG1, JavaMemory},
 };
 use std::{
@@ -48,6 +49,19 @@ pub enum LaunchPhase {
 pub struct LaunchProgress {
     pub phase: LaunchPhase,
     pub percent: Option<u8>,
+}
+
+pub struct PreparationControl<'a> {
+    pub cancel: &'a LaunchCancellation,
+    pub progress: &'a mut dyn FnMut(LaunchProgress),
+}
+
+impl PreparationControl<'_> {
+    fn stage(&mut self, phase: LaunchPhase) -> io::Result<()> {
+        self.cancel.check()?;
+        (self.progress)(phase.into());
+        Ok(())
+    }
 }
 
 impl From<LaunchPhase> for LaunchProgress {
@@ -109,11 +123,11 @@ pub fn prepare_neoforge_game(
     optional_mods: &BTreeMap<String, bool>,
     memory: Option<JavaMemory>,
     g1: Option<JavaG1>,
-    progress: &mut dyn FnMut(LaunchProgress),
+    mut control: PreparationControl<'_>,
 ) -> io::Result<PreparedNeoForge> {
     let (game, vanilla) =
-        prepare_with_metadata(layout, server, configured_java, g1.is_some(), progress)?;
-    progress(LaunchPhase::Arguments.into());
+        prepare_with_metadata(layout, server, configured_java, g1.is_some(), &mut control)?;
+    control.stage(LaunchPhase::Arguments)?;
     let launch = plan_neoforge_launch(layout, server, &vanilla, optional_mods, memory, g1)?;
     Ok(PreparedNeoForge {
         game,
@@ -129,7 +143,17 @@ pub fn prepare_game(
     server: &Server,
     configured_java: Option<&Path>,
 ) -> io::Result<PreparedGame> {
-    prepare_with_metadata(layout, server, configured_java, false, &mut |_| {}).map(|(game, _)| game)
+    prepare_with_metadata(
+        layout,
+        server,
+        configured_java,
+        false,
+        &mut PreparationControl {
+            cancel: &LaunchCancellation::default(),
+            progress: &mut |_| {},
+        },
+    )
+    .map(|(game, _)| game)
 }
 
 fn prepare_with_metadata(
@@ -137,18 +161,18 @@ fn prepare_with_metadata(
     server: &Server,
     configured_java: Option<&Path>,
     requires_g1: bool,
-    progress: &mut dyn FnMut(LaunchProgress),
+    control: &mut PreparationControl<'_>,
 ) -> io::Result<(PreparedGame, VersionMetadata)> {
     let instance = layout
         .instance_directory(&server.id)
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid instance identifier"))?;
-    progress(LaunchPhase::Metadata.into());
+    control.stage(LaunchPhase::Metadata)?;
     let metadata = fetch_metadata(&server.minecraft_version)?;
     let requirement = JavaRequirement::from_catalog(
         server.java_options.as_ref(),
         metadata.version.java_version.major_version,
     )?;
-    progress(LaunchPhase::Java.into());
+    control.stage(LaunchPhase::Java)?;
     let java = resolve_java(&requirement, configured_java, &layout.runtime_directory())?;
     if requires_g1 && !java.supports_g1() {
         return Err(io::Error::new(
@@ -156,14 +180,18 @@ fn prepare_with_metadata(
             IncompatibleJavaG1,
         ));
     }
-    progress(LaunchPhase::Base.into());
-    let base_files =
-        metadata.repair_base_with_progress(layout, file_progress(LaunchPhase::Base, progress))?;
-    progress(LaunchPhase::Pack.into());
+    control.stage(LaunchPhase::Base)?;
+    let base_files = metadata.repair_base_with_progress(
+        layout,
+        control.cancel,
+        file_progress(LaunchPhase::Base, control.progress),
+    )?;
+    control.stage(LaunchPhase::Pack)?;
     let nebula_files = ArtifactDownloader::new()?.repair_server_with_progress(
         layout,
         server,
-        file_progress(LaunchPhase::Pack, progress),
+        control.cancel,
+        file_progress(LaunchPhase::Pack, control.progress),
     )?;
     Ok((
         PreparedGame {

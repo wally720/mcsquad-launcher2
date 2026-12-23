@@ -305,6 +305,33 @@
   padding: 0;
 }
 
+.port-ipc .sa-actions {
+  position: relative;
+}
+
+.port-ipc .sa-actions:has(> .sa-cancel-preparation:not([hidden])) .sa-launch-console {
+  right: 144px;
+}
+
+.sa-cancel-preparation:not([hidden]) {
+  position: absolute;
+  z-index: 5;
+  inset: 50% 10px auto auto;
+  transform: translateY(-50%);
+  width: 122px;
+  padding: 4px;
+  color: var(--sa-light);
+  background: var(--sa-download-bg);
+  border: 2px solid var(--sa-light);
+  font: inherit;
+  font-size: 12px;
+}
+
+.sa-cancel-preparation:focus-visible {
+  outline: 2px solid var(--sa-primary);
+  outline-offset: 2px;
+}
+
 .port-ipc
   #accounts:has(.squad-arcade:not([hidden]))
   > #account-feedback:has(#account-status:not(:empty)) {

@@ -1,5 +1,6 @@
 use crate::distribution::{Artifact, Module, Server};
 use crate::layout::Layout;
+use crate::preparation_cancel::LaunchCancellation;
 use crate::storage::stage_file;
 use md5::{Digest, Md5};
 use reqwest::{StatusCode, Url, blocking::Client, redirect::Policy};
@@ -97,6 +98,7 @@ pub fn install_artifact(path: &Path, artifact: &Artifact, source: impl Read) -> 
         artifact.size,
         artifact.md5.as_deref().map(Checksum::Md5),
         source,
+        &LaunchCancellation::default(),
     )
 }
 
@@ -105,15 +107,28 @@ fn install_with_checksum(
     size: u64,
     checksum: Option<Checksum<'_>>,
     mut source: impl Read,
+    cancel: &LaunchCancellation,
 ) -> io::Result<()> {
+    cancel.check()?;
     match check_file(path, checksum)? {
         LocalArtifact::MatchesChecksum | LocalArtifact::PresentWithoutChecksum => return Ok(()),
         LocalArtifact::Missing | LocalArtifact::ChecksumMismatch => {}
     }
 
     let (mut staged, path) = stage_file(path)?;
-    let written = io::copy(&mut source.by_ref().take(size), &mut staged)?;
-    if written != size || source.read(&mut [0])? != 0 {
+    let guarded = |buffer: &mut [u8]| {
+        cancel.check()?;
+        source.read(buffer)
+    };
+    struct Reader<F>(F);
+    impl<F: FnMut(&mut [u8]) -> io::Result<usize>> Read for Reader<F> {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            (self.0)(buffer)
+        }
+    }
+    let mut guarded = Reader(guarded);
+    let written = io::copy(&mut guarded.by_ref().take(size), &mut staged)?;
+    if written != size || guarded.read(&mut [0])? != 0 {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             "artifact size mismatch",
@@ -129,6 +144,7 @@ fn install_with_checksum(
     }
 
     // Without a checksum, never replace an existing file, even if it appeared during the write.
+    cancel.check()?;
     let result = if checksum.is_some() {
         staged.persist(path)
     } else {
@@ -148,13 +164,14 @@ impl ArtifactDownloader {
     /// Install or repair all catalog artifacts (including optional mods kept in the shared store).
     /// Catalog paths are preflighted before the first transfer. Writes are atomic per artifact.
     pub fn repair_server(&self, layout: &Layout, server: &Server) -> io::Result<RepairReport> {
-        self.repair_server_with_progress(layout, server, |_, _| {})
+        self.repair_server_with_progress(layout, server, &LaunchCancellation::default(), |_, _| {})
     }
 
     pub(crate) fn repair_server_with_progress(
         &self,
         layout: &Layout,
         server: &Server,
+        cancel: &LaunchCancellation,
         mut progress: impl FnMut(usize, usize),
     ) -> io::Result<RepairReport> {
         let artifacts = server_artifacts(layout, server)?;
@@ -162,7 +179,14 @@ impl ArtifactDownloader {
         progress(0, total);
         let mut report = RepairReport::default();
         for (path, artifact, url) in artifacts {
-            if repair_from(&self.0, &path, artifact, url)? {
+            if repair_from_url(
+                &self.0,
+                &path,
+                artifact.size,
+                artifact.md5.as_deref().map(Checksum::Md5),
+                url,
+                cancel,
+            )? {
                 report.repaired += 1;
             } else {
                 report.unchanged += 1;
@@ -246,6 +270,7 @@ fn repair_from(client: &Client, path: &Path, artifact: &Artifact, url: Url) -> i
         artifact.size,
         artifact.md5.as_deref().map(Checksum::Md5),
         url,
+        &LaunchCancellation::default(),
     )
 }
 
@@ -255,8 +280,16 @@ pub(crate) fn repair_sha1(
     size: u64,
     expected: &str,
     url: Url,
+    cancel: &LaunchCancellation,
 ) -> io::Result<bool> {
-    repair_from_url(client, path, size, Some(Checksum::Sha1(expected)), url)
+    repair_from_url(
+        client,
+        path,
+        size,
+        Some(Checksum::Sha1(expected)),
+        url,
+        cancel,
+    )
 }
 
 pub(crate) fn repair_sha256(
@@ -266,7 +299,14 @@ pub(crate) fn repair_sha256(
     expected: &str,
     url: Url,
 ) -> io::Result<bool> {
-    repair_from_url(client, path, size, Some(Checksum::Sha256(expected)), url)
+    repair_from_url(
+        client,
+        path,
+        size,
+        Some(Checksum::Sha256(expected)),
+        url,
+        &LaunchCancellation::default(),
+    )
 }
 
 fn repair_from_url(
@@ -275,7 +315,9 @@ fn repair_from_url(
     size: u64,
     checksum: Option<Checksum<'_>>,
     url: Url,
+    cancel: &LaunchCancellation,
 ) -> io::Result<bool> {
+    cancel.check()?;
     match check_file(path, checksum)? {
         LocalArtifact::MatchesChecksum | LocalArtifact::PresentWithoutChecksum => return Ok(false),
         LocalArtifact::Missing | LocalArtifact::ChecksumMismatch => {}
@@ -300,7 +342,7 @@ fn repair_from_url(
         ));
     }
 
-    install_with_checksum(path, size, checksum, response).map_err(|error| {
+    install_with_checksum(path, size, checksum, response, cancel).map_err(|error| {
         io::Error::new(
             error.kind(),
             "artifact download could not be validated or installed",
@@ -312,6 +354,32 @@ fn repair_from_url(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cancelling_an_active_transfer_keeps_previous_file_and_cleans_staging() {
+        struct CancelsOnRead<'a>(&'a LaunchCancellation);
+        impl Read for CancelsOnRead<'_> {
+            fn read(&mut self, output: &mut [u8]) -> io::Result<usize> {
+                self.0.cancel();
+                output[0] = b'x';
+                Ok(1)
+            }
+        }
+        let root = tempfile::tempdir().unwrap();
+        let target = root.path().join("artifact.jar");
+        fs::write(&target, b"prior").unwrap();
+        let cancel = LaunchCancellation::default();
+        let result = install_with_checksum(
+            &target,
+            5,
+            Some(Checksum::Md5("5D41402ABC4B2A76B9719D911017C592")),
+            CancelsOnRead(&cancel),
+            &cancel,
+        );
+        assert!(result.is_err());
+        assert_eq!(fs::read(target).unwrap(), b"prior");
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
 
     #[test]
     fn distinguishes_absent_corrupt_and_unverified_files_without_modifying_them() {

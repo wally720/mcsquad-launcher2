@@ -98,7 +98,7 @@ function runEntrance() {
     .add(get(".sa-server-copy"), { opacity: [0, 1], x: [-26, 0], duration: 390 }, 330)
     .add(get(".sa-player"), { opacity: [0, 1], x: [45, 0], scale: [0.88, 1], duration: 470 }, 260)
     .add(
-      getAll(".sa-actions > button"),
+      playButton,
       { opacity: [0, 1], y: [38, 0], scale: [0.78, 1], delay: anime.stagger(85), duration: 480 },
       420,
     )
@@ -245,7 +245,8 @@ motionPreference.addEventListener("change", (event) => {
 applyTheme("overworld", false);
 if (import.meta.env.MODE === "arcade-ipc") {
   const { mountIpcHome } = await import("./ipc.js");
-  const launchProgress = mountLaunchProgress(root);
+  let cancelLaunch;
+  const launchProgress = mountLaunchProgress(root, () => cancelLaunch?.() ?? false);
   await mountIpcHome({
     root,
     play: playButton,
@@ -270,6 +271,9 @@ if (import.meta.env.MODE === "arcade-ipc") {
       setText("[data-sa-account-name]", name, "Sin cuenta");
     },
     showLaunchProgress: launchProgress.update,
+    bindLaunchCancellation(callback) {
+      cancelLaunch = callback;
+    },
     launching(active) {
       launchProgress.setActive(active);
       if (active) runPlayImpact();

@@ -63,6 +63,7 @@ async function until(probe, description) {
 
 async function captureSuite(state) {
   const serverId = "qa-secondary";
+  const cancelling = state.startsWith("launch-cancel-");
   const settings = join(profile, "settings.toml");
   const fakeJava = async (home, major) => {
     const arch = { x64: "amd64", arm64: "aarch64" }[process.arch];
@@ -105,7 +106,7 @@ async function captureSuite(state) {
   }
   if (!state.endsWith("-restart")) {
     const chosen = state === "server-flow" ? 'selected_server = "AxiosMC-1.21.1"\n' : "";
-    const detached = state === "launch-detached" ? "launch_detached = true\n" : "";
+    const detached = state.endsWith("-detached") ? "launch_detached = true\n" : "";
     await writeFile(
       settings,
       state === "startup-rejected"
@@ -136,7 +137,7 @@ async function captureSuite(state) {
           : process.env),
         ...(/^(info|picker)/.test(state) && { JAVA_HOME: javaHome, Path: join(javaHome, "bin") }),
         ...(state !== "status-live" && {
-          HTTPS_PROXY: state === "ready" ? proxyUrl : "http://127.0.0.1:9",
+          HTTPS_PROXY: state === "ready" || cancelling ? proxyUrl : "http://127.0.0.1:9",
         }),
         WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
           "--remote-debugging-port=8451 --force-prefers-reduced-motion",
@@ -285,6 +286,11 @@ async function captureSuite(state) {
     });
     if (suite === "launch-progress") {
       const play = "[data-sa-play]";
+      const cancel = "[data-sa-cancel-preparation]";
+      if (cancelling) {
+        // Fail requests during startup so it uses the cached fixture, then stall the preparation.
+        rejectProxy = setInterval(() => connections.forEach((client) => client.destroy()), 30);
+      }
       await until(
         () =>
           evaluate(
@@ -292,6 +298,7 @@ async function captureSuite(state) {
           ),
         "playable QA fixture with synthetic account metadata",
       );
+      clearInterval(rejectProxy);
       await evaluate(`(() => {
         const detail = document.querySelector("[data-sa-play-detail]");
         window.qaProgress = [];
@@ -301,17 +308,40 @@ async function captureSuite(state) {
         }).observe(detail, {childList: true});
       })()`);
       await click(play);
+      if (cancelling) {
+        await until(
+          () => evaluate(`document.querySelector('${cancel}').checkVisibility()`),
+          "cancel available",
+        );
+        await until(() => connections.size > 0, "metadata request pending");
+        await click(cancel);
+        await until(
+          () =>
+            evaluate(
+              `document.querySelector("[data-sa-play-detail]").textContent === "Cancelando preparación…"`,
+            ),
+          "cancellation requested",
+        );
+        for (const client of connections) client.destroy();
+      }
+      const message = cancelling
+        ? "Se canceló la preparación de Minecraft."
+        : "No se pudo preparar Minecraft.";
       await until(
         () =>
-          evaluate(`document.querySelector("#account-status").textContent === "No se pudo preparar Minecraft." &&
+          evaluate(`document.querySelector("#account-status").textContent === ${JSON.stringify(message)} &&
           !document.querySelector('${play}').disabled &&
+          document.querySelector('${cancel}').hidden &&
           !document.querySelector("[data-squad-arcade]").hasAttribute("data-launching")`),
-        "Jugar restored after an intentionally offline preparation failure",
+        "Jugar restored after preparation stopped",
       );
       assert.deepEqual(await evaluate("window.qaProgress"), [
         "Consultando la versión de Minecraft",
+        ...(cancelling ? ["Cancelando preparación…"] : []),
       ]);
-      console.log(`PASS WebView2 ${state}: native phase received and Play restored after failure.`);
+      console.log(
+        `PASS WebView2 ${state}: Play restored after ${cancelling ? "cancellation" : "failure"}.`,
+      );
     } else if (state === "status-live") {
       const status = () => evaluate('document.querySelector("[data-sa-status]")?.textContent');
       await until(
@@ -939,7 +969,12 @@ try {
               : suite === "access"
                 ? ["signed-out", "keyboard"]
                 : suite === "launch-progress"
-                  ? ["launch-supervised", "launch-detached"]
+                  ? [
+                      "launch-supervised",
+                      "launch-detached",
+                      "launch-cancel-supervised",
+                      "launch-cancel-detached",
+                    ]
                   : suite === "status-live"
                     ? ["status-live"]
                     : ["ready", "signed-out", "intro", "fatal"];
