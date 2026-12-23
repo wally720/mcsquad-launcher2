@@ -8,6 +8,7 @@ pub mod layout;
 pub mod local_mods;
 pub mod mojang;
 pub mod prepare;
+pub mod server_status;
 pub mod settings;
 pub mod shaders;
 mod storage;

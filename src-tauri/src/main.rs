@@ -11,11 +11,13 @@ use mcsquad_launcher::distribution::{
     remote::{LoadError, LoadedCatalog, PRODUCTION_URL, load_catalog},
 };
 use mcsquad_launcher::layout::Layout;
+use mcsquad_launcher::server_status::{Players, query};
 use mcsquad_launcher::settings::Settings;
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tauri::Manager;
 use tokio::sync::Mutex;
 
@@ -24,6 +26,13 @@ struct LauncherState {
     http: reqwest::Client,
     catalog: Arc<Mutex<Option<LoadedCatalog>>>,
     playing: Arc<Mutex<()>>,
+    server_status: Mutex<Option<StatusSample>>,
+}
+
+struct StatusSample {
+    address: String,
+    checked: Instant,
+    players: Option<Players>,
 }
 
 #[derive(Serialize)]
@@ -216,6 +225,48 @@ fn save_server(
         .write(settings_file)
         .map_err(|_| "No se pudo guardar el servidor seleccionado.")?;
     Ok(ServerSummary::new(server, &settings))
+}
+
+#[tauri::command]
+async fn get_server_status(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+) -> Result<Option<Players>, &'static str> {
+    let address = {
+        let catalog = state.catalog.lock().await;
+        let root = app
+            .path()
+            .app_local_data_dir()
+            .map_err(|_| "No se encontró el perfil del launcher.")?;
+        let settings = Settings::read(&Layout::settings_file(&root))
+            .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
+        catalog
+            .as_ref()
+            .and_then(|loaded| {
+                loaded
+                    .distribution
+                    .selected_server(settings.selected_server.as_deref())
+            })
+            .filter(|server| server.id == server_id)
+            .ok_or("El servidor seleccionado no está disponible.")?
+            .address
+            .clone()
+    };
+    let mut last = state.server_status.lock().await;
+    if let Some(sample) = last.as_ref()
+        && sample.address == address
+        && sample.checked.elapsed() < Duration::from_secs(30)
+    {
+        return Ok(sample.players);
+    }
+    let players = query(&address).await;
+    *last = Some(StatusSample {
+        address,
+        checked: Instant::now(),
+        players,
+    });
+    Ok(players)
 }
 
 #[tauri::command]
@@ -463,6 +514,7 @@ fn main() {
         http: reqwest::Client::new(),
         catalog: Arc::new(Mutex::new(None)),
         playing: Arc::new(Mutex::new(())),
+        server_status: Mutex::new(None),
     };
     let builder = tauri::Builder::default();
     #[cfg(windows)]
@@ -481,6 +533,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             initialize_launcher,
             select_server,
+            get_server_status,
             save_arcade_mod,
             launch_game,
             close_launcher,

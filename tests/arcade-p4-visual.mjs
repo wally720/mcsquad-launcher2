@@ -27,6 +27,7 @@ const [name, description] = (await readFile("tests/arcade-visual-fixture.txt", "
   .trim()
   .split(/\r?\n/);
 Object.assign(distro.servers[0], { id: "AxiosMC-1.21.1", name, description });
+if (suite === "server") distro.servers[0].address = "127.0.0.1:25565";
 if (suite !== "errors") {
   await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
 }
@@ -754,6 +755,22 @@ async function captureSuite(state) {
           await evaluate('document.querySelector("[data-sa-server-name]").textContent'),
           "QA secondary",
         );
+        assert.deepEqual(
+          await evaluate(
+            `Promise.all(["AxiosMC-1.21.1", "qa-secondary"].map(serverId =>
+              window.__TAURI_INTERNALS__.invoke("get_server_status", {serverId})
+                .then(value => ["ok", value], () => ["rejected"])
+            ))`,
+            true,
+          ),
+          [["rejected"], ["ok", null]],
+          "Native status rejects a stale selection and never connects to the fixture's local address",
+        );
+        await until(
+          () => evaluate('document.querySelector("[data-sa-status]").textContent === "Sin conexión"'),
+          "offline server status",
+        );
+        assert.equal(await evaluate('document.querySelector("[data-sa-players]").textContent'), "--");
         console.log(
           "PASS WebView2 server: draft and both cancels unchanged; confirm saved and restored focus.",
         );

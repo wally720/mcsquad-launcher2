@@ -12,6 +12,7 @@
       import { showAccounts } from "../../src/accounts.js";
       import { mountAccess } from "./access.js";
       import { mountLauncherLinks } from "./links.js";
+      import { mountServerStatus } from "./server-status.js";
 
       const result = document.querySelector("#result");
       window.addEventListener("error", ({ message }) => {
@@ -27,6 +28,30 @@
         }
       };
       const $ = (selector) => document.querySelector(selector);
+      const statusHome = {
+        root: new DOMParser().parseFromString(arcade, "text/html"),
+        renderServer() {},
+      };
+      const replies = new Map();
+      mountServerStatus(statusHome, (id) => new Promise((resolve) => replies.set(id, resolve)));
+      const status = statusHome.root.querySelector("[data-sa-status]");
+      const players = statusHome.root.querySelector("[data-sa-players]");
+      statusHome.renderServer({ id: "old" });
+      statusHome.renderServer({ id: "current" });
+      assert(status.textContent === "Comprobando", "Shows pending status");
+      replies.get("current")({ online: 0, max: 20 });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(status.textContent === "En línea" && players.textContent === "0/20", "Zero players is online");
+      replies.get("old")({ online: 13, max: 20 });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(players.textContent === "0/20", "Ignores stale server responses");
+      statusHome.renderServer({ id: "offline" });
+      replies.get("offline")(null);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(status.textContent === "Sin conexión" && players.textContent === "--", "Clears count offline");
+      statusHome.renderServer(null);
+      assert(status.textContent === "Sin servidor", "Clears status without a server");
+
       const main = new DOMParser().parseFromString(shell, "text/html").querySelector("main");
       result.after(main);
       $("#startup-status").hidden = false;

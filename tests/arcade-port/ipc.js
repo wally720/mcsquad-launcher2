@@ -2,6 +2,7 @@ import shell from "../../index.html?raw";
 import { startLauncher } from "../../src/startup.js";
 import { mountAccess } from "./access.js";
 import { mountPreferences } from "./preferences.js";
+import { mountServerStatus } from "./server-status.js";
 import startupMarkup from "./startup.html?raw";
 import frameMarkup from "./window-frame.html?raw";
 import "../../src/style.css";
@@ -9,6 +10,7 @@ import "./ipc.css";
 import "./squad-arcade-startup.css";
 
 export async function mountIpcHome(home) {
+  mountServerStatus(home);
   const page = new DOMParser().parseFromString(shell, "text/html");
   const section = page.querySelector("#accounts");
   const prototype = section.querySelector(".arcade");
