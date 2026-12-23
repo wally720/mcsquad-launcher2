@@ -28,3 +28,9 @@ pwsh -NoProfile -File tests/arcade-ipc-live.ps1 -Output .atl/arcade-ipc-evidence
 
 - `node tests/arcade-p4-visual.mjs <salida> <sufijo> launch-progress` usa el build visual y su mismo sufijo. Comprueba en WebView2 la llegada de la etapa real de metadatos, el error de preparación con red bloqueada y la recuperación de Jugar, en modo unido y desacoplado.
 - La prueba Rust `neoforge_dry_run_uses_the_selected_servers_java_settings` verificó con HotSpot 21 y Nebula 1.0.116 que base y pack reportan de 0 a 100 sin retrocesos; no se usa una sesión real. Aún faltan cancelación y validar la consola durante un lanzamiento autenticado.
+
+## Cancelar preparación en Windows
+
+`b9235f6`: Cancelar solicita la interrupción del intento activo. La orden se comprueba entre fases, durante la lectura de artefactos y antes de publicar o lanzar Java. La publicación de un archivo ya verificado es atómica; no se borran archivos válidos de una preparación parcial. El supervisor desacoplado recibe la solicitud por su propio pipe. La orden no sirve para detener una partida que ya arrancó.
+
+`launch-progress` ejercita fallo y cancelación en los modos unido y desacoplado. Para cancelar reproduciblemente, el proxy local detiene la solicitud de metadatos hasta que Arcade acusa «Cancelando preparación…»; al soltarla, Rust devuelve cancelación y rehabilita Jugar. No se inicia sesión ni se ejecuta el juego en esta prueba. Una operación síncrona ya iniciada aún depende de sus tiempos de espera o de su siguiente lectura.

@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### F3–F4 / P4 · Cancelar preparación en Windows
+
+- `b9235f6`: Arcade ya ofrece **Cancelar preparación** durante Jugar. La orden queda ligada al canal del intento actual. En modo unido y desacoplado se comprueba antes de las fases, durante lecturas de artefactos y antes de publicar un archivo o iniciar Java. Un intento cancelado no puede arrancar Java; la orden no detiene un juego ya iniciado.
+- WebView2 pasó cuatro escenarios: fallo y cancelación con un proxy local detenido, en ambos modos, con recuperación de Jugar. Rust comprobó que la interrupción preserva el archivo previo, retira el temporal y no afecta a otro intento. Pasaron 73 pruebas Rust, Clippy, verificación web y build Tauri.
+- El `dry-run` con HotSpot 21 y Nebula 1.0.116 pasó sin cuenta de juego. La cancelación es cooperativa: una llamada síncrona en curso puede demorar hasta el siguiente punto de control. Pendiente validar el candidato instalado con juego real. Sin OAuth ni Actions.
+
 ### F3–F4 / P4 · Progreso real de Jugar en Windows
 
 - `eb888af`: la consola original de Jugar recibe etapas tipadas de Rust mediante un canal por invocación. Minecraft base y el pack muestran porcentajes separados de archivos verificados o reparados, no porcentajes de bytes ni del lanzamiento total. Java, sesión y arranque se muestran sin porcentaje. El supervisor desacoplado reenvía avances y solo confirma la ejecución al iniciar Java.
