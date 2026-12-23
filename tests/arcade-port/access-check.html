@@ -41,14 +41,20 @@
       assert(status.textContent === "Comprobando", "Shows pending status");
       replies.get("current")({ online: 0, max: 20 });
       await new Promise((resolve) => setTimeout(resolve, 0));
-      assert(status.textContent === "En línea" && players.textContent === "0/20", "Zero players is online");
+      assert(
+        status.textContent === "En línea" && players.textContent === "0/20",
+        "Zero players is online",
+      );
       replies.get("old")({ online: 13, max: 20 });
       await new Promise((resolve) => setTimeout(resolve, 0));
       assert(players.textContent === "0/20", "Ignores stale server responses");
       statusHome.renderServer({ id: "offline" });
       replies.get("offline")(null);
       await new Promise((resolve) => setTimeout(resolve, 0));
-      assert(status.textContent === "Sin conexión" && players.textContent === "--", "Clears count offline");
+      assert(
+        status.textContent === "Sin conexión" && players.textContent === "--",
+        "Clears count offline",
+      );
       statusHome.renderServer(null);
       assert(status.textContent === "Sin servidor", "Clears status without a server");
 
@@ -103,11 +109,24 @@
       assert(!$(".arcade-login").hidden && home.root.hidden, "Signed-out controls are visible");
       const wait = $(".arcade-auth-wait");
       const cancel = $("#cancel-sign-in");
+      let cancelDescription;
+      cancel.addEventListener(
+        "focus",
+        () => {
+          const id = cancel.getAttribute("aria-describedby");
+          cancelDescription = document.getElementById(id)?.textContent;
+        },
+        { once: true },
+      );
       $("#sign-in").click();
       $("#sign-in").click();
       assert(signInRequests === 1, "Only one sign-in can be started");
       assert(!wait.hidden && $(".arcade-login").inert, "Waiting replaces sign-in options");
       assert(document.activeElement === cancel, "Cancel receives focus while waiting");
+      assert(
+        cancelDescription === "Completa el inicio de sesión en el navegador.",
+        "Cancel already describes the current operation when focused",
+      );
       cancel.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
       assert(cancelRequests === 1 && wait.hidden, "Cancel returns to sign-in options");

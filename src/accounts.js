@@ -18,6 +18,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
   const feedback = section.querySelector("#account-feedback");
   const cancel = section.querySelector("#cancel-sign-in");
   const status = section.querySelector("#account-status");
+  cancel.setAttribute("aria-describedby", status.id);
   const serverSelect = section.querySelector("#arcade-server");
   const controls = [signIn, addAccount, closeAccount, account, forget, play, serverSelect];
   if (home) controls.push(openAccount, home.openServer);
@@ -133,12 +134,12 @@ export async function showAccounts(invoke, { server, servers }, home) {
     if (playing) home?.launching(true);
     cancel.hidden = !signingIn;
     cancel.disabled = false;
-    if (signingIn) cancel.focus();
     status.textContent = signingIn
       ? "Completa el inicio de sesión en el navegador."
       : playing
         ? "Preparando o ejecutando Minecraft…"
         : "";
+    if (signingIn) cancel.focus();
     let failed = false;
     let detached = false;
     try {
