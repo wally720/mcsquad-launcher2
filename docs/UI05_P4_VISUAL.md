@@ -123,6 +123,12 @@ El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -jav
 - **WebView2, Windows:** el modo `info` rechazó 0 ms sin escribir. Guardó 65 ms/15 % y 90 ms/10 % en servidores distintos; cambiar de servidor descartó el borrador, y el reinicio conservó el perfil activo. Volver a automático retiró solo ese perfil. Evidencia local en `.atl/arcade-g1-comparison/`; repetir con un build visual que use un sufijo de QA nuevo.
 - **Java real:** con `MCSQUAD_TEST_JAVA`, `cargo test --manifest-path src-tauri/Cargo.toml --locked --lib launches_java_with_the_configured_heap_and_g1 -- --ignored` pasó con Temurin 21 y 25. Una clase sintética verificó G1 activo, 75 ms, 15 % y heap 512/768 MiB mediante HotSpot; el archivo temporal se eliminó. No hubo prueba de FPS/latencia ni juego autenticado.
 
+## Estado del servidor en Windows
+
+- `d8c5f98`: el inicio con IPC consulta solo la dirección del servidor activo del catálogo. Rust usa [Minecraft Server List Ping](https://minecraft.wiki/w/Java_Edition_protocol/Server_List_Ping), sin login, y devuelve solo los conteos. Se rechazan destinos locales y la consulta expira en 5 s. Arcade consulta al cambiar de servidor y cada cinco minutos si está visible; descarta respuestas de una selección anterior.
+- En TCP de prueba se verificaron el saludo y la petición, una respuesta fragmentada con `0/20`, el descarte de muestras de jugadores y el rechazo de paquetes inválidos. La regresión `tests/arcade-port/access-check.html` pasó en Chrome con IPC simulado. WebView2 verificó «Sin conexión» / `--`, rechazo de un ID obsoleto, persistencia y foco del selector. Para repetir, usar el build `visual.conf.json`, un perfil aislado y `node tests/arcade-p4-visual.mjs <salida> <sufijo> server`; reutilizar `electron-server.json` en la salida y hacer corresponder el sufijo con el identificador del build.
+- Solo consulta directa host/puerto, como en el catálogo 1.0.116 con puerto explícito. No se implementó DNS SRV ni se consultó el servidor real. Sin cambios en la entrada normal ni en Jugar.
+
 ## Repetir
 
 ```powershell
