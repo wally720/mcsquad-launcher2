@@ -1,6 +1,7 @@
 import * as anime from "animejs";
 import fixture from "../arcade-visual-fixture.txt?raw";
 import { setServerIcon } from "./server-icon.js";
+import { mountLaunchProgress } from "./launch-progress.js";
 
 const root = document.querySelector("[data-squad-arcade]");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -244,6 +245,7 @@ motionPreference.addEventListener("change", (event) => {
 applyTheme("overworld", false);
 if (import.meta.env.MODE === "arcade-ipc") {
   const { mountIpcHome } = await import("./ipc.js");
+  const launchProgress = mountLaunchProgress(root);
   await mountIpcHome({
     root,
     play: playButton,
@@ -267,15 +269,10 @@ if (import.meta.env.MODE === "arcade-ipc") {
     renderAccount(name) {
       setText("[data-sa-account-name]", name, "Sin cuenta");
     },
+    showLaunchProgress: launchProgress.update,
     launching(active) {
-      if (active) {
-        playButton.setAttribute("aria-busy", "true");
-        playReadyDetail.textContent = "Preparando o ejecutando Minecraft…";
-        runPlayImpact();
-      } else {
-        playButton.removeAttribute("aria-busy");
-        playReadyDetail.textContent = "Listo para iniciar";
-      }
+      launchProgress.setActive(active);
+      if (active) runPlayImpact();
     },
   });
   versionLabel.textContent = "QA";

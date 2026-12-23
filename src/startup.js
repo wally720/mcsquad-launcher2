@@ -1,4 +1,4 @@
-import { invoke, isTauri } from "@tauri-apps/api/core";
+import { Channel, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { showAccounts } from "./accounts.js";
 
@@ -22,12 +22,22 @@ export function startLauncher(home) {
     startupError.hidden = true;
     status.hidden = false;
 
+    const invokeAccountAction = async (command, args) => {
+      if (command !== "launch_game") return invoke(command, args);
+      const progress = new Channel(home?.showLaunchProgress);
+      try {
+        return await invoke(command, { ...args, progress });
+      } finally {
+        progress.onmessage = () => {};
+      }
+    };
+
     invoke("initialize_launcher")
       .then(async (result) => {
         if (result.status === "ready") {
           if (home?.beforeAccounts) await home.beforeAccounts();
           statusHeading.textContent = "Launcher listo";
-          void showAccounts(invoke, result, home);
+          void showAccounts(invokeAccountAction, result, home);
         } else showError();
       })
       .catch((error) => {

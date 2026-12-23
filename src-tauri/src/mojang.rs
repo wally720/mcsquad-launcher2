@@ -245,6 +245,14 @@ impl MojangMetadata {
     /// Install the client, applicable libraries and content-addressed assets. The caller
     /// runs this on a worker and serializes modifications to the trusted game directory.
     pub fn repair_base(&self, layout: &Layout) -> io::Result<RepairReport> {
+        self.repair_base_with_progress(layout, |_, _| {})
+    }
+
+    pub(crate) fn repair_base_with_progress(
+        &self,
+        layout: &Layout,
+        mut progress: impl FnMut(usize, usize),
+    ) -> io::Result<RepairReport> {
         let (version_path, assets_path) = (
             layout.common_file_for_write(&format!("versions/{0}/{0}.json", self.version.id))?,
             layout.common_file_for_write(&format!(
@@ -253,6 +261,8 @@ impl MojangMetadata {
             ))?,
         );
         let plan = self.base_plan(layout)?;
+        let total = plan.len();
+        progress(0, total);
         let client = blocking_client()?;
         let mut report = RepairReport::default();
         for file in plan {
@@ -261,6 +271,7 @@ impl MojangMetadata {
             } else {
                 report.unchanged += 1;
             }
+            progress(report.repaired + report.unchanged, total);
         }
         write_atomically(&version_path, &self.version_json)?;
         write_atomically(&assets_path, &self.asset_json)?;

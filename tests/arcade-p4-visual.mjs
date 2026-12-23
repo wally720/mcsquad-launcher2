@@ -12,9 +12,17 @@ const suite = mode && !suffix ? mode : requestedSuite;
 assert(destination && process.env.LOCALAPPDATA, "Pass an output directory on Windows");
 assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
 assert(
-  ["all", "access", "server", "workspace", "errors", "info", "picker", "status-live"].includes(
-    suite,
-  ),
+  [
+    "all",
+    "access",
+    "server",
+    "workspace",
+    "errors",
+    "info",
+    "picker",
+    "status-live",
+    "launch-progress",
+  ].includes(suite),
   "Invalid visual suite",
 );
 const output = resolve(destination);
@@ -97,15 +105,16 @@ async function captureSuite(state) {
   }
   if (!state.endsWith("-restart")) {
     const chosen = state === "server-flow" ? 'selected_server = "AxiosMC-1.21.1"\n' : "";
+    const detached = state === "launch-detached" ? "launch_detached = true\n" : "";
     await writeFile(
       settings,
       state === "startup-rejected"
         ? "[malformed"
-        : `${chosen}[game]\nauto_connect = false\n[launcher]\nshow_intro = ${state === "intro"}\n`,
+        : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
     const signedIn =
       ["ready", "info", "picker", "status-live"].includes(state) ||
-      /^(server|workspace)/.test(state);
+      /^(server|workspace|launch-)/.test(state);
     await writeFile(
       registry,
       JSON.stringify(
@@ -274,7 +283,36 @@ async function captureSuite(state) {
       socket.addEventListener("open", done, { once: true });
       socket.addEventListener("error", fail, { once: true });
     });
-    if (state === "status-live") {
+    if (suite === "launch-progress") {
+      const play = "[data-sa-play]";
+      await until(
+        () =>
+          evaluate(
+            `document.querySelector('${play}')?.checkVisibility() && !document.querySelector('${play}').disabled`,
+          ),
+        "playable QA fixture with synthetic account metadata",
+      );
+      await evaluate(`(() => {
+        const detail = document.querySelector("[data-sa-play-detail]");
+        window.qaProgress = [];
+        new MutationObserver(records => {
+          for (const record of records) for (const node of record.addedNodes)
+            window.qaProgress.push(node.textContent);
+        }).observe(detail, {childList: true});
+      })()`);
+      await click(play);
+      await until(
+        () =>
+          evaluate(`document.querySelector("#account-status").textContent === "No se pudo preparar Minecraft." &&
+          !document.querySelector('${play}').disabled &&
+          !document.querySelector("[data-squad-arcade]").hasAttribute("data-launching")`),
+        "Jugar restored after an intentionally offline preparation failure",
+      );
+      assert.deepEqual(await evaluate("window.qaProgress"), [
+        "Consultando la versión de Minecraft",
+      ]);
+      console.log(`PASS WebView2 ${state}: native phase received and Play restored after failure.`);
+    } else if (state === "status-live") {
       const status = () => evaluate('document.querySelector("[data-sa-status]")?.textContent');
       await until(
         async () => ["En línea", "Sin conexión"].includes(await status()),
@@ -900,9 +938,11 @@ try {
               ? ["server", "server-flow", "server-restart"]
               : suite === "access"
                 ? ["signed-out", "keyboard"]
-                : suite === "status-live"
-                  ? ["status-live"]
-                  : ["ready", "signed-out", "intro", "fatal"];
+                : suite === "launch-progress"
+                  ? ["launch-supervised", "launch-detached"]
+                  : suite === "status-live"
+                    ? ["status-live"]
+                    : ["ready", "signed-out", "intro", "fatal"];
   for (const state of states) await captureSuite(state);
 } finally {
   connections.forEach((connection) => connection.destroy());

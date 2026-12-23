@@ -11,6 +11,7 @@ use mcsquad_launcher::distribution::{
     remote::{LoadError, LoadedCatalog, PRODUCTION_URL, load_catalog},
 };
 use mcsquad_launcher::layout::Layout;
+use mcsquad_launcher::prepare::{LaunchPhase, LaunchProgress};
 use mcsquad_launcher::server_status::{Players, query};
 use mcsquad_launcher::settings::Settings;
 use serde::Serialize;
@@ -357,6 +358,7 @@ async fn launch_game(
     app: tauri::AppHandle,
     state: tauri::State<'_, LauncherState>,
     accounts: tauri::State<'_, account_commands::AccountOperations>,
+    progress: tauri::ipc::Channel<LaunchProgress>,
 ) -> Result<bool, String> {
     let playing = state
         .playing
@@ -373,6 +375,9 @@ async fn launch_game(
     tauri::async_runtime::spawn_blocking(move || {
         let _playing = playing;
         let _account = account;
+        let mut report = |update| {
+            let _ = progress.send(update);
+        };
         let settings = Settings::read(&Layout::settings_file(&app_data))
             .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
         if store
@@ -389,10 +394,10 @@ async fn launch_game(
             .distribution;
         if settings.game.launch_detached {
             drop(catalog);
-            detached::start(&app_data)?;
+            detached::start(&app_data, report)?;
             return Ok(true);
         }
-        run_launch(&app_data, &settings, distribution, &store, || {})?;
+        run_launch(&app_data, &settings, distribution, &store, &mut report)?;
         Ok(false)
     })
     .await
@@ -403,6 +408,7 @@ fn prepare_selected_launch<'a>(
     layout: &Layout,
     settings: &Settings,
     distribution: &'a Distribution,
+    progress: &mut dyn FnMut(LaunchProgress),
 ) -> Result<(&'a Server, mcsquad_launcher::prepare::PreparedNeoForge), &'static str> {
     use mcsquad_launcher::{
         launch::IncompatibleJavaG1,
@@ -425,7 +431,7 @@ fn prepare_selected_launch<'a>(
         .map(|path| path.as_path());
     let g1 = settings.java_g1.get(&server.id).copied();
     let prepared =
-        prepare_neoforge_game(layout, server, configured_java, optional_mods, memory, g1).map_err(|error| {
+        prepare_neoforge_game(layout, server, configured_java, optional_mods, memory, g1, progress).map_err(|error| {
             #[cfg(test)]
             eprintln!("QA: preparation failed ({:?}): {error}", error.kind());
             match error.get_ref() {
@@ -446,7 +452,7 @@ fn run_launch(
     settings: &Settings,
     distribution: &Distribution,
     store: &mcsquad_launcher::auth::accounts::AccountStore,
-    started: impl FnOnce(),
+    progress: &mut dyn FnMut(LaunchProgress),
 ) -> Result<(), &'static str> {
     use mcsquad_launcher::{
         auth::MCSQUAD_CLIENT_ID,
@@ -457,9 +463,10 @@ fn run_launch(
         .map_err(|_| "No se pudieron recuperar los archivos temporales de Minecraft.")?;
     let layout = Layout::new(app_data.to_path_buf(), settings)
         .map_err(|_| "Los ajustes del launcher no son válidos.")?;
-    let (server, prepared) = prepare_selected_launch(&layout, settings, distribution)?;
+    let (server, prepared) = prepare_selected_launch(&layout, settings, distribution, progress)?;
     let staging = LaunchStaging::new(app_data)
         .map_err(|_| "No se pudo preparar el directorio temporal de la sesión.")?;
+    progress(LaunchPhase::Session.into());
     let session = store
         .renew_selected()
         .map_err(account_commands::account_error)?;
@@ -483,6 +490,7 @@ fn run_launch(
         )
         .map_err(|_| "No se pudieron preparar los argumentos de Minecraft.")?;
     drop(session);
+    progress(LaunchPhase::Starting.into());
     let status = prepared
         .launch
         .run_with_started(
@@ -490,7 +498,7 @@ fn run_launch(
             &prepared.game.instance,
             &staging,
             &args,
-            started,
+            || progress(LaunchPhase::Running.into()),
         )
         .map_err(|_| "No se pudo iniciar Java.")?;
     if status.success() {
@@ -502,7 +510,7 @@ fn run_launch(
 
 fn run_detached_worker(
     app_data: std::path::PathBuf,
-    started: &mut dyn FnMut(),
+    progress: &mut dyn FnMut(LaunchProgress),
 ) -> Result<(), &'static str> {
     use mcsquad_launcher::auth::{MCSQUAD_CLIENT_ID, accounts::AccountStore};
     let settings = Settings::read(&Layout::settings_file(&app_data))
@@ -514,7 +522,7 @@ fn run_detached_worker(
         .map_err(|_| "No se pudo leer el catálogo para iniciar Minecraft.")?;
     let store =
         AccountStore::new(&app_data, MCSQUAD_CLIENT_ID).map_err(account_commands::account_error)?;
-    run_launch(&app_data, &settings, &catalog, &store, started)
+    run_launch(&app_data, &settings, &catalog, &store, progress)
 }
 
 #[tauri::command]
@@ -667,8 +675,24 @@ mod tests {
             "QA: catalog {} loaded; preparing isolated Minecraft {}",
             loaded.distribution.version, server.minecraft_version
         );
-        let (server, prepared) = prepare_selected_launch(&layout, &settings, &loaded.distribution)
+        let mut reported = Vec::new();
+        let (server, prepared) =
+            prepare_selected_launch(&layout, &settings, &loaded.distribution, &mut |event| {
+                reported.push(event)
+            })
             .expect("prepare the real QA pack");
+        assert_eq!(reported.first(), Some(&LaunchPhase::Metadata.into()));
+        assert_eq!(reported.last(), Some(&LaunchPhase::Arguments.into()));
+        for phase in [LaunchPhase::Base, LaunchPhase::Pack] {
+            let measured: Vec<_> = reported
+                .iter()
+                .filter(|update| update.phase == phase)
+                .filter_map(|update| update.percent)
+                .collect();
+            assert_eq!(measured.first(), Some(&0));
+            assert_eq!(measured.last(), Some(&100));
+            assert!(measured.windows(2).all(|pair| pair[0] < pair[1]));
+        }
         assert_eq!(server.id, id);
         assert_eq!(prepared.game.java.executable, java.canonicalize().unwrap());
         assert!(

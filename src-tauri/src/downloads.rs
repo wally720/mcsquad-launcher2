@@ -148,7 +148,18 @@ impl ArtifactDownloader {
     /// Install or repair all catalog artifacts (including optional mods kept in the shared store).
     /// Catalog paths are preflighted before the first transfer. Writes are atomic per artifact.
     pub fn repair_server(&self, layout: &Layout, server: &Server) -> io::Result<RepairReport> {
+        self.repair_server_with_progress(layout, server, |_, _| {})
+    }
+
+    pub(crate) fn repair_server_with_progress(
+        &self,
+        layout: &Layout,
+        server: &Server,
+        mut progress: impl FnMut(usize, usize),
+    ) -> io::Result<RepairReport> {
         let artifacts = server_artifacts(layout, server)?;
+        let total = artifacts.len();
+        progress(0, total);
         let mut report = RepairReport::default();
         for (path, artifact, url) in artifacts {
             if repair_from(&self.0, &path, artifact, url)? {
@@ -156,6 +167,7 @@ impl ArtifactDownloader {
             } else {
                 report.unchanged += 1;
             }
+            progress(report.repaired + report.unchanged, total);
         }
         Ok(report)
     }

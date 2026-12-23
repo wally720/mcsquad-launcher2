@@ -31,6 +31,54 @@ pub struct PreparedNeoForge {
     pub launch: NeoForgeLaunchPlan,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LaunchPhase {
+    Metadata,
+    Java,
+    Base,
+    Pack,
+    Arguments,
+    Session,
+    Starting,
+    Running,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct LaunchProgress {
+    pub phase: LaunchPhase,
+    pub percent: Option<u8>,
+}
+
+impl From<LaunchPhase> for LaunchProgress {
+    fn from(phase: LaunchPhase) -> Self {
+        Self {
+            phase,
+            percent: None,
+        }
+    }
+}
+
+fn file_progress(
+    phase: LaunchPhase,
+    progress: &mut dyn FnMut(LaunchProgress),
+) -> impl FnMut(usize, usize) + '_ {
+    let mut previous = None;
+    move |checked, total| {
+        let percent = checked
+            .saturating_mul(100)
+            .checked_div(total)
+            .unwrap_or(100) as u8;
+        if previous != Some(percent) {
+            progress(LaunchProgress {
+                phase,
+                percent: Some(percent),
+            });
+            previous = Some(percent);
+        }
+    }
+}
+
 #[derive(Debug)]
 pub struct MissingCompatibleJava;
 
@@ -61,8 +109,11 @@ pub fn prepare_neoforge_game(
     optional_mods: &BTreeMap<String, bool>,
     memory: Option<JavaMemory>,
     g1: Option<JavaG1>,
+    progress: &mut dyn FnMut(LaunchProgress),
 ) -> io::Result<PreparedNeoForge> {
-    let (game, vanilla) = prepare_with_metadata(layout, server, configured_java, g1.is_some())?;
+    let (game, vanilla) =
+        prepare_with_metadata(layout, server, configured_java, g1.is_some(), progress)?;
+    progress(LaunchPhase::Arguments.into());
     let launch = plan_neoforge_launch(layout, server, &vanilla, optional_mods, memory, g1)?;
     Ok(PreparedNeoForge {
         game,
@@ -78,7 +129,7 @@ pub fn prepare_game(
     server: &Server,
     configured_java: Option<&Path>,
 ) -> io::Result<PreparedGame> {
-    prepare_with_metadata(layout, server, configured_java, false).map(|(game, _)| game)
+    prepare_with_metadata(layout, server, configured_java, false, &mut |_| {}).map(|(game, _)| game)
 }
 
 fn prepare_with_metadata(
@@ -86,15 +137,18 @@ fn prepare_with_metadata(
     server: &Server,
     configured_java: Option<&Path>,
     requires_g1: bool,
+    progress: &mut dyn FnMut(LaunchProgress),
 ) -> io::Result<(PreparedGame, VersionMetadata)> {
     let instance = layout
         .instance_directory(&server.id)
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "invalid instance identifier"))?;
+    progress(LaunchPhase::Metadata.into());
     let metadata = fetch_metadata(&server.minecraft_version)?;
     let requirement = JavaRequirement::from_catalog(
         server.java_options.as_ref(),
         metadata.version.java_version.major_version,
     )?;
+    progress(LaunchPhase::Java.into());
     let java = resolve_java(&requirement, configured_java, &layout.runtime_directory())?;
     if requires_g1 && !java.supports_g1() {
         return Err(io::Error::new(
@@ -102,8 +156,15 @@ fn prepare_with_metadata(
             IncompatibleJavaG1,
         ));
     }
-    let base_files = metadata.repair_base(layout)?;
-    let nebula_files = ArtifactDownloader::new()?.repair_server(layout, server)?;
+    progress(LaunchPhase::Base.into());
+    let base_files =
+        metadata.repair_base_with_progress(layout, file_progress(LaunchPhase::Base, progress))?;
+    progress(LaunchPhase::Pack.into());
+    let nebula_files = ArtifactDownloader::new()?.repair_server_with_progress(
+        layout,
+        server,
+        file_progress(LaunchPhase::Pack, progress),
+    )?;
     Ok((
         PreparedGame {
             java,
@@ -176,6 +237,23 @@ pub fn plan_java(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reports_measured_file_progress_without_repeating_percentages() {
+        let mut seen = Vec::new();
+        {
+            let mut record = |update| seen.push(update);
+            let mut notify = file_progress(LaunchPhase::Pack, &mut record);
+            for checked in 0..=200 {
+                notify(checked, 200);
+            }
+        }
+        assert_eq!(seen.len(), 101);
+        assert_eq!(seen[0].percent, Some(0));
+        assert_eq!(seen[50].percent, Some(50));
+        assert_eq!(seen[100].percent, Some(100));
+        assert!(seen.iter().all(|event| event.phase == LaunchPhase::Pack));
+    }
 
     #[test]
     fn refuses_an_explicit_incompatible_runtime_instead_of_provisioning() {

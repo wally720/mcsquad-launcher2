@@ -14,6 +14,7 @@
       import { mountLauncherLinks } from "./links.js";
       import { mountServerStatus } from "./server-status.js";
       import { setServerIcon } from "./server-icon.js";
+      import { mountLaunchProgress } from "./launch-progress.js";
 
       const result = document.querySelector("#result");
       window.addEventListener("error", ({ message }) => {
@@ -29,6 +30,27 @@
         }
       };
       const $ = (selector) => document.querySelector(selector);
+      const launchRoot = new DOMParser()
+        .parseFromString(arcade, "text/html")
+        .querySelector(".squad-arcade");
+      const progress = mountLaunchProgress(launchRoot);
+      const track = launchRoot.querySelector("[data-sa-progress-track]");
+      const launchDetail = launchRoot.querySelector("[data-sa-play-detail]");
+      progress.setActive(true);
+      assert(launchRoot.hasAttribute("data-launching"), "Play uses the original launch console");
+      progress.update({ phase: "base", percent: 42 });
+      assert(track.getAttribute("aria-valuenow") === "42", "Shows measured file verification");
+      progress.update({ phase: "session", percent: null });
+      assert(
+        launchDetail.textContent.includes("sesión") && !track.hasAttribute("aria-valuenow"),
+        "Session progress is indeterminate",
+      );
+      progress.setActive(false);
+      progress.update({ phase: "running", percent: null });
+      assert(
+        !launchRoot.hasAttribute("data-launching") && launchDetail.textContent === "",
+        "Finishing restores Play and drops late messages",
+      );
       const icon = new Image();
       const fallbackLoaded = new Promise((resolve, reject) => {
         icon.addEventListener("load", resolve, { once: true });
