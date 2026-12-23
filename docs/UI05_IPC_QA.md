@@ -27,7 +27,7 @@ pwsh -NoProfile -File tests/arcade-ipc-live.ps1 -Output .atl/arcade-ipc-evidence
 `eb888af`: la consola de Arcade usa un [canal Tauri por lanzamiento](https://v2.tauri.app/develop/calling-frontend/#channels). La barra mide archivos verificados/reparados de la etapa, no bytes. La sesión, Java y otras etapas sin total son indeterminadas. En modo desacoplado el supervisor no da respuesta de éxito hasta que arranca Java.
 
 - `node tests/arcade-p4-visual.mjs <salida> <sufijo> launch-progress` usa el build visual y su mismo sufijo. Comprueba en WebView2 la llegada de la etapa real de metadatos, el error de preparación con red bloqueada y la recuperación de Jugar, en modo unido y desacoplado.
-- La prueba Rust `neoforge_dry_run_uses_the_selected_servers_java_settings` verificó con HotSpot 21 y Nebula 1.0.116 que base y pack reportan de 0 a 100 sin retrocesos; no se usa una sesión real. Aún faltan cancelación y validar la consola durante un lanzamiento autenticado.
+- La prueba Rust `neoforge_dry_run_uses_the_selected_servers_java_settings` verificó con HotSpot 21 y Nebula 1.0.116 que base y pack reportan de 0 a 100 sin retrocesos; no se usa una sesión real. La cancelación se verificó en el corte siguiente; falta validar la consola durante un lanzamiento autenticado.
 
 ## Cancelar preparación en Windows
 
