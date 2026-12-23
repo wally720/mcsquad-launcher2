@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Espera de Microsoft y diagnóstico de arranque en Windows
+
+- `dca1532`: la espera de acceso agrupa el título, el estado del navegador y Cancelar sin cambiar el aspecto de Acceso. En el diálogo de cuentas el estado sigue dentro del diálogo. Escape cancela la petición activa, evita envíos duplicados y no saca el foco del botón; un fallo permite reintentar y una respuesta tardía no altera otro intento. Al enfocar Cerrar, el fatal asocia título y diagnóstico.
+- [QA local](UI05_P4_VISUAL.md#espera-de-microsoft-y-fatal-de-arranque): WebView2 con OAuth simulado midió la misma superficie que el original, y el título quedó a menos de 0.1 px CSS en el eje vertical. Los dos fallos nativos de arranque cerraron por Enter y comprobaron la descripción accesible. Pasaron Chromium, `npm run check` y los builds Tauri con lock. Evidencia local en `.atl/auth-wait-39a226c/.atl/`. Sin abrir Microsoft, usar una cuenta real o iniciar Actions.
+- **Siguiente:** validar el acceso cancelado con una sesión QA autorizada y cerrar las demás brechas visuales P4. No se portaron el spinner heredado, el fondo fatal original ni la tipografía sin permiso acreditado.
+
 ### F6 · Recuperación firmada sin bajar de versión en Windows
 
 - `cc91b91`: Windows desactiva la instalación directa de versiones inferiores; se conserva la comparación oficial del actualizador. [ADR-009](DECISIONS.md#adr-009--recuperación-sin-bajar-de-versión-en-windows) define recuperar código estable en un NSIS nuevo y firmado, sin desinstalar ni modificar el perfil.
