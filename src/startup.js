@@ -41,8 +41,27 @@ export function startLauncher(home) {
         status.querySelector(".sa-startup")?.setAttribute("aria-busy", "false");
       });
 
-    minimize.addEventListener("click", () => getCurrentWindow().minimize());
-    maximize.addEventListener("click", () => getCurrentWindow().toggleMaximize());
+    const appWindow = getCurrentWindow();
+    const arcadeFrame = maximize.hasAttribute("data-arcade-maximize");
+    let pendingMaximizeState = 0;
+    function syncMaximize() {
+      if (!arcadeFrame) return;
+      const revision = ++pendingMaximizeState;
+      void appWindow
+        .isMaximized()
+        .then((maximized) => {
+          if (revision !== pendingMaximizeState) return;
+          maximize.toggleAttribute("data-maximized", maximized);
+          maximize.setAttribute("aria-label", maximized ? "Restaurar" : "Maximizar");
+        })
+        .catch(() => {});
+    }
+    if (arcadeFrame) {
+      window.addEventListener("resize", syncMaximize);
+      syncMaximize();
+    }
+    minimize.addEventListener("click", () => appWindow.minimize());
+    maximize.addEventListener("click", () => appWindow.toggleMaximize().then(syncMaximize));
     closeButtons.forEach((button) => {
       button.addEventListener("click", () => invoke("close_launcher"));
     });

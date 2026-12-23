@@ -41,10 +41,14 @@ $app = Start-Process -FilePath $path -ArgumentList '--preview-startup-error' -Pa
 try {
   $window = Wait-For { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { $app.MainWindowHandle } } 'window handle'
   $tree = [Windows.Automation.AutomationElement]::FromHandle($window)
-  Invoke-Control 'Maximizar o restaurar'
+  Invoke-Control 'Maximizar'
   Wait-For { [ArcadeFrameWindow]::IsZoomed($window) } 'maximize' | Out-Null
-  Invoke-Control 'Maximizar o restaurar'
+  Invoke-Control 'Restaurar'
   Wait-For { ![ArcadeFrameWindow]::IsZoomed($window) } 'restore' | Out-Null
+  [void][ArcadeFrameWindow]::ShowWindowAsync($window, 3) # SW_MAXIMIZE
+  Wait-For { [ArcadeFrameWindow]::IsZoomed($window) } 'external maximize' | Out-Null
+  Invoke-Control 'Restaurar'
+  Wait-For { ![ArcadeFrameWindow]::IsZoomed($window) } 'restore after external maximize' | Out-Null
   Invoke-Control 'Minimizar'
   Wait-For { [ArcadeFrameWindow]::IsIconic($window) } 'minimize' | Out-Null
   [void][ArcadeFrameWindow]::ShowWindowAsync($window, 9) # SW_RESTORE
