@@ -2,6 +2,11 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Lote local de acceso y errores (Windows)
+
+- Sobre `ec84584`, tres comprobaciones aprobadas: (1) WebView2 comparó Acceso con Electron v1.1.12 y verificó la navegación por teclado y el retorno del foco; (2) WebView2 verificó catálogo ausente y ajustes TOML inválidos, con cierre por Enter; (3) Chrome verificó espera/cancelación de Microsoft con IPC simulado.
+- Evidencia local: `.atl/p4batch-e96c16/` (perfiles aislados, sin OAuth ni Actions). No acredita paridad de la espera con Microsoft real ni del prólogo completo.
+
 ### P4 · Estado del servidor en Windows
 
 - `d8c5f98`: Inicio QA consulta desde Rust el estado del servidor seleccionado en Nebula. Arcade muestra «En línea» y jugadores, «Sin conexión» o «Sin servidor»; no consume sesiones ni bloquea Jugar. La dirección sale del catálogo, no del renderer, y se rechazan destinos locales.
