@@ -163,6 +163,10 @@
   font-weight: 600;
 }
 
+.port-ipc .startup-error p:has(+ p:not([hidden])) {
+  margin-bottom: 22px;
+}
+
 #accounts dialog.arcade-servers {
   inset: 22px 0 0;
   box-sizing: border-box;

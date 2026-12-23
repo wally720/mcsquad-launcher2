@@ -838,9 +838,12 @@ async function captureSuite(state) {
           [metrics.text[0], metrics.text.slice(1, -1).join("\n\n"), metrics.text.at(-1)],
           reference.text,
         );
-        assert(
-          metrics.close.every((value, index) => Math.abs(value - reference.close[index]) <= 8),
-        );
+        for (const part of ["surface", "close"]) {
+          assert(
+            metrics[part].every((value, index) => Math.abs(value - reference[part][index]) <= 1),
+            `Fatal screen ${part} must match the Electron reference within 1 CSS px`,
+          );
+        }
       } else {
         assert.deepEqual(metrics.text, [
           "No se pudo iniciar el launcher",
