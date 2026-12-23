@@ -1,15 +1,19 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
-const [, , destination, mode = "", requestedSuite = "all", installed, signedUpdate] = process.argv;
+const [, , destination, mode = "", requestedSuite = "all", installed, signedUpdate, phase] =
+  process.argv;
 const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
+const recovery = phase === "recovery";
+assert(!phase || (recovery && signedUpdate && suite === "updater"));
 if (signedUpdate) {
   assert.equal(suite, "updater");
   assert.match(suffix, /^-updater-[a-f0-9]+$/);
@@ -41,8 +45,10 @@ const output = resolve(destination);
 const profile = join(process.env.LOCALAPPDATA, `com.mcsquad.arcade-visual-qa${suffix}`);
 const endpoint = "http://127.0.0.1:8451/json/list";
 assert(!(await fetch(endpoint).catch(() => null)), "QA debug port already in use");
-await mkdir(profile);
-await mkdir(join(profile, "catalog"));
+if (!recovery) {
+  await mkdir(profile);
+  await mkdir(join(profile, "catalog"));
+}
 await mkdir(output, { recursive: true });
 const distro = JSON.parse(await readFile("docs/fixtures/distribution-v1.0.116.sanitized.json"));
 const [name, description] = (await readFile("tests/arcade-visual-fixture.txt", "utf8"))
@@ -50,11 +56,17 @@ const [name, description] = (await readFile("tests/arcade-visual-fixture.txt", "
   .split(/\r?\n/);
 Object.assign(distro.servers[0], { id: "AxiosMC-1.21.1", name, description });
 if (suite === "server") distro.servers[0].address = "127.0.0.1:25565";
-if (suite !== "errors" && suite !== "status-live") {
+if (!recovery && suite !== "errors" && suite !== "status-live") {
   await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
 }
 const id = "b3a37f0bbcf040748735545b92c062c4";
 const registry = join(profile, "accounts-c758efe5-f006-4e45-9d7c-ace227457a97.json");
+const instanceOptions = join(profile, "game/instances", distro.servers[0].id, "options.txt");
+const updateProfile = [
+  "settings.toml",
+  "accounts-c758efe5-f006-4e45-9d7c-ace227457a97.json",
+  `game/instances/${distro.servers[0].id}/options.txt`,
+];
 const connections = new Set();
 const proxy = createServer((client) => {
   connections.add(client);
@@ -147,7 +159,7 @@ async function captureSuite(state) {
     });
     await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
   }
-  if (!state.endsWith("-restart")) {
+  if (!recovery && !state.endsWith("-restart")) {
     const chosen = state === "server-flow" ? 'selected_server = "AxiosMC-1.21.1"\n' : "";
     const detached = state.endsWith("-detached") ? "launch_detached = true\n" : "";
     await writeFile(
@@ -684,6 +696,22 @@ async function captureSuite(state) {
         );
       }
     } else if (state === "updater") {
+      if (!recovery && signedUpdate) {
+        await mkdir(dirname(instanceOptions), { recursive: true });
+        await writeFile(instanceOptions, "renderDistance:12\n");
+        const files = await Promise.all(
+          updateProfile.map(async (path) => [
+            path,
+            createHash("sha256")
+              .update(await readFile(join(profile, path)))
+              .digest("hex"),
+          ]),
+        );
+        await writeFile(
+          join(output, "expected-profile.json"),
+          JSON.stringify(Object.fromEntries(files)),
+        );
+      }
       await until(
         () => evaluate('document.querySelector("[data-sa-open=settings]")?.checkVisibility()'),
         "Home ready",
@@ -694,12 +722,40 @@ async function captureSuite(state) {
         evaluate('document.querySelector("#settingsUpdateStatus").textContent');
       const check = "#settingsUpdateActionButton";
       const install = "#settingsInstallUpdate";
+      const installSigned = async (version) => {
+        deliverSignedPackage = true;
+        publishedVersion = version;
+        await click(check);
+        await until(
+          async () => (await readStatus()).includes(`${version} disponible`),
+          "signed update",
+        );
+        await click(install);
+        await until(() => app.exitCode !== null, "launcher exit for NSIS");
+        assert.equal(await exit, 0);
+      };
       await click(check);
       await until(
         async () => (await readStatus()).includes("versión más reciente"),
-        "same version",
+        recovery ? "older version rejected" : "same version",
       );
       assert(await evaluate(`document.querySelector("${install}").hidden`));
+      if (recovery) {
+        await until(
+          () =>
+            evaluate(
+              'document.querySelector("#settingsUpdateVersionValue").textContent === "0.0.1"',
+            ),
+          "running the version to recover",
+        );
+        assert.equal(packageRequests, 0, "An older version must not be downloaded");
+        await installSigned("0.0.2");
+        assert.equal(packageRequests, 1);
+        console.log(
+          "PASS Windows updater: older version ignored; signed recovery offered at 0.0.2.",
+        );
+        return;
+      }
       publishedVersion = "0.0.1";
       await click(check);
       await until(async () => (await readStatus()).includes("0.0.1 disponible"), "new update");
@@ -756,12 +812,7 @@ async function captureSuite(state) {
         "PASS Windows updater: same version, new version, explicit install and unsigned package rejection.",
       );
       if (signedUpdate) {
-        deliverSignedPackage = true;
-        await click(check);
-        await until(async () => (await readStatus()).includes("0.0.1 disponible"), "signed update");
-        await click(install);
-        await until(() => app.exitCode !== null, "launcher exit for NSIS");
-        assert.equal(await exit, 0);
+        await installSigned("0.0.1");
         assert.equal(packageRequests, 2);
       }
     } else if (state.startsWith("workspace")) {
