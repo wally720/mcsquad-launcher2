@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### F6 · Actualizador oficial e instalación firmada de QA en Windows
+
+- `fa76468`: **Actualizaciones** muestra la versión instalada y separa buscar de instalar. Rust conserva la oferta consultada y comprueba exclusión con Jugar y con operaciones de cuenta antes de descargar. Sin configuración no consulta la red; no se habilitó el canal de producción.
+- [QA reproducible](UI05_IPC_QA.md#actualización-firmada-de-qa-en-windows): WebView2 verificó compilación sin canal, versión al día, versión nueva, notas como texto y rechazo sin descarga mientras el bloqueo de juego estaba tomado. Rechazó un archivo sin firma, y el NSIS completo firmado de QA pasó **0.0.0 → 0.0.1**, se reabrió y conservó `settings.toml`. Evidencia local en `.atl/updater-impl-6fb83a1/.atl/updater-a1320b7e1c07/`. Pasaron 73 pruebas Rust (3 de Java/red no se repitieron), Clippy con lock, verificación web, y WebView2 de Ajustes y NSIS. No se consumieron minutos de Actions.
+- **Siguiente:** probar rollback con un paquete anterior válido en QA y comprobar los datos que sobreviven. El candidato Windows aún requiere validar Jugar con sesión real desde el instalador, completar la paridad de Arcade y aprobar el canal y las firmas de distribución. No se publicó nada ni se usaron credenciales de producción.
+
 ### F6 · Instalador interno Windows con Arcade integrado
 
 - `8c7ff1a`: configuración NSIS x64 por usuario, con nombre, ejecutable e identidad exclusivos de QA; reutiliza el renderer portado `arcade-ipc` sin cambiar la entrada de producción. `tests/arcade-windows-package.ps1` instala en directorio nuevo, comprueba el desinstalador y ejecuta el smoke desde el programa instalado.

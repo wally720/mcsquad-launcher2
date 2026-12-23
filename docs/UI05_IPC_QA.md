@@ -45,3 +45,15 @@ npm run tauri -- build --debug --ci --config tests/arcade-port/visual.conf.json 
 ```
 
 La configuración NSIS instala por usuario y no instala WebView2: es para la máquina de QA, no una entrega pública. [Documentación de Tauri sobre instaladores Windows](https://v2.tauri.app/distribute/windows-installer/). La prueba exige un perfil QA nuevo, abre primero Acceso sin sesión y luego usa metadatos sintéticos y red bloqueada para verificar error/cancelación en ambos modos. No renueva cuentas, no abre Minecraft ni modifica la instalación normal. Se conservan el perfil y la instalación aislada para inspección; para repetir, usar un entorno limpio de QA.
+
+## Actualización firmada de QA en Windows
+
+En PowerShell 7, desde una copia limpia con dependencias instaladas, ejecutar:
+
+```powershell
+pwsh -NoProfile -File tests/arcade-windows-updater.ps1
+```
+
+El script construye dos NSIS x64 de QA, instala **0.0.0** en un directorio aislado y sirve el manifiesto y el paquete desde loopback. La variante **0.0.1** se firma con una clave exclusiva de esa ejecución. WebView2 comprueba los estados de versión, las notas como texto, la descarga solo tras confirmar y el rechazo del paquete no firmado. Para verificar que no empieza una instalación con Minecraft abierto, se toma el mismo bloqueo de archivo que usa el supervisor, sin ejecutar Java. Después instala el paquete firmado, comprueba que se reabre el launcher y verifica que se conservaron sus ajustes. Los puertos locales 8451 (WebView2) y 8453 (updater) deben estar libres.
+
+Se usa [Tauri Updater oficial](https://v2.tauri.app/plugin/updater/) 2.11.0 (MIT o Apache-2.0), con el instalador NSIS completo y sin deltas. El renderer no puede proporcionar enlaces ni claves. La configuración de prueba y sus claves quedan fuera de Git; no usar HTTP, esas claves o los artefactos debug para distribución. La firma del actualizador no es Authenticode. El canal de producción, el rollback y la publicación no forman parte de esta prueba.
