@@ -356,6 +356,25 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "local timing benchmark; run in release mode on an otherwise idle machine"]
+    fn measures_local_artifact_repair() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("artifact.jar");
+        let bytes = vec![b'Z'; 16 * 1024 * 1024];
+        let mut expected = artifact(Some("3e493d69d6e62091a878ce6e7019c0b3"));
+        expected.size = bytes.len() as u64;
+        let mut samples = Vec::new();
+        for _ in 0..6 {
+            fs::write(&path, &bytes[..bytes.len() - 1]).unwrap();
+            let started = std::time::Instant::now();
+            install_artifact(&path, &expected, bytes.as_slice()).unwrap();
+            samples.push(started.elapsed().as_micros());
+            assert_eq!(fs::read(&path).unwrap(), bytes);
+        }
+        println!("local repair (microseconds): {samples:?}");
+    }
+
+    #[test]
     fn cancelling_an_active_transfer_keeps_previous_file_and_cleans_staging() {
         struct CancelsOnRead<'a>(&'a LaunchCancellation);
         impl Read for CancelsOnRead<'_> {
