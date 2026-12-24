@@ -1,3 +1,7 @@
+use hickory_resolver::{
+    TokioResolver,
+    proto::rr::{RData, rdata::SRV},
+};
 use serde::{Deserialize, Serialize};
 use std::{
     io::{self, Cursor, Read},
@@ -129,9 +133,11 @@ fn players(packet: &[u8]) -> io::Result<Players> {
     if json.len() != length {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    serde_json::from_slice::<Response>(json)
-        .map(|response| response.players)
-        .map_err(io::Error::other)
+    let Response { players } = serde_json::from_slice(json).map_err(io::Error::other)?;
+    if players.online > players.max {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(players)
 }
 
 async fn exchange(mut stream: TcpStream, host: &str, port: u16) -> io::Result<Players> {
@@ -161,22 +167,98 @@ async fn exchange(mut stream: TcpStream, host: &str, port: u16) -> io::Result<Pl
     players(&packet)
 }
 
-pub async fn query(address: &str) -> Option<Players> {
-    // shortcut: direct host/port only; add SRV when supported catalogs require it.
-    let (host, port) = endpoint(address)?;
-    timeout(DEADLINE, async {
-        for socket in lookup_host((host, port))
-            .await
-            .ok()?
-            .filter(|socket| public_ip(socket.ip()))
-        {
-            if let Ok(Ok(stream)) =
-                timeout(Duration::from_secs(2), TcpStream::connect(socket)).await
-            {
-                return exchange(stream, host, port).await.ok();
-            }
+fn targets<'a>(
+    host: &str,
+    port: u16,
+    records: impl Iterator<Item = &'a SRV>,
+) -> Vec<(String, u16)> {
+    let mut routes = Vec::new();
+    for record in records {
+        if record.target.is_root() {
+            // A root target explicitly withdraws the service.
+            return Vec::new();
         }
-        None
+        let name = record.target.to_ascii();
+        if record.port != 0 && endpoint(&name).is_some() {
+            routes.push((
+                record.priority,
+                std::cmp::Reverse(record.weight),
+                name,
+                record.port,
+            ));
+        }
+    }
+    if routes.is_empty() {
+        return vec![(host.to_owned(), port)];
+    }
+    routes.sort_by_key(|r| (r.0, r.1));
+    routes
+        .into_iter()
+        .map(|(_, _, name, port)| (name, port))
+        .collect()
+}
+
+async fn resolve(host: &str, port: u16) -> Vec<(String, u16)> {
+    if host.parse::<IpAddr>().is_err() {
+        let lookup = async {
+            let resolver = TokioResolver::builder_tokio().ok()?.build().ok()?;
+            let name = format!("_minecraft._tcp.{}.", host.trim_end_matches('.'));
+            resolver.srv_lookup(name).await.ok()
+        };
+        if let Ok(Some(answer)) = timeout(Duration::from_millis(1500), lookup).await {
+            return targets(
+                host,
+                port,
+                answer.answers().iter().filter_map(|r| match &r.data {
+                    RData::SRV(srv) => Some(srv),
+                    _ => None,
+                }),
+            );
+        }
+    }
+    vec![(host.to_owned(), port)]
+}
+
+async fn probe(target: (&str, u16), original: (&str, u16)) -> Option<Players> {
+    for socket in lookup_host(target)
+        .await
+        .ok()?
+        .filter(|socket| public_ip(socket.ip()))
+    {
+        if let Ok(Ok(stream)) = timeout(Duration::from_secs(2), TcpStream::connect(socket)).await
+            && let Ok(status) = exchange(stream, original.0, original.1).await
+        {
+            return Some(status);
+        }
+    }
+    None
+}
+
+async fn try_routes<F: Future<Output = Option<Players>>>(
+    routes: Vec<(String, u16)>,
+    mut attempt: impl FnMut(String, u16) -> F,
+) -> Option<Players> {
+    let mut routes = routes.into_iter();
+    while let Some((host, port)) = routes.next() {
+        // Reserve time for a backup if the first server accepts TCP but never replies.
+        if routes.len() == 0 {
+            return attempt(host, port).await;
+        }
+        if let Ok(Some(status)) = timeout(Duration::from_secs(2), attempt(host, port)).await {
+            return Some(status);
+        }
+    }
+    None
+}
+
+pub async fn query(address: &str) -> Option<Players> {
+    let original = endpoint(address)?;
+    timeout(DEADLINE, async {
+        let routes = resolve(original.0, original.1).await;
+        try_routes(routes, |host, port| async move {
+            probe((&host, port), original).await
+        })
+        .await
     })
     .await
     .ok()
@@ -187,6 +269,67 @@ pub async fn query(address: &str) -> Option<Players> {
 mod tests {
     use super::*;
     use tokio::net::TcpListener;
+
+    #[test]
+    fn orders_srv_by_priority_then_descending_weight_and_respects_withdrawal() {
+        let srv = |priority, weight, port, name: &str| {
+            SRV::new(priority, weight, port, name.parse().unwrap())
+        };
+        let records = [
+            srv(20, 100, 25562, "backup.example."),
+            srv(10, 1, 25563, "first.example."),
+            srv(10, 5, 25564, "preferred.example."),
+            srv(0, 0, 0, "invalid.example."),
+        ];
+        assert_eq!(
+            targets("play.example", 25580, records.iter()),
+            [
+                ("preferred.example.".into(), 25564),
+                ("first.example.".into(), 25563),
+                ("backup.example.".into(), 25562)
+            ]
+        );
+        assert_eq!(
+            targets("play.example", 25580, records[3..].iter()),
+            [("play.example".into(), 25580)]
+        );
+        assert!(targets("play.example", 25580, [srv(0, 0, 0, ".")].iter()).is_empty());
+    }
+
+    #[tokio::test]
+    async fn numeric_destinations_skip_srv_and_still_block_loopback() {
+        assert_eq!(
+            resolve("127.0.0.1", 25580).await,
+            [("127.0.0.1".into(), 25580)]
+        );
+        assert_eq!(
+            probe(("127.0.0.1", 25580), ("example.org", 25565)).await,
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn fails_over_without_contacting_later_targets_after_success() {
+        let routes = [25570, 25571, 25572].map(|port| ("test.example.".to_owned(), port));
+        let mut ports = Vec::new();
+        let status = Players { online: 2, max: 8 };
+        let result = try_routes(routes.into(), |host, port| {
+            assert_eq!(host, "test.example.");
+            ports.push(port);
+            std::future::ready((port == 25571).then_some(status))
+        })
+        .await;
+        assert_eq!(ports, [25570, 25571]);
+        assert_eq!(result, Some(status));
+    }
+
+    #[test]
+    fn rejects_over_capacity_player_counts() {
+        let json = br#"{"players":{"online":2,"max":1}}"#;
+        let mut packet = vec![0, json.len() as u8];
+        packet.extend(json);
+        assert!(players(&packet).is_err());
+    }
 
     #[test]
     fn accepts_status_endpoints_without_allowing_local_destinations() {
