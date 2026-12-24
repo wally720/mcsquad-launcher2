@@ -18,5 +18,8 @@ for (const image of home.querySelectorAll("img[src]")) {
 }
 document.querySelector("main").append(home);
 
-const { mountLauncherArcade } = await import("../tests/arcade-port/squad-arcade.js");
+const [{ mountLauncherArcade }] = await Promise.all([
+  import("../tests/arcade-port/squad-arcade.js"),
+  import("../tests/arcade-port/ipc.js"),
+]);
 await mountLauncherArcade();

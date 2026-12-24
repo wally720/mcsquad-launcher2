@@ -45,6 +45,7 @@ assert(
     "updater",
     "channels",
     "channels-preview",
+    "performance",
   ].includes(suite),
   "Invalid visual suite",
 );
@@ -236,6 +237,7 @@ async function captureSuite(state) {
       ),
     );
   }
+  const started = performance.now();
   const app = spawn(
     launcher,
     state === "fatal" && suite !== "errors" ? ["--preview-startup-error"] : [],
@@ -436,7 +438,38 @@ async function captureSuite(state) {
       socket.addEventListener("open", done, { once: true });
       socket.addEventListener("error", fail, { once: true });
     });
-    if (state === "package-signed-out") {
+    if (suite === "performance") {
+      await until(
+        () => evaluate('document.querySelector("#sign-in:enabled")?.checkVisibility()'),
+        "interactive sign-in",
+      );
+      const readyMs = Math.round(performance.now() - started);
+      const modules = await evaluate(`Object.fromEntries(performance.getEntriesByType("resource")
+        .flatMap(({ name, startTime }) => {
+          const chunk = new URL(name).pathname.match(/\\/(ipc|squad-arcade)-[^/]+\\.js$/)?.[1];
+          return chunk ? [[chunk, Math.round(startTime)]] : [];
+        }))`);
+      assert(Number.isFinite(modules.ipc) && Number.isFinite(modules["squad-arcade"]));
+      await delay(2000);
+      const { stdout } = await promisify(execFile)(
+        "powershell.exe",
+        [
+          "-NoProfile",
+          "-Command",
+          `$tree = @(Get-CimInstance Win32_Process); $ids = @(${app.pid}); ` +
+            "for ($i = 0; $i -lt $ids.Count; $i++) { " +
+            "$ids += @($tree | Where-Object ParentProcessId -eq $ids[$i] | ForEach-Object ProcessId) }; " +
+            "$processes = @(Get-Process -Id $ids -ErrorAction Stop); " +
+            "[pscustomobject]@{count=$processes.Count; " +
+            "workingSet=($processes | Measure-Object WorkingSet64 -Sum).Sum; " +
+            "privateBytes=($processes | Measure-Object PrivateMemorySize64 -Sum).Sum} | ConvertTo-Json -Compress",
+        ],
+        { windowsHide: true },
+      );
+      const memory = JSON.parse(stdout);
+      assert(memory.count > 1, "Include WebView2 in the launcher process tree");
+      console.log(JSON.stringify({ readyMs, modules, ...memory }));
+    } else if (state === "package-signed-out") {
       await capture("signed-out", ".arcade-login");
     } else if (suite === "launch-progress") {
       const play = "[data-sa-play]";
@@ -1728,6 +1761,7 @@ try {
                     : ["ready", "signed-out", "intro", "fatal"];
   if (installed && !signedUpdate) await captureSuite("package-signed-out");
   const scenarios = {
+    performance: Array(6).fill("signed-out"),
     intro: ["intro", "intro-normal"],
     themes: ["themes", "themes-restart"],
     "settings-recovery": ["unbacked", "declined", "restored", "reset"],
