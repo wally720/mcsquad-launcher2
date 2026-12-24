@@ -40,6 +40,7 @@
       const progress = mountLaunchProgress(launchRoot);
       const track = launchRoot.querySelector("[data-sa-progress-track]");
       const launchDetail = launchRoot.querySelector("[data-sa-play-detail]");
+      const workspace = launchRoot.querySelectorAll("nav [data-sa-open]");
       progress.setActive(true);
       assert(launchRoot.hasAttribute("data-launching"), "Play uses the original launch console");
       progress.update({ phase: "base", percent: 42 });
@@ -49,8 +50,17 @@
         launchDetail.textContent.includes("sesión") && !track.hasAttribute("aria-valuenow"),
         "Session progress is indeterminate",
       );
+      progress.update({ phase: "running", percent: null });
+      assert(
+        workspace.length === 2 && [...workspace].every((button) => button.disabled),
+        "Settings and Mods are disabled while Minecraft runs",
+      );
       progress.setActive(false);
       progress.update({ phase: "running", percent: null });
+      assert(
+        [...workspace].every((button) => !button.disabled),
+        "Settings and Mods are available after exit despite late progress",
+      );
       assert(
         !launchRoot.hasAttribute("data-launching") && launchDetail.textContent === "",
         "Finishing restores Play and drops late messages",

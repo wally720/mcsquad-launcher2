@@ -11,6 +11,9 @@ const labels = new Map([
 
 export function mountLaunchProgress(root, requestCancel) {
   const button = root.querySelector("[data-sa-play]");
+  const workspace = root.querySelectorAll(
+    'nav [data-sa-open="settings"], nav [data-sa-open="mods"]',
+  );
   const detail = root.querySelector("[data-sa-play-detail]");
   const progress = root.querySelector("[data-sa-progress]");
   const track = root.querySelector("[data-sa-progress-track]");
@@ -57,6 +60,7 @@ export function mountLaunchProgress(root, requestCancel) {
       cancel.disabled = false;
       cancelling = false;
       root.toggleAttribute("data-launching", active);
+      for (const trigger of workspace) trigger.disabled = active;
       if (active) button.setAttribute("aria-busy", "true");
       else button.removeAttribute("aria-busy");
       display(active ? "Preparando partida" : "", null);
