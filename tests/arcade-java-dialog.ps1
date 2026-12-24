@@ -1,6 +1,7 @@
 param(
   [Parameter(Mandatory)][int]$AppId,
-  [string]$Selection
+  [string]$Selection,
+  [switch]$Mod
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,8 +27,9 @@ public static class ArcadeJavaDialog {
 $application = Get-Process -Id $AppId
 if ($application.ProcessName -ne 'mcsquad-arcade-visual-qa') { throw 'Expected isolated QA launcher.' }
 $deadline = [Diagnostics.Stopwatch]::StartNew()
+$title = if ($Mod) { 'Importar mod local' } else { 'Elegir ejecutable de Java' }
 do {
-  $handle = [ArcadeJavaDialog]::FindWindow('#32770', 'Elegir ejecutable de Java')
+  $handle = [ArcadeJavaDialog]::FindWindow('#32770', $title)
   if ($handle -ne [IntPtr]::Zero) {
     [uint32]$owner = 0
     [void][ArcadeJavaDialog]::GetWindowThreadProcessId($handle, [ref]$owner)
@@ -36,7 +38,7 @@ do {
   }
   Start-Sleep -Milliseconds 100
 } while ($deadline.Elapsed.TotalSeconds -lt 12)
-if ($handle -eq [IntPtr]::Zero) { throw 'Native Java picker was not found.' }
+if ($handle -eq [IntPtr]::Zero) { throw 'Native file picker was not found.' }
 
 if ($Selection) {
   $field = [ArcadeJavaDialog]::GetDlgItem($handle, 1148)

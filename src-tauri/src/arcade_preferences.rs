@@ -167,6 +167,39 @@ pub async fn list_arcade_local_mods(
     .await
 }
 
+#[cfg(windows)]
+#[tauri::command]
+pub async fn import_arcade_local_mod(
+    window: tauri::WebviewWindow,
+    server_id: String,
+) -> Result<bool, &'static str> {
+    use tauri_plugin_dialog::DialogExt;
+    tauri::async_runtime::spawn_blocking(move || {
+        let app = window.app_handle();
+        let Some(picked) = app.dialog().file().set_parent(&window)
+            .set_title("Importar mod local")
+            .add_filter("Mod de Minecraft", &["jar"])
+            .blocking_pick_file() else { return Ok(false) };
+        let source = picked.into_path().map_err(|_| "Selecciona un archivo local.")?;
+        let state = app.state::<LauncherState>();
+        tauri::async_runtime::block_on(with_selected_instance(app, &state, &server_id, true, |root, layout, server, _| {
+            let _game = detached::reserve_game(root)?;
+            local_mods::import_disabled(layout, server, &source).map_err(|error| match error.kind() {
+                std::io::ErrorKind::AlreadyExists => "Ya existe un mod con ese nombre; no se reemplazó.",
+                std::io::ErrorKind::InvalidInput | std::io::ErrorKind::InvalidData => "Selecciona un JAR de NeoForge o Forge con descriptor de mod.",
+                _ => "No se pudo importar el mod. Comprueba los permisos y que el archivo no pertenezca al pack.",
+            })?;
+            Ok(true)
+        }))
+    }).await.map_err(|_| "No se pudo importar el mod.")?
+}
+
+#[cfg(not(windows))]
+#[tauri::command]
+pub fn import_arcade_local_mod() -> Result<bool, &'static str> {
+    Err("La importación de mods está disponible en Windows.")
+}
+
 #[tauri::command]
 pub async fn toggle_arcade_local_mod(
     app: tauri::AppHandle,

@@ -39,6 +39,33 @@ fn instance_mods(
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok((folder, Vec::new())),
         Err(error) => return Err(error),
     };
+    let managed = managed_names(layout, server, &folder)?;
+    let mut mods = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let Some(item) = entry.file_name().into_string().ok().and_then(parse) else {
+            continue;
+        };
+        if item.managed_by(&managed) {
+            continue;
+        }
+        let metadata = entry.metadata()?;
+        if metadata.is_file() && !is_link(&metadata) {
+            mods.push(item);
+        }
+    }
+    mods.sort_unstable_by(|left, right| left.filename.cmp(&right.filename));
+    Ok((folder, mods))
+}
+
+impl LocalMod {
+    fn managed_by(&self, managed: &HashSet<String>) -> bool {
+        let name = self.name.to_lowercase();
+        managed.contains(&name) || managed.contains(&format!("{name}{DISABLED}"))
+    }
+}
+
+fn managed_names(layout: &Layout, server: &Server, folder: &Path) -> io::Result<HashSet<String>> {
     let folder_key = folder.to_string_lossy().to_lowercase();
     let mut pending: Vec<_> = server.modules.iter().collect();
     let mut managed = HashSet::new();
@@ -55,24 +82,49 @@ fn instance_mods(
         }
         pending.extend(&module.sub_modules);
     }
-    let mut mods = Vec::new();
-    for entry in entries {
-        let entry = entry?;
-        let Some(item) = entry.file_name().into_string().ok().and_then(parse) else {
-            continue;
-        };
-        let disabled = format!("{}{DISABLED}", item.name);
-        if managed.contains(&item.name.to_lowercase()) || managed.contains(&disabled.to_lowercase())
-        {
-            continue;
-        }
-        let metadata = entry.metadata()?;
-        if metadata.is_file() && !is_link(&metadata) {
-            mods.push(item);
-        }
+    Ok(managed)
+}
+
+#[cfg(windows)]
+pub fn import_disabled(layout: &Layout, server: &Server, source: &Path) -> io::Result<()> {
+    let item = source
+        .file_name()
+        .and_then(|s| s.to_str())
+        .and_then(|s| parse(s.to_owned()))
+        .filter(|item| item.enabled)
+        .ok_or(io::ErrorKind::InvalidInput)?;
+    let metadata = source.symlink_metadata()?;
+    if !metadata.is_file() || is_link(&metadata) {
+        return Err(io::ErrorKind::InvalidInput.into());
     }
-    mods.sort_unstable_by(|left, right| left.filename.cmp(&right.filename));
-    Ok((folder, mods))
+    let folder = layout.instance_content_dir(&server.id, InstanceContent::Mods)?;
+    if item.managed_by(&managed_names(layout, server, &folder)?) {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    let folder = layout
+        .create_instance_content_dir(&server.id, InstanceContent::Mods)?
+        .canonicalize()?;
+    let target = folder.join(format!("{}{DISABLED}", item.name));
+    if folder.join(&item.name).try_exists()? || target.try_exists()? {
+        return Err(io::ErrorKind::AlreadyExists.into());
+    }
+    let mut staged = tempfile::NamedTempFile::new_in(&folder)?;
+    io::copy(&mut fs::File::open(source)?, &mut staged)?;
+    let archive =
+        zip::ZipArchive::new(staged.as_file_mut()).map_err(|_| io::ErrorKind::InvalidData)?;
+    if !archive.file_names().any(|name| {
+        matches!(
+            name.as_deref(),
+            Ok("META-INF/neoforge.mods.toml" | "META-INF/mods.toml")
+        )
+    }) {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    drop(archive);
+    staged
+        .persist_noclobber(target)
+        .map_err(|failure| failure.error)?;
+    Ok(())
 }
 
 pub fn list(layout: &Layout, server: &Server) -> io::Result<Vec<LocalMod>> {
@@ -134,6 +186,61 @@ fn rename_without_replacing(_: &Path, _: &Path) -> io::Result<()> {
 mod tests {
     use super::*;
     use crate::{distribution::Distribution, settings::Settings};
+
+    #[test]
+    fn imports_a_disabled_copy_only_for_unmanaged_mod_archives() {
+        use std::io::Write;
+        let tmp = tempfile::tempdir().unwrap();
+        let layout = Layout::new(tmp.path().to_path_buf(), &Settings::default()).unwrap();
+        let mut server = Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap()
+        .servers
+        .remove(0);
+        let source = tmp.path().join("Extra.JAR");
+        fs::write(&source, b"not a jar").unwrap();
+        assert!(import_disabled(&layout, &server, &source).is_err());
+        let folder = layout
+            .instance_content_dir(&server.id, InstanceContent::Mods)
+            .unwrap();
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+        let mut jar = zip::ZipWriter::new(fs::File::create(&source).unwrap());
+        jar.start_file(
+            "META-INF/neoforge.mods.toml",
+            zip::write::SimpleFileOptions::default(),
+        )
+        .unwrap();
+        jar.write_all(b"fixture").unwrap();
+        drop(jar.finish().unwrap());
+        let original = fs::read(&source).unwrap();
+        import_disabled(&layout, &server, &source).unwrap();
+        assert_eq!(fs::read(&source).unwrap(), original);
+        assert_eq!(
+            fs::read(folder.join("Extra.JAR.disabled")).unwrap(),
+            original
+        );
+        assert!(import_disabled(&layout, &server, &source).is_err());
+        toggle(&layout, &server, "Extra.JAR.disabled", true).unwrap();
+        assert!(import_disabled(&layout, &server, &source).is_err());
+        assert_eq!(fs::read(folder.join("Extra.JAR")).unwrap(), original);
+        server.modules.push(
+            serde_json::from_value(serde_json::json!({
+                "id": "owned.jar", "name": "managed", "type": "File",
+                "artifact": {"size": 1, "path": "MODS/Owned.jar", "url": "https://example.invalid"}
+            }))
+            .unwrap(),
+        );
+        let owned = tmp.path().join("owned.jar");
+        fs::copy(&source, &owned).unwrap();
+        assert_eq!(
+            import_disabled(&layout, &server, &owned)
+                .unwrap_err()
+                .kind(),
+            io::ErrorKind::PermissionDenied
+        );
+        assert_eq!(fs::read_dir(folder).unwrap().count(), 1);
+    }
 
     #[test]
     fn lists_only_local_jars_and_toggles_without_overwriting() {

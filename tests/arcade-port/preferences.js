@@ -132,7 +132,7 @@ export async function mountPreferences(home) {
             <div class="sa-equipment-panel sa-equipment-panel-external">
               <h3 class="settingsModsHeader sa-rack-heading">Mods Adicionales</h3>
               <button type="button" id="settingsDropinFileSystemButton" data-content-folder="mods" aria-describedby="workspace-local-mods" disabled>Agregar Mods</button>
-              <p id="workspace-local-mods">Abre la carpeta de mods de este servidor.</p>
+              <p id="workspace-local-mods">Abre la carpeta o <button type="button" id="workspace-import-mod" disabled>importa un JAR</button>. Se copia desactivado. Activa solo mods de confianza.</p>
               <div id="settingsDropinModsContent"></div>
             </div>
             <div class="sa-mod-bank" data-sa-required-lock-slot>
@@ -408,6 +408,25 @@ export async function mountPreferences(home) {
     }
   };
   window.addEventListener("focus", refreshMods);
+  const importMod = mods.querySelector("#workspace-import-mod");
+  importMod.addEventListener("click", async () => {
+    const serverId = mods.dataset.serverId;
+    const visible = () => !form.hidden && !mods.hidden && mods.dataset.serverId === serverId;
+    importMod.disabled = true;
+    status.textContent = "";
+    try {
+      if ((await invoke("import_arcade_local_mod", { serverId })) && visible()) {
+        status.textContent = "Mod importado y desactivado.";
+        await refreshLocalMods();
+      }
+    } catch (error) {
+      if (visible())
+        status.textContent = typeof error === "string" ? error : "No se pudo importar el mod.";
+    } finally {
+      importMod.disabled = !mods.dataset.serverId;
+      if (visible() && document.activeElement === document.body) importMod.focus();
+    }
+  });
   const contentFolders = [...mods.querySelectorAll("[data-content-folder]")];
   for (const button of contentFolders) {
     button.addEventListener("click", async () => {
@@ -536,6 +555,7 @@ export async function mountPreferences(home) {
     const changed = mods.dataset.serverId !== (server?.id ?? "");
     mods.dataset.serverId = server?.id ?? "";
     for (const button of contentFolders) button.disabled = !server;
+    importMod.disabled = !server;
     if (changed) refreshMods();
     if (javaServerId !== server?.id) {
       javaServerId = server?.id;

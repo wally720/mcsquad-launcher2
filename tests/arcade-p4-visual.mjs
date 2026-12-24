@@ -451,8 +451,9 @@ async function captureSuite(state) {
           () => evaluate('!document.querySelector("#settingsNavDone").disabled'),
           "native picker or reset completed",
         );
-      async function pick(selection) {
-        await click(chooser);
+      async function pick(selection, mod = false) {
+        const button = mod ? "#workspace-import-mod" : chooser;
+        await click(button);
         try {
           await promisify(execFile)(
             join(process.env.SystemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
@@ -462,6 +463,7 @@ async function captureSuite(state) {
               resolve("tests/arcade-java-dialog.ps1"),
               "-AppId",
               String(app.pid),
+              ...(mod ? ["-Mod"] : []),
               ...(selection ? ["-Selection", selection] : []),
             ],
             { timeout: 20000, windowsHide: true },
@@ -469,7 +471,12 @@ async function captureSuite(state) {
         } catch {
           throw new Error("The Windows file picker could not complete the requested action.");
         }
-        await finished();
+        if (mod)
+          await until(
+            () => evaluate(`!document.querySelector("${button}").disabled`),
+            "import completed",
+          );
+        else await finished();
       }
       if (state === "picker") {
         const before = await readFile(settings, "utf8");
@@ -486,6 +493,51 @@ async function captureSuite(state) {
         assert.match(await readFile(settings, "utf8"), /qa-picked-java.*java\.exe/);
         assert.doesNotMatch(await readFile(settings, "utf8"), /qa-picked-java.*javaw\.exe/);
         await capture("picker", "#settingsTabJava");
+        await click("#settingsNavMods");
+        const source = join(profile, "qa-local.jar");
+        const target = join(
+          profile,
+          "game/instances",
+          distro.servers[0].id,
+          "mods/qa-local.jar.disabled",
+        );
+        await pick(null, true);
+        await assert.rejects(stat(target), { code: "ENOENT" });
+        await writeFile(source, "not a mod");
+        await pick(source, true);
+        await assert.rejects(stat(target), { code: "ENOENT" });
+        assert.match(
+          await evaluate('document.querySelector(".workspace-status").textContent'),
+          /descriptor/,
+        );
+        await promisify(execFile)(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-Command",
+            "Add-Type -AssemblyName System.IO.Compression.FileSystem; " +
+              "$z=[IO.Compression.ZipFile]::Open($env:QA_JAR,'Create'); " +
+              "$null=$z.CreateEntry('META-INF/neoforge.mods.toml'); $z.Dispose()",
+          ],
+          { windowsHide: true, env: { ...process.env, QA_JAR: join(profile, "mod.jar") } },
+        );
+        const jar = join(profile, "mod.jar");
+        await pick(jar, true);
+        const imported = join(dirname(target), "mod.jar.disabled");
+        assert.deepEqual(await readFile(imported), await readFile(jar));
+        assert(
+          await evaluate(
+            'document.querySelector("#settingsDropinModsContent input")?.checked === false',
+          ),
+        );
+        await pick(jar, true);
+        assert.match(
+          await evaluate('document.querySelector(".workspace-status").textContent'),
+          /no se reemplazó/,
+        );
+        assert.deepEqual(await readFile(imported), await readFile(jar));
+        await capture("mod-picker", "#settingsTabMods");
+        console.log("PASS WebView2 mod import: cancel, invalid JAR, disabled copy, duplicate.");
       } else {
         await until(
           async () => (await runtime()) === "Java 21 · elección manual",

@@ -238,6 +238,15 @@
   text-align: left;
 }
 
+.arcade-workspace #workspace-import-mod {
+  font: inherit;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--sa-settings-accent);
+  text-decoration: underline;
+}
+
 .arcade-workspace #workspace-local-mods {
   margin: 0;
   padding: 10px;

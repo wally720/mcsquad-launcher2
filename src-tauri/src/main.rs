@@ -620,6 +620,7 @@ fn main() {
             launcher_updates::install_launcher_update,
             arcade_preferences::open_arcade_content_folder,
             arcade_preferences::list_arcade_local_mods,
+            arcade_preferences::import_arcade_local_mod,
             arcade_preferences::toggle_arcade_local_mod,
             arcade_preferences::list_arcade_shaders,
             arcade_preferences::save_arcade_shader,
