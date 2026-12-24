@@ -2,6 +2,13 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### UI-07 y CFG-01 — Localización y recuperación de ajustes
+
+- `b4832cc`: respaldo `settings.toml.bak` antes de escribir, restauración automática del último válido, preservación `.damaged.N`, confirmación previa al restablecimiento y bloqueo entre hilos. Pasaron pruebas específicas, formato y Clippy.
+- `eb664f3`, `5b731ec`, `92f3708`, `a517e73`: diccionarios español/inglés con respaldo español y sobrescritura de producto, detección de idioma del sistema, textos de interfaz e IPC y respuesta nativa del navegador. Chrome pasó claves, marcadores, respaldo y en/es en accesos, cuentas e introducción.
+- WebView2 `-l2-errors` y `-l2-settings-recovery` pasó error fatal y recuperación al cerrar, restaurar o restablecer. Evidencia local: `.atl/locale-evidence-a1d223d/`. `info` quedó pendiente: al cambiar de servidor la comprobación Java encontró el catálogo ocupado. No declarar cerrado el bloque hasta corregirlo y repetir.
+- Pendiente comprobar escritura concurrente entre procesos, ausencia de respaldo en una instalación real y respuesta nativa del navegador.
+
 ### JAVA-02 — Memoria automática en Windows
 
 - `13fdf8b`: [cálculo al jugar](UI05_P4_VISUAL.md#memoria-jvm-por-servidor) con prioridad del perfil manual, recomendación de Nebula y alternativa por RAM física. Sin cambios persistentes en automático.

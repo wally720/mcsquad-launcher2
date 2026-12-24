@@ -33,6 +33,7 @@ assert(
     "server",
     "workspace",
     "errors",
+    "settings-recovery",
     "info",
     "picker",
     "status-live",
@@ -197,10 +198,16 @@ async function captureSuite(state) {
     const detached = state.endsWith("-detached") ? "launch_detached = true\n" : "";
     await writeFile(
       settings,
-      state === "startup-rejected"
+      state === "startup-rejected" || suite === "settings-recovery"
         ? "[malformed"
         : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
+    if (state === "startup-rejected" || suite === "settings-recovery") {
+      await writeFile(
+        `${settings}.bak`,
+        state === "restored" ? "[launcher]\nshow_intro = false\n" : "[bad backup",
+      );
+    }
     const signedIn =
       ["ready", "info", "picker", "status-live", "updater"].includes(state) ||
       /^(server|workspace|launch-)/.test(state);
@@ -301,7 +308,7 @@ async function captureSuite(state) {
         result.savedVisible = pick("#open-saved-accounts").checkVisibility();
       }
       if (pick(${target}).matches(".startup-error")) {
-        result.close = box(".startup-error button");
+        result.close = box(".startup-error:not([hidden]) button");
         result.text = [...pick(${target}).querySelectorAll("h1, p:not([hidden]), button")].map(
           (element) => element.innerText.trim());
       }
@@ -858,9 +865,11 @@ async function captureSuite(state) {
         await key("Tab", 9);
         await key("Enter", 13);
         await until(
-          async () => (await runtime()) === "Se instalará Temurin 25 al jugar.",
-          "Java plan changed",
+          () => evaluate('document.querySelector("#workspace-java-server").textContent === "QA secondary"'),
+          "secondary server selection",
         );
+        await until(async () => (await runtime()) !== "Comprobando Java…", "Java plan changed");
+        assert.equal(await runtime(), "Se instalará Temurin 25 al jugar.");
         assert.equal(
           await evaluate('document.querySelector("#workspace-java-server").textContent'),
           "QA secondary",
@@ -1372,6 +1381,52 @@ async function captureSuite(state) {
       console.log(
         "PASS WebView2 keyboard: Tab Microsoft → saved accounts; Enter opened; Escape restored focus.",
       );
+    } else if (state === "startup-rejected" || suite === "settings-recovery") {
+      const panel = "#settings-recovery";
+      await capture(state, panel);
+      const restored = state === "restored";
+      const english = (await evaluate("document.documentElement.lang")) === "en";
+      assert.equal(
+        await evaluate('document.querySelector("#recovery-action").textContent'),
+        restored
+          ? english
+            ? "Continue"
+            : "Continuar"
+          : english
+            ? "Reset settings"
+            : "Restablecer ajustes",
+      );
+      assert(
+        await evaluate(
+          `document.activeElement.matches("#settings-recovery ${restored ? "#recovery-action" : "[data-close]"}")`,
+        ),
+      );
+      assert.equal(
+        await readFile(settings, "utf8"),
+        restored ? "[launcher]\nshow_intro = false\n" : "[malformed",
+      );
+      if (state === "startup-rejected" || state === "declined") {
+        await key("Enter", 13);
+      } else {
+        const before = await readFile(registry);
+        await click("#recovery-action");
+        await until(
+          () =>
+            evaluate(
+              `document.querySelector("${restored ? ".arcade-login" : "#welcomeContainer"}")?.checkVisibility()`,
+            ),
+          "startup resumed after settings recovery",
+        );
+        assert.deepEqual(await readFile(registry), before);
+        assert.equal(
+          await readFile(`${settings}.damaged.${restored ? 0 : 1}`, "utf8"),
+          "[malformed",
+        );
+        if (!restored) {
+          assert.equal(await readFile(`${settings}.bak.damaged.0`, "utf8"), "[bad backup");
+          assert.deepEqual(await readFile(settings), await readFile(`${settings}.bak`));
+        }
+      }
     } else if (suite === "errors") {
       const modal = ".startup-error:not([hidden])";
       await capture(state, modal);
@@ -1382,31 +1437,30 @@ async function captureSuite(state) {
         "error-heading error-diagnostic",
       );
       const metrics = JSON.parse(await readFile(join(output, `webview-${state}.json`), "utf8"));
-      if (state === "fatal") {
-        const reference = JSON.parse(await readFile(join(output, "electron-fatal.json"), "utf8"));
-        assert.deepEqual(
-          [metrics.text[0], metrics.text.slice(1, -1).join("\n\n"), metrics.text.at(-1)],
-          reference.text,
+      const reference = JSON.parse(await readFile(join(output, "electron-fatal.json"), "utf8"));
+      assert.deepEqual(
+        [metrics.text[0], metrics.text.slice(1, -1).join("\n\n"), metrics.text.at(-1)],
+        reference.text,
+      );
+      for (const part of ["surface", "close"]) {
+        assert(
+          metrics[part].every((value, index) => Math.abs(value - reference[part][index]) <= 1),
+          `Fatal screen ${part} must match the Electron reference within 1 CSS px`,
         );
-        for (const part of ["surface", "close"]) {
-          assert(
-            metrics[part].every((value, index) => Math.abs(value - reference[part][index]) <= 1),
-            `Fatal screen ${part} must match the Electron reference within 1 CSS px`,
-          );
-        }
-      } else {
-        assert.deepEqual(metrics.text, [
-          "No se pudo iniciar el launcher",
-          "No se pudieron cargar los ajustes del launcher.",
-          "Cerrar",
-        ]);
       }
       await key("Enter", 13);
     } else {
       await capture(state, state === "fatal" ? ".startup-error" : ".arcade-login");
     }
-    if (suite !== "errors") await click(".arcade-frame [data-close]").catch(() => {});
+    if (suite !== "errors" && state !== "declined")
+      await click(".arcade-frame [data-close]").catch(() => {});
     assert.equal(await Promise.race([exit, delay(5000, "timeout", { ref: false })]), 0);
+    if (state === "declined" || state === "startup-rejected") {
+      assert.equal(await readFile(settings, "utf8"), "[malformed");
+      assert.equal(await readFile(`${settings}.bak`, "utf8"), "[bad backup");
+      await assert.rejects(stat(`${settings}.damaged.0`), { code: "ENOENT" });
+    }
+    if (suite === "settings-recovery") console.log(`PASS WebView2 recovery: ${state}`);
   } finally {
     clearInterval(rejectProxy);
     socket?.close();
@@ -1449,6 +1503,7 @@ try {
                     : ["ready", "signed-out", "intro", "fatal"];
   if (installed && !signedUpdate) await captureSuite("package-signed-out");
   const scenarios = {
+    "settings-recovery": ["declined", "restored", "reset"],
     updater: ["updater"],
     channels: ["updater", "updater-restart"],
     "channels-preview": ["updater"],
