@@ -4,10 +4,17 @@
 
 ### UI-07 y CFG-01 — Localización y recuperación de ajustes
 
+- **Bloques 2 y 3 implementados y verificados en el port de QA de Windows** (`58f46a2`). Java espera el catálogo al cambiar de servidor, toma la información del servidor seleccionado y libera el bloqueo antes de comprobar el runtime. Los selectores nativos de directorio, Java y mods usan español o inglés; la respuesta local del navegador identifica su idioma.
+- Los cambios de servidor, preferencias, mods opcionales, carpeta y Java leen y guardan el TOML bajo un mismo bloqueo entre procesos. Si el archivo vigente es válido, se crea el respaldo ausente o se reemplaza el respaldo inválido después de conservar sus bytes. Si no hay una copia válida, cerrar no altera los ajustes; el restablecimiento explícito conserva los dañados.
+- Sobre el árbol versionado, sin los borradores: **97 pruebas Rust pasaron y 4 quedaron omitidas**. Pasaron formato, Clippy estricto, controles y builds de frontend, y build de Tauri con `--locked`. Chrome verificó `en-GB → en`, `es-CO → es`, `fr-FR → es` y mensajes de error. El retorno local de Microsoft se probó con una respuesta sintética, sin cuenta real.
+- WebView2 `info` pasó cambio de servidor y reinicio. `settings-recovery` pasó copia inicial sin respaldo, cierre sin cambios, restauración y restablecimiento, conservando los archivos de cuentas y la partida de prueba. Evidencia local: `.atl/blocks23-evidence/`. No se cambió el idioma de Windows ni se ejecutaron OAuth o Minecraft reales. Linux/macOS y la validación con el instalador candidato corresponden a los bloques posteriores.
+- **Siguiente:** bloque 4, fidelidad visual del port original autorizado. No sustituir aún la entrada provisional ni reabrir skin y shaders aceptados. La partida con RAM automática del candidato sigue sin verificarse.
+
+Punto de control anterior:
+
 - `b4832cc`: respaldo `settings.toml.bak` antes de escribir, restauración automática del último válido, preservación `.damaged.N`, confirmación previa al restablecimiento y bloqueo entre hilos. Pasaron pruebas específicas, formato y Clippy.
 - `eb664f3`, `5b731ec`, `92f3708`, `a517e73`: diccionarios español/inglés con respaldo español y sobrescritura de producto, detección de idioma del sistema, textos de interfaz e IPC y respuesta nativa del navegador. Chrome pasó claves, marcadores, respaldo y en/es en accesos, cuentas e introducción.
-- WebView2 `-l2-errors` y `-l2-settings-recovery` pasó error fatal y recuperación al cerrar, restaurar o restablecer. Evidencia local: `.atl/locale-evidence-a1d223d/`. `info` quedó pendiente: al cambiar de servidor la comprobación Java encontró el catálogo ocupado. No declarar cerrado el bloque hasta corregirlo y repetir.
-- Pendiente comprobar escritura concurrente entre procesos, ausencia de respaldo en una instalación real y respuesta nativa del navegador.
+- WebView2 `-l2-errors` y `-l2-settings-recovery` pasó error fatal y recuperación al cerrar, restaurar o restablecer. Evidencia local: `.atl/locale-evidence-a1d223d/`. `info` quedó pendiente entonces por contención al cambiar de servidor; resuelto en `58f46a2`.
 
 ### JAVA-02 — Memoria automática en Windows
 
