@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Importación de mods locales en Windows
+
+- `db592c5`: **Mods → importa un JAR** usa el selector de Windows y copia el archivo como desactivado. Conserva el botón que abre la carpeta. Rust comprueba servidor, bloqueo de Jugar, nombres del catálogo y colisiones antes de publicar el archivo temporal sin reemplazo.
+- [QA del selector](UI05_P4_VISUAL.md#importar-un-jar-en-windows): WebView2 pasó cancelar, archivo inválido, copia desactivada y duplicado con un JAR sintético. Pasaron también las dos pruebas Rust de mods locales, Clippy, build Tauri con lock, `npm run check` y la regresión del selector Java tras reiniciar. Evidencia: `.atl/mod-import-9b4a53c/evidence/webview-mod-picker.png`. Sin OAuth, Minecraft ni Actions.
+- **Siguiente:** incorporar arrastre al panel original y verificar con un mod de confianza en el juego candidato. El descriptor no acredita seguridad o compatibilidad del JAR.
+
 ### P4 · Espera de Microsoft y diagnóstico de arranque en Windows
 
 - `dca1532`: la espera de acceso agrupa el título, el estado del navegador y Cancelar sin cambiar el aspecto de Acceso. En el diálogo de cuentas el estado sigue dentro del diálogo. Escape cancela la petición activa, evita envíos duplicados y no saca el foco del botón; un fallo permite reintentar y una respuesta tardía no altera otro intento. Al enfocar Cerrar, el fatal asocia título y diagnóstico.

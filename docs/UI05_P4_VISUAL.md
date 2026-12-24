@@ -53,6 +53,12 @@ npm run tauri -- build --debug --no-bundle --config .atl/workspace-run.conf.json
 node tests/arcade-p4-visual.mjs .atl/arcade-workspace-comparison -workspace-nuevo workspace
 ```
 
+## Importar un JAR en Windows
+
+`db592c5`: el panel de Mods Adicionales mantiene la apertura de carpeta de `bb83228:app/settings.ejs` y añade una acción de importación en el texto de ayuda. El usuario elige el archivo con Tauri Dialog; el renderer no proporciona rutas. Rust verifica que el archivo sea regular, tenga extensión JAR y contenga la ruta de un descriptor de NeoForge o Forge. No extrae ni ejecuta el contenido. Se copia como `.jar.disabled` en la instancia activa; la activación es independiente.
+
+Con el build visual de sufijo `-mods-ab7d50`, `node tests/arcade-p4-visual.mjs evidence -mods-ab7d50 picker` comprobó cancelar, rechazo de contenido no ZIP, copia idéntica al original con el interruptor apagado y protección de duplicados. Para repetir usar un sufijo nuevo en configuración y comando. La captura a 125 % muestra el panel en (214, 22, 766, 530) CSS. El JAR sintético solo prueba el flujo de archivos, no la carga de un mod en Minecraft.
+
 ## Espera de Microsoft y fatal de arranque
 
 En Electron v1.1.12 se ejecutaron el manejador fatal y la transición a espera en un perfil sintético, sin abrir Microsoft. En WebView2 (`dd7ec26`), sin caché y con el proxy de QA inaccesible, el backend real mostró el fatal sin usar `--preview-startup-error`. A 980 × 552 CSS y 125 %, el panel mide `(340, 141,13; 300, 291,75)` frente a `(340, 138; 300, 298)` en Electron; «Cerrar» difiere 2,73 px CSS en altura de colocación. El título, ambos párrafos y el botón tienen el mismo texto. El fondo difiere: Tauri atenúa el único fondo autorizado en este corte, no incorpora la imagen nocturna ni la fuente heredada.
