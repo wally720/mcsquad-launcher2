@@ -9,6 +9,16 @@ El build de integración sustituye las entradas sintéticas de P2 sin alterar la
 - El juego recibió una solicitud normal de cierre de ventana. El log nuevo contiene `Stopping!`, el launcher mostró «Minecraft se cerró.» —respuesta exitosa del comando no desacoplado— y desaparecieron el proceso Java hijo y el directorio temporal de sesión. El resultado saneado queda en `.atl/arcade-ipc-evidence/`; no contiene identificadores privados ni logs originales.
 - Compilaron QA y la entrada normal. En WebView2 pasó la regresión de cuentas con IPC simulado: cancelación, fallo de selección, cierre local, servidor ausente, errores de arranque del juego y rechazo de un segundo evento Jugar durante la operación. El test simulado no sustituye el lanzamiento nativo. No se repitió OAuth interactivo ni se ingresó en un servidor.
 
+## JAR local desde el Explorador
+
+Windows, build IPC de QA con el cambio de `233e48a`, sin conexión automática ni lanzamiento desacoplado:
+
+1. Desactivar Dynamic FPS en el catálogo. Arrastrar desde el Explorador a **Agregar Mods** una copia de confianza del JAR del pack como `qa-dynamic-fps-3.11.4.jar`. El original permaneció intacto; la copia `.jar.disabled` coincidió por SHA-256.
+2. Activar el interruptor local y pulsar **Jugar**. La lista de lanzamiento retuvo 97 entradas y ninguna coordenada de Dynamic FPS. El registro nuevo de NeoForge identificó el JAR con prefijo `qa-` en la carpeta de mods, incluyó Dynamic FPS 3.11.4 en la lista cargada y confirmó la inicialización del cliente.
+3. Cerrar Minecraft normalmente. Se observó `Stopping!`, el launcher confirmó el cierre y habilitó Jugar. No quedó sesión temporal. Se cerró el launcher, se retiró solo la copia de QA tras verificar su hash y se restauró la selección del catálogo.
+
+El guion agotó la espera del texto transitorio PREPARANDO. La comprobación posterior identificó Java por el PID padre del launcher y verificó por separado el registro y el cierre. Esta ejecución no acredita el texto transitorio ni la conexión al servidor.
+
 ## Repetir
 
 Usar únicamente el perfil QA aislado `com.mcsquad.launcher.qa-arcade-live`, con una cuenta de prueba activa y autorizada. Mantener `auto_connect = false` y `launch_detached = false`, seleccionar `AxiosMC-1.21.1` y dejar Dynamic FPS habilitado antes de ejecutar. El recorrido actualizado desactiva ese mod desde QA, verifica la lista de lanzamiento y restaura los ajustes tras cerrar. El script envía teclas solo si la ventana del launcher QA tiene el foco y cierra el juego mediante su ventana; no mata Java si la prueba falla.
