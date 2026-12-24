@@ -136,6 +136,14 @@ Evidencia local: `.atl/arcade-info-comparison/{electron,webview}-{about,java}.{p
 
 El recorrido `node tests/arcade-p4-visual.mjs .atl/arcade-picker-comparison -java-picker2 picker` verificó el diálogo real con un perfil sintético: cancelar o elegir Java 25 conservó el TOML, elegir `javaw.exe` de Java 21 guardó su `java.exe` local, y al reiniciar se conservó la elección hasta volver a automático. La prueba controla solo el diálogo con título y PID de la aplicación QA. Navegación con foco de vuelta a Ajustes y cierre normal en ambos arranques. Evidencia local en `.atl/arcade-picker-comparison/webview-picker.{png,json}`. Usar un identificador nuevo al repetir. No se ejecutó un juego ni los binarios sintéticos.
 
+## Directorio de datos en Windows
+
+`f8418d0`: en **Ajustes → Launcher**, el diálogo nativo guarda la selección al confirmar, sin esperar a «Hecho». La interfaz recibe el nombre de la carpeta, no la ruta completa. El destino debe ser una carpeta vacía y escribible de un disco fijo local, sin puntos de reanálisis en la ruta, o una carpeta inicializada por este selector con el archivo vacío `.mcsquad-game`. El cambio no copia ni elimina archivos. Volver a la carpeta predeterminada retira `launcher.data_directory` del TOML.
+
+`Layout` dirige `common` e `instances` al destino. La caché de catálogo, las cuentas, los ajustes y Java administrado permanecen en el perfil del launcher. A diferencia del texto original de `bb83228:app/assets/lang/en_US.toml:86`, el selector no cambia la ubicación de Java. Un directorio nuevo no contiene los mundos ni los mods locales del anterior; al volver a elegir el anterior se recupera el acceso a sus archivos.
+
+Prueba `picker` de `tests/arcade-p4-visual.mjs` con un sufijo nuevo y el build visual correspondiente: cancelar y elegir un directorio ajeno ocupado no cambiaron el TOML; una carpeta vacía se conservó al reiniciar y el restablecimiento retiró la preferencia. WebView2 a 980 × 552 y 125 %: panel `(214, 22, 766, 530)` CSS sin desbordamiento del documento. Rust verificó la reserva de partida, el cambio de raíz, la reutilización y la conservación de archivos sintéticos. No se inició Minecraft.
+
 ## Enlaces externos
 
 `026282f`: los cinco destinos del pie coinciden con `_custom.toml` del original autorizado (`bb83228`); «Acerca de» enlaza al repositorio actual y a sus issues. La interfaz envía un identificador tipado al opener nativo, no una URL, sin ampliar permisos del WebView.

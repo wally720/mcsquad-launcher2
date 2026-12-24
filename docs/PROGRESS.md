@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### CFG-03 — Directorio de datos en Ajustes
+
+- `f8418d0`: [selector y restablecimiento en Windows](UI05_P4_VISUAL.md#directorio-de-datos-en-windows). La ruta sale del diálogo nativo, no del renderer. Se conserva la ubicación de las cuentas y Java y no se trasladan partidas ni mods. Se bloquea el guardado si la reserva de Minecraft está ocupada.
+- Pasaron nueve pruebas Rust de preferencias, rutas y configuración, formato, Clippy estricto, controles web y build visual debug con lock. `node tests/arcade-p4-visual.mjs .atl/data-directory-45a8129/third -folder3-45a8129 picker` verificó el selector de carpetas, la cancelación, el rechazo de un directorio ocupado, el reinicio y la vuelta al valor predeterminado, además de Java e importación de mods. El diálogo de carpetas exige navegar y luego confirmar la dirección; la automatización se limita al PID de QA. Captura y métricas locales en `third/webview-data-directory.{png,json}`.
+- **Siguiente:** revisar la selección de versiones preliminares (CFG-03/UPD-02) contra el canal de actualizaciones. Sigue pendiente probar el juego en la nueva raíz. No se usó un perfil real ni se publicó una versión.
+
 ### Revisión de paridad sobre `86a18a7`
 
 - La [matriz vigente](PARITY_MATRIX.md#evidencia-de-la-migración-y-brechas) separa las 31 funciones del inventario, la evidencia real o simulada y las diferencias de código. Los «Siguiente» anteriores son históricos. Antes de planificar, contrastar cada pendiente con el código y la evidencia posterior; no repetir pruebas aceptadas sin una razón concreta.
