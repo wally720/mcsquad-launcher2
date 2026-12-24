@@ -286,13 +286,14 @@ fn save_server(
     let server = distribution
         .selected_server(Some(id))
         .ok_or("El servidor seleccionado no está disponible.")?;
-    let mut settings = Settings::read(settings_file)
-        .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
-    settings.selected_server = Some(server.id.clone());
-    settings
-        .write(settings_file)
-        .map_err(|_| "No se pudo guardar el servidor seleccionado.")?;
-    Ok(ServerSummary::new(server, &settings))
+    Settings::update(
+        settings_file,
+        "No se pudo guardar el servidor seleccionado.",
+        |settings| {
+            settings.selected_server = Some(server.id.clone());
+            Ok(ServerSummary::new(server, settings))
+        },
+    )
 }
 
 #[tauri::command]
@@ -374,28 +375,29 @@ fn save_mod(
     module_id: &str,
     enabled: bool,
 ) -> Result<ServerSummary, &'static str> {
-    let mut settings =
-        Settings::read(file).map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
-    let server = distribution
-        .selected_server(settings.selected_server.as_deref())
-        .filter(|server| server.id == server_id)
-        .ok_or("El servidor seleccionado no está disponible.")?;
-    if !ServerSummary::new(server, &settings)
-        .mods
-        .iter()
-        .any(|module| module.id.as_deref() == Some(module_id))
-    {
-        return Err("Ese mod no se puede cambiar para el servidor seleccionado.");
-    }
-    settings
-        .optional_mods
-        .entry(server.id.clone())
-        .or_default()
-        .insert(module_id.to_owned(), enabled);
-    settings
-        .write(file)
-        .map_err(|_| "No se pudieron guardar los mods seleccionados.")?;
-    Ok(ServerSummary::new(server, &settings))
+    Settings::update(
+        file,
+        "No se pudieron guardar los mods seleccionados.",
+        |settings| {
+            let server = distribution
+                .selected_server(settings.selected_server.as_deref())
+                .filter(|server| server.id == server_id)
+                .ok_or("El servidor seleccionado no está disponible.")?;
+            if !ServerSummary::new(server, settings)
+                .mods
+                .iter()
+                .any(|module| module.id.as_deref() == Some(module_id))
+            {
+                return Err("Ese mod no se puede cambiar para el servidor seleccionado.");
+            }
+            settings
+                .optional_mods
+                .entry(server.id.clone())
+                .or_default()
+                .insert(module_id.to_owned(), enabled);
+            Ok(ServerSummary::new(server, settings))
+        },
+    )
 }
 
 #[tauri::command]

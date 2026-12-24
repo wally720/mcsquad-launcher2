@@ -1,4 +1,6 @@
 use crate::{Distribution, LauncherState, Layout, Server, Settings, detached};
+#[cfg(windows)]
+use mcsquad_launcher::language::native_text;
 use mcsquad_launcher::settings::{GameSettings, JavaG1, JavaMemory, Theme, java_memory_limit_mib};
 use mcsquad_launcher::{
     java::JavaRequirement,
@@ -193,8 +195,8 @@ pub async fn import_arcade_local_mod(
             crate::mod_drop::take(&window, id)?
         } else {
             let Some(picked) = app.dialog().file().set_parent(&window)
-                .set_title("Importar mod local")
-                .add_filter("Mod de Minecraft", &["jar"])
+                .set_title(native_text("Importar mod local", "Import local mod"))
+                .add_filter(native_text("Mod de Minecraft", "Minecraft mod"), &["jar"])
                 .blocking_pick_file() else { return Ok(false) };
             picked.into_path().map_err(|_| "Selecciona un archivo local.")?
         };
@@ -313,58 +315,62 @@ fn apply(
     change: ArcadeChange,
     catalog: Option<(&Distribution, Option<u32>)>,
 ) -> Result<ArcadePreferences, &'static str> {
-    let mut settings = read(file)?;
-    if let Some(change) = change.java_memory {
-        let (catalog, limit) = catalog.ok_or("El catálogo todavía no está disponible.")?;
-        let server = catalog
-            .selected_server(settings.selected_server.as_deref())
-            .filter(|server| server.id == change.server_id)
-            .ok_or("El servidor cambió antes de guardar la memoria de Java.")?;
-        if let JavaMemoryOverride::Manual(memory) = change.preference {
-            memory.validate_for(
-                server,
-                limit.ok_or("No se pudo comprobar la memoria del equipo.")?,
-            )?;
-            settings.java_memory.insert(change.server_id, memory);
-        } else {
-            settings.java_memory.remove(&change.server_id);
-        }
-    }
-    if let Some(change) = change.java_g1 {
-        let (catalog, _) = catalog.ok_or("El catálogo todavía no está disponible.")?;
-        let server = catalog
-            .selected_server(settings.selected_server.as_deref())
-            .filter(|server| server.id == change.server_id)
-            .ok_or("El servidor cambió antes de guardar las opciones de Java.")?;
-        if let JavaG1Override::G1(g1) = change.preference {
-            if !g1.is_valid() {
-                return Err("Usa una pausa entre 1 y 1000 ms y una reserva entre 1 y 50 %.");
+    Settings::update(
+        file,
+        "No se pudieron guardar los ajustes del launcher.",
+        |settings| {
+            if let Some(change) = change.java_memory {
+                let (catalog, limit) = catalog.ok_or("El catálogo todavía no está disponible.")?;
+                let server = catalog
+                    .selected_server(settings.selected_server.as_deref())
+                    .filter(|server| server.id == change.server_id)
+                    .ok_or("El servidor cambió antes de guardar la memoria de Java.")?;
+                if let JavaMemoryOverride::Manual(memory) = change.preference {
+                    memory.validate_for(
+                        server,
+                        limit.ok_or("No se pudo comprobar la memoria del equipo.")?,
+                    )?;
+                    settings.java_memory.insert(change.server_id, memory);
+                } else {
+                    settings.java_memory.remove(&change.server_id);
+                }
             }
-            settings.java_g1.insert(server.id.clone(), g1);
-        } else {
-            settings.java_g1.remove(&server.id);
-        }
-    }
-    if let Some(theme) = change.theme {
-        settings.launcher.theme = theme;
-    }
-    if let Some(show_intro) = change.show_intro {
-        settings.launcher.show_intro = show_intro;
-    }
-    if let Some(allow) = change.allow_prerelease {
-        settings.launcher.allow_prerelease = allow;
-    }
-    settings.game.width = change.width.unwrap_or(settings.game.width);
-    settings.game.height = change.height.unwrap_or(settings.game.height);
-    settings.game.fullscreen = change.fullscreen.unwrap_or(settings.game.fullscreen);
-    settings.game.auto_connect = change.auto_connect.unwrap_or(settings.game.auto_connect);
-    settings.game.launch_detached = change
-        .launch_detached
-        .unwrap_or(settings.game.launch_detached);
-    settings
-        .write(file)
-        .map_err(|_| "No se pudieron guardar los ajustes del launcher.")?;
-    Ok((&settings).into())
+            if let Some(change) = change.java_g1 {
+                let (catalog, _) = catalog.ok_or("El catálogo todavía no está disponible.")?;
+                let server = catalog
+                    .selected_server(settings.selected_server.as_deref())
+                    .filter(|server| server.id == change.server_id)
+                    .ok_or("El servidor cambió antes de guardar las opciones de Java.")?;
+                if let JavaG1Override::G1(g1) = change.preference {
+                    if !g1.is_valid() {
+                        return Err(
+                            "Usa una pausa entre 1 y 1000 ms y una reserva entre 1 y 50 %.",
+                        );
+                    }
+                    settings.java_g1.insert(server.id.clone(), g1);
+                } else {
+                    settings.java_g1.remove(&server.id);
+                }
+            }
+            if let Some(theme) = change.theme {
+                settings.launcher.theme = theme;
+            }
+            if let Some(show_intro) = change.show_intro {
+                settings.launcher.show_intro = show_intro;
+            }
+            if let Some(allow) = change.allow_prerelease {
+                settings.launcher.allow_prerelease = allow;
+            }
+            settings.game.width = change.width.unwrap_or(settings.game.width);
+            settings.game.height = change.height.unwrap_or(settings.game.height);
+            settings.game.fullscreen = change.fullscreen.unwrap_or(settings.game.fullscreen);
+            settings.game.auto_connect = change.auto_connect.unwrap_or(settings.game.auto_connect);
+            settings.game.launch_detached = change
+                .launch_detached
+                .unwrap_or(settings.game.launch_detached);
+            Ok((&*settings).into())
+        },
+    )
 }
 
 #[tauri::command]
@@ -379,17 +385,19 @@ fn save_game_directory(
 ) -> Result<ArcadePreferences, &'static str> {
     let _game = detached::reserve_game(root)?;
     let file = Layout::settings_file(root);
-    let mut settings = read(&file)?;
-    if let Some(path) = &choice {
-        Layout::prepare_game_directory(path).map_err(|_| {
+    Settings::update(
+        &file,
+        "No se pudo guardar el directorio de datos.",
+        |settings| {
+            if let Some(path) = &choice {
+                Layout::prepare_game_directory(path).map_err(|_| {
             "Elige una carpeta vacía con permiso de escritura en un disco local o una carpeta creada por este launcher."
         })?;
-    }
-    settings.launcher.data_directory = choice;
-    settings
-        .write(&file)
-        .map_err(|_| "No se pudo guardar el directorio de datos.")?;
-    Ok((&settings).into())
+            }
+            settings.launcher.data_directory = choice;
+            Ok((&*settings).into())
+        },
+    )
 }
 
 #[tauri::command]
@@ -424,7 +432,10 @@ pub async fn set_arcade_data_directory(
                     .dialog()
                     .file()
                     .set_parent(&window)
-                    .set_title("Seleccionar directorio de datos")
+                    .set_title(native_text(
+                        "Seleccionar directorio de datos",
+                        "Select data directory",
+                    ))
                     .blocking_pick_folder()
                 else {
                     return Ok(None);
@@ -443,7 +454,7 @@ pub async fn set_arcade_data_directory(
 }
 
 #[tauri::command]
-pub fn save_arcade_preferences(
+pub async fn save_arcade_preferences(
     app: tauri::AppHandle,
     state: tauri::State<'_, LauncherState>,
     change: ArcadeChange,
@@ -457,10 +468,7 @@ pub fn save_arcade_preferences(
     if change.java_memory.is_none() && change.java_g1.is_none() {
         return apply(&file, change, None);
     }
-    let catalog = state
-        .catalog
-        .try_lock()
-        .map_err(|_| "El catálogo está ocupado.")?;
+    let catalog = state.catalog.lock().await;
     let distribution = &catalog
         .as_ref()
         .ok_or("El catálogo todavía no está disponible.")?
@@ -499,15 +507,12 @@ pub async fn get_arcade_java(
         .path()
         .app_local_data_dir()
         .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
-    let catalog = state.catalog.clone();
+    let catalog = state.catalog.clone().lock_owned().await;
     tauri::async_runtime::spawn_blocking(move || {
         let settings = read(&Layout::settings_file(&root))?;
         let layout =
             Layout::new(root, &settings).map_err(|_| "Los ajustes del launcher no son válidos.")?;
         let (server_id, version, options) = {
-            let catalog = catalog
-                .try_lock()
-                .map_err(|_| "El catálogo está ocupado.")?;
             let server = catalog
                 .as_ref()
                 .and_then(|loaded| {
@@ -523,6 +528,7 @@ pub async fn get_arcade_java(
             )
         };
 
+        drop(catalog);
         let requirement =
             JavaRequirement::from_catalog_or(options.as_ref(), || fetch_java_major(&version))
                 .map_err(|_| "No se pudo determinar el requisito de Java del servidor.")?;
@@ -567,12 +573,15 @@ fn save_java_executable(
     server_id: &str,
     choice: Option<&Path>,
 ) -> Result<(), &'static str> {
-    let mut settings = read(file)?;
-    let server = distribution
-        .selected_server(settings.selected_server.as_deref())
-        .filter(|server| server.id == server_id)
-        .ok_or("El servidor cambió antes de guardar la instalación de Java.")?;
-    if let Some(path) = choice {
+    let changed = "El servidor cambió antes de guardar la instalación de Java.";
+    let selected = |settings: &Settings| {
+        distribution
+            .selected_server(settings.selected_server.as_deref())
+            .filter(|server| server.id == server_id)
+            .ok_or(changed)
+    };
+    let server = selected(&read(file)?)?;
+    let executable = if let Some(path) = choice {
         let requirement = JavaRequirement::from_catalog_or(server.java_options.as_ref(), || {
             fetch_java_major(&server.minecraft_version)
         })
@@ -580,15 +589,23 @@ fn save_java_executable(
         let runtime = validate_configured_java(&requirement, path).map_err(
             |_| "Elige java.exe o javaw.exe de una instalación compatible en un disco local.",
         )?;
-        settings
-            .java_executable
-            .insert(server.id.clone(), runtime.executable);
+        Some(runtime.executable)
     } else {
-        settings.java_executable.remove(&server.id);
-    }
-    settings
-        .write(file)
-        .map_err(|_| "No se pudo guardar la instalación de Java.")
+        None
+    };
+    Settings::update(
+        file,
+        "No se pudo guardar la instalación de Java.",
+        |settings| {
+            let id = &selected(settings)?.id;
+            if let Some(executable) = executable {
+                settings.java_executable.insert(id.clone(), executable);
+            } else {
+                settings.java_executable.remove(id);
+            }
+            Ok(())
+        },
+    )
 }
 
 #[derive(Deserialize)]
@@ -625,8 +642,14 @@ pub async fn set_arcade_java_executable(
                         .dialog()
                         .file()
                         .set_parent(&window)
-                        .set_title("Elegir ejecutable de Java")
-                        .add_filter("Ejecutable de Java", &["exe"])
+                        .set_title(native_text(
+                            "Elegir ejecutable de Java",
+                            "Choose Java executable",
+                        ))
+                        .add_filter(
+                            native_text("Ejecutable de Java", "Java executable"),
+                            &["exe"],
+                        )
                         .blocking_pick_file();
                     let Some(picked) = picked else {
                         return Ok(false);
@@ -639,9 +662,7 @@ pub async fn set_arcade_java_executable(
                 }
             }
         };
-        let catalog = catalog
-            .try_lock()
-            .map_err(|_| "El catálogo está ocupado.")?;
+        let catalog = catalog.blocking_lock();
         let distribution = &catalog
             .as_ref()
             .ok_or("El catálogo todavía no está disponible.")?

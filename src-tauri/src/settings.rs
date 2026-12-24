@@ -70,6 +70,22 @@ fn parse_settings(bytes: &[u8]) -> Result<Settings, SettingsError> {
     Ok(settings)
 }
 
+fn read_settings(file: &Path, current: Option<&[u8]>) -> Result<Settings, SettingsError> {
+    match current {
+        Some(bytes) => parse_settings(bytes),
+        None if related_path(file, ".bak")
+            .try_exists()
+            .map_err(SettingsError::Io)? =>
+        {
+            Err(SettingsError::Io(io::Error::new(
+                io::ErrorKind::NotFound,
+                "settings are missing but a backup exists",
+            )))
+        }
+        None => Ok(Settings::default()),
+    }
+}
+
 fn preserve(file: &Path, bytes: &[u8]) -> Result<(), SettingsError> {
     let (mut temporary, _) = crate::storage::stage_file(file).map_err(SettingsError::Io)?;
     temporary.write_all(bytes).map_err(SettingsError::Io)?;
@@ -284,37 +300,42 @@ impl Settings {
 
     pub fn read(file: &Path) -> Result<Self, SettingsError> {
         let _lock = lock_settings(file)?;
-        match read_bytes(file)? {
-            Some(bytes) => parse_settings(&bytes),
-            None if read_bytes(&related_path(file, ".bak"))?.is_some() => {
-                Err(SettingsError::Io(io::Error::new(
-                    io::ErrorKind::NotFound,
-                    "settings are missing but a backup exists",
-                )))
-            }
-            None => Ok(Self::default()),
-        }
+        read_settings(file, read_bytes(file)?.as_deref())
     }
 
     pub fn write(&self, file: &Path) -> Result<(), SettingsError> {
-        self.validate()?;
-        let contents = toml::to_string_pretty(self).map_err(SettingsError::Serialize)?;
         let _lock = lock_settings(file)?;
         let previous = read_bytes(file)?;
-        if let Some(bytes) = &previous {
-            parse_settings(bytes)?;
-        }
-        let backup = related_path(file, ".bak");
-        if let Some(bytes) = previous {
-            write_atomically(&backup, &bytes).map_err(SettingsError::Io)?;
-        } else if read_bytes(&backup)?.is_some() {
-            return Err(SettingsError::Io(io::Error::new(
-                io::ErrorKind::AlreadyExists,
-                "settings backup exists but settings are missing",
-            )));
-        } else {
-            write_atomically(&backup, contents.as_bytes()).map_err(SettingsError::Io)?;
-        }
+        read_settings(file, previous.as_deref())?;
+        self.write_locked(file, previous.as_deref())
+    }
+
+    /// Keep the read and write under one lock so patches from other processes are not lost.
+    pub fn update<T>(
+        file: &Path,
+        save_error: &'static str,
+        change: impl FnOnce(&mut Self) -> Result<T, &'static str>,
+    ) -> Result<T, &'static str> {
+        let _lock = lock_settings(file).map_err(|_| save_error)?;
+        let previous =
+            read_bytes(file).map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
+        let mut settings = read_settings(file, previous.as_deref())
+            .map_err(|_| "No se pudieron cargar los ajustes del launcher.")?;
+        let result = change(&mut settings)?;
+        settings
+            .write_locked(file, previous.as_deref())
+            .map_err(|_| save_error)?;
+        Ok(result)
+    }
+
+    fn write_locked(&self, file: &Path, previous: Option<&[u8]>) -> Result<(), SettingsError> {
+        self.validate()?;
+        let contents = toml::to_string_pretty(self).map_err(SettingsError::Serialize)?;
+        write_atomically(
+            &related_path(file, ".bak"),
+            previous.unwrap_or(contents.as_bytes()),
+        )
+        .map_err(SettingsError::Io)?;
         write_atomically(file, contents.as_bytes()).map_err(SettingsError::Io)
     }
 
@@ -326,9 +347,14 @@ impl Settings {
             .as_ref()
             .filter(|bytes| parse_settings(bytes).is_ok())
         {
-            // Existing installations may not have made their first protected write yet.
-            if !backup_path.try_exists().map_err(SettingsError::Io)? {
-                write_atomically(&backup_path, bytes).map_err(SettingsError::Io)?;
+            match read_bytes(&backup_path)? {
+                Some(backup) if parse_settings(&backup).is_ok() => {}
+                invalid => {
+                    if let Some(backup) = invalid {
+                        preserve(&backup_path, &backup)?;
+                    }
+                    write_atomically(&backup_path, bytes).map_err(SettingsError::Io)?;
+                }
             }
             return Ok(SettingsRecovery::Ok);
         }
@@ -509,6 +535,26 @@ mod tests {
     }
 
     #[test]
+    fn invalid_settings_without_a_backup_are_not_replaced_until_reset() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("settings.toml");
+        let original = b"[broken";
+        fs::write(&file, original).unwrap();
+        assert_eq!(
+            Settings::check_recovery(&file).unwrap(),
+            SettingsRecovery::Damaged
+        );
+        assert_eq!(fs::read(&file).unwrap(), original);
+        assert!(!related_path(&file, ".bak").exists());
+        Settings::reset_damaged(&file).unwrap();
+        assert_eq!(
+            fs::read(related_path(&file, ".damaged.0")).unwrap(),
+            original
+        );
+        assert_eq!(Settings::read(&file).unwrap(), Settings::default());
+    }
+
+    #[test]
     fn recovery_and_writes_are_serialized() {
         let folder = tempfile::tempdir().unwrap();
         let file = folder.path().join("settings.toml");
@@ -518,9 +564,7 @@ mod tests {
                 let file = &file;
                 scope.spawn(move || {
                     for _ in 0..20 {
-                        if let Err(error) = Settings::default().write(file) {
-                            assert!(matches!(error, SettingsError::Io(_)));
-                        }
+                        Settings::default().write(file).unwrap();
                         assert_eq!(
                             Settings::check_recovery(file).unwrap(),
                             SettingsRecovery::Ok
@@ -530,6 +574,64 @@ mod tests {
             }
         });
         assert_eq!(Settings::read(&file).unwrap(), Settings::default());
+    }
+
+    #[test]
+    fn concurrent_processes_keep_every_edit_and_the_previous_backup() {
+        const PROFILE: &str = "MCSQUAD_TEST_SETTINGS_FILE";
+        fn increment(file: &Path) {
+            for _ in 0..20 {
+                Settings::update(file, "write failed", |settings| {
+                    settings.game.width += 1;
+                    Ok(())
+                })
+                .unwrap();
+            }
+        }
+
+        if let Some(file) = std::env::var_os(PROFILE) {
+            increment(Path::new(&file));
+            return;
+        }
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("settings.toml");
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "settings::tests::concurrent_processes_keep_every_edit_and_the_previous_backup",
+            ])
+            .env(PROFILE, &file)
+            .spawn()
+            .unwrap();
+        increment(&file);
+        assert!(child.wait().unwrap().success());
+        assert_eq!(Settings::read(&file).unwrap().game.width, 1320);
+        assert_eq!(
+            Settings::read(&related_path(&file, ".bak"))
+                .unwrap()
+                .game
+                .width,
+            1319
+        );
+    }
+
+    #[test]
+    fn a_valid_current_file_repairs_an_invalid_backup_without_discarding_it() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("settings.toml");
+        let backup = related_path(&file, ".bak");
+        let original = b"[launcher]\nshow_intro = false\n";
+        fs::write(&file, original).unwrap();
+        fs::write(&backup, b"bad backup").unwrap();
+        assert_eq!(
+            Settings::check_recovery(&file).unwrap(),
+            SettingsRecovery::Ok
+        );
+        assert_eq!(fs::read(&backup).unwrap(), original);
+        assert_eq!(
+            fs::read(related_path(&backup, ".damaged.0")).unwrap(),
+            b"bad backup"
+        );
     }
 
     #[test]

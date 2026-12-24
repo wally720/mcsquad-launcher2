@@ -11,7 +11,7 @@
       import arcade from "./index.html?raw";
       import frameMarkup from "./window-frame.html?raw";
       import { showAccounts } from "../../src/accounts.js";
-      import { language, localize } from "../../src/i18n.js";
+      import { language, languageFor, localize, localizeError, t } from "../../src/i18n.js";
       import { mountAccess } from "./access.js";
       import { mountLauncherLinks } from "./links.js";
       import { mountServerStatus } from "./server-status.js";
@@ -38,6 +38,22 @@
           throw new Error(message);
         }
       };
+      assert(
+        languageFor("EN_gb") === "en" &&
+          languageFor("es-CO") === "es" &&
+          languageFor("fr-FR") === "es" &&
+          document.documentElement.lang === language,
+        "English and Spanish locale matching with Spanish fallback",
+      );
+      assert(t("shell.title") === "MCSquad Launcher Arcade", "Product text overrides the base");
+      assert(
+        t("recovery.restored") === (english ? "Settings recovered" : "Ajustes recuperados") &&
+          localizeError("No se pudieron cargar los ajustes del launcher.") ===
+            (english
+              ? "Could not load launcher settings."
+              : "No se pudieron cargar los ajustes del launcher."),
+        "Recovery labels and native errors use the same language",
+      );
       const $ = (selector) => document.querySelector(selector);
       const launchRoot = new DOMParser()
         .parseFromString(arcade, "text/html")
@@ -298,7 +314,7 @@
         assert(command === "open_launcher_link", "Use the scoped launcher command");
         assert(Object.keys(args).join() === "link", "Only the destination ID crosses IPC");
         links.push(args.link);
-        if (args.link === "discord") throw "No se pudo abrir el enlace.";
+        if (args.link === "discord") throw "No se pudo abrir el enlace en el navegador.";
       });
       for (const link of footer.querySelectorAll("a")) {
         assert(
@@ -309,7 +325,10 @@
         await Promise.resolve();
         if (link.dataset.openLauncherLink === "discord") {
           assert(
-            $("#account-status").textContent === "No se pudo abrir el enlace.",
+            $("#account-status").textContent ===
+              (english
+                ? "Could not open the link in the browser."
+                : "No se pudo abrir el enlace en el navegador."),
             "Opener errors are announced",
           );
         }

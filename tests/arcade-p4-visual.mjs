@@ -65,6 +65,12 @@ if (!recovery && suite !== "errors" && suite !== "status-live") {
 const id = "b3a37f0bbcf040748735545b92c062c4";
 const registry = join(profile, "accounts-c758efe5-f006-4e45-9d7c-ace227457a97.json");
 const instanceOptions = join(profile, "game/instances", distro.servers[0].id, "options.txt");
+const savedGame = join(dirname(instanceOptions), "saves/mcsquad-qa/level.dat");
+const savedGameFixture = "Synthetic save; do not change during settings recovery.\n";
+if (suite === "settings-recovery") {
+  await mkdir(dirname(savedGame), { recursive: true });
+  await writeFile(savedGame, savedGameFixture);
+}
 const updateProfile = [
   "settings.toml",
   "accounts-c758efe5-f006-4e45-9d7c-ace227457a97.json",
@@ -198,11 +204,11 @@ async function captureSuite(state) {
     const detached = state.endsWith("-detached") ? "launch_detached = true\n" : "";
     await writeFile(
       settings,
-      state === "startup-rejected" || suite === "settings-recovery"
+      state === "startup-rejected" || (suite === "settings-recovery" && state !== "unbacked")
         ? "[malformed"
         : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state === "intro"}\n`,
     );
-    if (state === "startup-rejected" || suite === "settings-recovery") {
+    if (state === "startup-rejected" || (suite === "settings-recovery" && state !== "unbacked")) {
       await writeFile(
         `${settings}.bak`,
         state === "restored" ? "[launcher]\nshow_intro = false\n" : "[bad backup",
@@ -711,6 +717,8 @@ async function captureSuite(state) {
         `PASS WebView2 ${state}: Java and game directory selection, persistence or reset.`,
       );
     } else if (state.startsWith("info")) {
+      const english = (await evaluate("document.documentElement.lang")) === "en";
+      const message = (es, en) => (english ? en : es);
       const trigger = "nav [data-sa-open=settings]";
       const open = async (tab) => {
         await until(
@@ -786,7 +794,12 @@ async function captureSuite(state) {
         await until(
           () =>
             evaluate(
-              'document.querySelector("#settingsUpdateStatus").textContent.includes("no tiene un canal")',
+              `document.querySelector("#settingsUpdateStatus").textContent === ${JSON.stringify(
+                message(
+                  "Esta compilación no tiene un canal de actualizaciones.",
+                  "This build has no update channel.",
+                ),
+              )}`,
             ),
           "native updater disabled without configured channel",
         );
@@ -831,7 +844,8 @@ async function captureSuite(state) {
         assert.equal(await evaluate("document.activeElement.id"), "settingsNavJava");
         const runtime = () =>
           evaluate('document.querySelector("#workspace-java-runtime").textContent');
-        await until(async () => (await runtime()) === "Java 21 · instalación local", "local Java");
+        const localJava = message("Java 21 · instalación local", "Java 21 · local installation");
+        await until(async () => (await runtime()) === localJava, "local Java");
         assert.match(
           await evaluate('document.querySelector("#workspace-java-memory").textContent'),
           /2048 MiB.*4096 MiB/,
@@ -853,10 +867,7 @@ async function captureSuite(state) {
         await open("#settingsNavJava");
         assert.deepEqual(await limits(), [true, 2048, 3072]);
         assert.deepEqual(await g1(), ["g1", 65, 15]);
-        await until(
-          async () => (await runtime()) === "Java 21 · instalación local",
-          "local Java after save",
-        );
+        await until(async () => (await runtime()) === localJava, "local Java after save");
         await capture("java", "#settingsTabJava");
         await setLimits(2048, 4096);
         await setG1("g1", 300, 33);
@@ -865,11 +876,17 @@ async function captureSuite(state) {
         await key("Tab", 9);
         await key("Enter", 13);
         await until(
-          () => evaluate('document.querySelector("#workspace-java-server").textContent === "QA secondary"'),
+          () =>
+            evaluate(
+              'document.querySelector("#workspace-java-server").textContent === "QA secondary"',
+            ),
           "secondary server selection",
         );
-        await until(async () => (await runtime()) !== "Comprobando Java…", "Java plan changed");
-        assert.equal(await runtime(), "Se instalará Temurin 25 al jugar.");
+        const provision = message(
+          "Se instalará Temurin 25 al jugar.",
+          "Temurin 25 will be installed when you play.",
+        );
+        await until(async () => (await runtime()) === provision, "Java plan changed");
         assert.equal(
           await evaluate('document.querySelector("#workspace-java-server").textContent'),
           "QA secondary",
@@ -877,7 +894,7 @@ async function captureSuite(state) {
         assert.equal((await limits())[0], false, "Do not carry a heap draft to another server");
         assert.equal(
           await evaluate('document.querySelector("#workspace-java-memory").textContent'),
-          "Mínima: 1024 MiB",
+          message("Mínima: 1024 MiB", "Minimum: 1024 MiB"),
         );
         assert.equal(
           (await g1())[0],
@@ -894,7 +911,9 @@ async function captureSuite(state) {
         await click("#settingsNavAbout");
         await click("#settingsNavJava");
         await until(
-          async () => (await runtime()) === "Java 25 · Temurin gestionado",
+          async () =>
+            (await runtime()) ===
+            message("Java 25 · Temurin gestionado", "Java 25 · managed Temurin"),
           "managed Java",
         );
         await key("Escape", 27);
@@ -1381,6 +1400,14 @@ async function captureSuite(state) {
       console.log(
         "PASS WebView2 keyboard: Tab Microsoft → saved accounts; Enter opened; Escape restored focus.",
       );
+    } else if (state === "unbacked") {
+      await capture(state, ".arcade-login");
+      assert.equal(
+        await readFile(settings, "utf8"),
+        "[game]\nauto_connect = false\n[launcher]\nshow_intro = false\n",
+      );
+      assert.deepEqual(await readFile(`${settings}.bak`), await readFile(settings));
+      assert(await evaluate('document.querySelector("#settings-recovery").hidden'));
     } else if (state === "startup-rejected" || suite === "settings-recovery") {
       const panel = "#settings-recovery";
       await capture(state, panel);
@@ -1460,7 +1487,10 @@ async function captureSuite(state) {
       assert.equal(await readFile(`${settings}.bak`, "utf8"), "[bad backup");
       await assert.rejects(stat(`${settings}.damaged.0`), { code: "ENOENT" });
     }
-    if (suite === "settings-recovery") console.log(`PASS WebView2 recovery: ${state}`);
+    if (suite === "settings-recovery") {
+      assert.equal(await readFile(savedGame, "utf8"), savedGameFixture);
+      console.log(`PASS WebView2 recovery: ${state}`);
+    }
   } finally {
     clearInterval(rejectProxy);
     socket?.close();
@@ -1503,7 +1533,7 @@ try {
                     : ["ready", "signed-out", "intro", "fatal"];
   if (installed && !signedUpdate) await captureSuite("package-signed-out");
   const scenarios = {
-    "settings-recovery": ["declined", "restored", "reset"],
+    "settings-recovery": ["unbacked", "declined", "restored", "reset"],
     updater: ["updater"],
     channels: ["updater", "updater-restart"],
     "channels-preview": ["updater"],

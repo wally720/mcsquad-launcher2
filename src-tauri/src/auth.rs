@@ -183,7 +183,8 @@ impl MicrosoftLogin {
             };
             let _ = write!(
                 socket,
-                "HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                "HTTP/1.1 {status}\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Language: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                native_text("es", "en"),
                 body.len()
             );
             match outcome {
@@ -440,9 +441,11 @@ mod tests {
                     .any(|line| line == format!("Content-Length: {}", body.len()))
             );
             if crate::language::system_language() == Some("en") {
+                assert!(headers.contains("Content-Language: en"));
                 assert!(body.starts_with("You're almost in MCSquad Arcade!"));
                 assert!(body.contains("finish signing in."));
             } else {
+                assert!(headers.contains("Content-Language: es"));
                 assert!(body.starts_with("¡Ya casi estás en MCSquad Arcade!"));
                 assert!(body.contains("terminar de iniciar sesión."));
             }
