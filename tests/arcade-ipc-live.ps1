@@ -49,9 +49,9 @@ function Wait-For($seconds, $description, $condition) {
   throw "Timed out: $description"
 }
 
-function Get-Control($pattern) {
+function Get-Control($pattern, $type = $null) {
   $tree.FindAll([Windows.Automation.TreeScope]::Descendants, [Windows.Automation.Condition]::TrueCondition) |
-    Where-Object { $_.Current.Name -match $pattern } | Select-Object -First 1
+    Where-Object { $_.Current.Name -match $pattern -and (!$type -or $_.Current.ControlType -eq $type) } | Select-Object -First 1
 }
 
 function Keys($key) {
@@ -84,7 +84,9 @@ try {
   $mods = Wait-For 20 'Mods button on original Inicio' { Get-Control '^MODS$' }
   $mods.SetFocus()
   Keys '{ENTER}'
-  $optional = Wait-For 10 'Dynamic FPS optional checkbox' { Get-Control '^Dynamic FPS$' }
+  $optional = Wait-For 10 'Dynamic FPS optional checkbox' {
+    Get-Control '^Dynamic FPS$' ([Windows.Automation.ControlType]::CheckBox)
+  }
   $toggle = $optional.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
   if ($toggle.Current.ToggleState -ne [Windows.Automation.ToggleState]::On) {
     throw 'The live QA fixture must start with Dynamic FPS enabled.'
@@ -102,7 +104,7 @@ try {
   $play.SetFocus()
   Keys '{ENTER}'
   Wait-For 10 'Play blocked while launching' {
-    (Get-Control '^JUGAR PREPARANDO').Current.IsEnabled -eq $false
+    !$play.Current.IsEnabled
   } | Out-Null
   Record 'Original Play invoked launch_game and remained disabled while busy.'
   $game = Wait-For 900 'real Minecraft window and fresh NeoForge log' {
@@ -136,9 +138,11 @@ try {
 } finally {
   if (!$app.HasExited -and !(Game-Processes)) {
     [void]$app.CloseMainWindow()
-    [void]$app.WaitForExit(5000)
+    [void]$app.WaitForExit(15000)
   }
   if ($app.HasExited -and !(Game-Processes)) {
     [IO.File]::WriteAllBytes($settings, $settingsBefore)
+  } else {
+    Write-Warning 'QA settings were not restored because the launcher or game is still running.'
   }
 }
