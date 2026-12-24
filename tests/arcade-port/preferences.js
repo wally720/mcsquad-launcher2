@@ -1,3 +1,4 @@
+import { t, localizeError } from "../../src/i18n.js";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { getName, getVersion } from "@tauri-apps/api/app";
 import { mountSkin } from "./skin.js";
@@ -9,47 +10,36 @@ import "./workspace.css";
 import "./squad-arcade-settings.css";
 import "./squad-arcade-settings-mods.css";
 
-const flags = {
-  showIntro: "Mostrar introducción al iniciar",
-  allowPrerelease: "Permitir actualizaciones preliminares",
-  fullscreen: "Lanzar en pantalla completa.",
-  autoConnect: "Conectarse automáticamente al servidor al iniciar.",
-  launchDetached: "Mantener Minecraft abierto al cerrar el launcher.",
-};
+export async function mountPreferences(home) {
+  const flags = {
+    showIntro: t("prefs.showIntro"),
+    allowPrerelease: t("prefs.allowPrerelease"),
+    fullscreen: t("prefs.fullscreen"),
+    autoConnect: t("prefs.autoConnect"),
+    launchDetached: t("prefs.launchDetached"),
+  };
 
-const tabs = {
-  Account: [
-    "Cuenta",
-    "Configuración de la Cuenta",
-    "Agregar nuevas cuentas o gestionar las existentes.",
-  ],
-  Minecraft: [
-    "Minecraft",
-    "Configuración de Minecraft",
-    "Opciones relacionadas con el lanzamiento del juego.",
-  ],
-  Mods: ["Mods", "Configuración de Mods", "Habilitar o deshabilitar mods."],
-  Java: ["Java", "Configuración de Java", "Consulta el runtime y los requisitos del servidor."],
-  Launcher: ["Launcher", "Configuración del Launcher", "Opciones de inicio de Squad Arcade."],
-  About: ["Acerca de", "Acerca del Launcher", "Información de esta versión de Squad Arcade."],
-  Update: [
-    "Actualizaciones",
-    "Actualizaciones del Launcher",
-    "Busca una versión nueva del launcher.",
-  ],
-};
+  const tabs = {
+    Account: [t("prefs.account"), t("prefs.accountTitle"), t("prefs.accountDesc")],
+    Minecraft: ["Minecraft", t("prefs.minecraftTitle"), t("prefs.minecraftDesc")],
+    Mods: ["Mods", t("prefs.modsTitle"), t("prefs.modsDesc")],
+    Java: ["Java", t("prefs.javaTitle"), t("prefs.javaDesc")],
+    Launcher: ["Launcher", t("prefs.launcherTitle"), t("prefs.launcherDesc")],
+    About: [t("prefs.about"), t("prefs.aboutTitle"), t("prefs.aboutDesc")],
+    Update: [t("prefs.updates"), t("prefs.updatesTitle"), t("prefs.updatesDesc")],
+  };
 
-const field = (name) => `
+  const field = (name) => `
   <label class="settingsFieldContainer">
     <span class="settingsFieldTitle">${flags[name]}</span>
     ${toggle(name)}
   </label>`;
-const toggle = (name = "") => `
+  const toggle = (name = "") => `
   <span class="toggleSwitch">
     <input type="checkbox" name="${name}" />
     <span class="toggleSwitchSlider" aria-hidden="true"></span>
   </span>`;
-const panel = (id, content) => `
+  const panel = (id, content) => `
   <div id="settingsTab${id}" class="settingsTab${id === "Mods" ? " sa-module-bay is-squad-mods-ready" : ""}"
     role="tabpanel" aria-labelledby="settingsNav${id}" tabindex="0" hidden>
     <header class="settingsTabHeader">
@@ -59,31 +49,30 @@ const panel = (id, content) => `
     ${content}
   </div>`;
 
-export async function mountPreferences(home) {
   const section = document.querySelector("#accounts");
   section.insertAdjacentHTML(
     "beforeend",
-    `<form id="settingsContainer" class="is-squad-settings-ready arcade-workspace" aria-label="Configuración" hidden novalidate>
+    `<form id="settingsContainer" class="is-squad-settings-ready arcade-workspace" aria-label="${t("prefs.settings")}" hidden novalidate>
       <div id="settingsContainerLeft">
         <div id="settingsNavContainer">
-          <header id="settingsNavHeader" data-sa-kicker="SQUAD ARCADE" data-sa-title="Configuración del launcher">
-            <span id="settingsNavHeaderText">Configuración</span>
+          <header id="settingsNavHeader" data-sa-kicker="SQUAD ARCADE" data-sa-title="${t("prefs.settingsLauncher")}">
+            <span id="settingsNavHeaderText">${t("prefs.settings")}</span>
           </header>
           <div id="settingsNavItemsContainer">
             <div id="settingsNavItemsContent">
-              <div class="squadSettingsTabList" role="tablist" aria-label="Secciones de ajustes" aria-orientation="vertical">
+              <div class="squadSettingsTabList" role="tablist" aria-label="${t("prefs.settingsSections")}" aria-orientation="vertical">
                 ${Object.entries(tabs)
                   .map(
                     ([id, [name, title]], i) => `
                   ${id === "About" ? '<div class="settingsNavSpacer" aria-hidden="true"></div>' : ""}
                   <button type="button" class="settingsNavItem" id="settingsNav${id}" role="tab" data-sa-index="0${i + 1}"
-                    aria-selected="false" tabindex="-1" ${title ? `aria-controls="settingsTab${id}"` : 'disabled title="No disponible en QA"'}>${name}</button>
+                    aria-selected="false" tabindex="-1" ${title ? `aria-controls="settingsTab${id}"` : `disabled title="${t("prefs.notAvailableQa")}"`}>${name}</button>
                 `,
                   )
                   .join("")}
               </div>
               <div id="settingsNavContentBottom">
-                <button id="settingsNavDone" type="submit">Hecho</button>
+                <button id="settingsNavDone" type="submit">${t("prefs.done")}</button>
               </div>
             </div>
           </div>
@@ -96,13 +85,13 @@ export async function mountPreferences(home) {
           <section class="settingsAuthAccountTypeContainer">
             <header class="settingsAuthAccountTypeHeader">
               <span><i class="arcade-microsoft-mark" aria-hidden="true"></i> Microsoft</span>
-              <button type="button" id="settingsAddMicrosoftAccount">+ Agregar Cuenta de Microsoft</button>
+              <button type="button" id="settingsAddMicrosoftAccount">${t("prefs.addMicrosoft")}</button>
             </header>
             <div class="settingsAccountCard">
               <img alt="" width="116" height="116" />
               <canvas width="16" height="32" aria-hidden="true" hidden></canvas>
-              <div>Nombre de Usuario <strong id="settingsAccountName"></strong></div>
-              <button type="button" id="settingsManageAccounts" aria-haspopup="dialog">Gestionar cuentas</button>
+              <div>${t("prefs.username")} <strong id="settingsAccountName"></strong></div>
+              <button type="button" id="settingsManageAccounts" aria-haspopup="dialog">${t("prefs.manageAccounts")}</button>
             </div>
           </section>`,
         )}
@@ -110,11 +99,11 @@ export async function mountPreferences(home) {
           "Minecraft",
           `
           <div id="settingsGameResolutionContainer">
-            <strong class="settingsFieldTitle">Resolución del Juego</strong>
+            <strong class="settingsFieldTitle">${t("prefs.gameResolution")}</strong>
             <div id="settingsGameResolutionContent">
-              <input type="number" name="width" aria-label="Ancho de resolución" min="1" max="4294967295" required />
+              <input type="number" name="width" aria-label="${t("prefs.resolutionWidth")}" min="1" max="4294967295" required />
               <span aria-hidden="true">✖</span>
-              <input type="number" name="height" aria-label="Alto de resolución" min="1" max="4294967295" required />
+              <input type="number" name="height" aria-label="${t("prefs.resolutionHeight")}" min="1" max="4294967295" required />
             </div>
           </div>
           ${["fullscreen", "autoConnect", "launchDetached"].map(field).join("")}`,
@@ -129,29 +118,29 @@ export async function mountPreferences(home) {
               <small class="serverListingDescription"></small>
               <small class="serverListingInfo"></small>
             </div>
-            <button type="button" class="settingsSwitchServerButton" aria-haspopup="dialog">Cambiar</button>
+            <button type="button" class="settingsSwitchServerButton" aria-haspopup="dialog">${t("prefs.change")}</button>
           </div>
-          <div id="settingsModsContainer" class="sa-equipment-rack" data-sa-label="RACK // MÓDULOS DEL PACK">
+          <div id="settingsModsContainer" class="sa-equipment-rack" data-sa-label="${t("prefs.packRack")}">
             <div class="sa-equipment-panel sa-equipment-panel-external">
-              <h3 class="settingsModsHeader sa-rack-heading">Mods Adicionales</h3>
-              <button type="button" id="settingsDropinFileSystemButton" data-content-folder="mods" aria-describedby="workspace-local-mods" disabled>Agregar Mods</button>
-              <p id="workspace-local-mods">Abre la carpeta o <button type="button" id="workspace-import-mod" disabled>importa un JAR</button>. Se copia desactivado. Activa solo mods de confianza.</p>
+              <h3 class="settingsModsHeader sa-rack-heading">${t("prefs.additionalMods")}</h3>
+              <button type="button" id="settingsDropinFileSystemButton" data-content-folder="mods" aria-describedby="workspace-local-mods" disabled>${t("prefs.addMods")}</button>
+              <p id="workspace-local-mods">${t("prefs.localModsBefore")}<button type="button" id="workspace-import-mod" disabled>${t("prefs.importJar")}</button>${t("prefs.localModsAfter")}</p>
               <div id="settingsDropinModsContent"></div>
             </div>
             <div class="sa-mod-bank" data-sa-required-lock-slot>
-              <h3 class="settingsModsHeader sa-rack-heading">Mods Requeridos</h3>
+              <h3 class="settingsModsHeader sa-rack-heading">${t("prefs.requiredMods")}</h3>
               <div id="settingsReqModsContent" data-required></div>
             </div>
             <div class="sa-mod-bank">
-              <h3 class="settingsModsHeader sa-rack-heading">Mods Opcionales</h3>
+              <h3 class="settingsModsHeader sa-rack-heading">${t("prefs.optionalMods")}</h3>
               <div id="settingsOptModsContent" data-optional></div>
             </div>
             <div id="settingsShadersContainer" class="sa-equipment-panel sa-equipment-panel-shaders" data-sa-rack="shaderpacks">
               <h3 class="settingsModsHeader sa-rack-heading">Shaderpacks</h3>
               <div id="settingsShaderpackWrapper">
-                <button type="button" id="settingsShaderpackButton" data-content-folder="shaderpacks" aria-label="Agregar paquete de shaders" disabled>+</button>
-                <select id="settingsShadersSelected" class="settingsSelectContainer" aria-label="Seleccionar paquete de shaders" disabled>
-                  <option value="">Desactivados</option>
+                <button type="button" id="settingsShaderpackButton" data-content-folder="shaderpacks" aria-label="${t("prefs.addShader")}" disabled>+</button>
+                <select id="settingsShadersSelected" class="settingsSelectContainer" aria-label="${t("prefs.selectShader")}" disabled>
+                  <option value="">${t("prefs.disabled")}</option>
                 </select>
               </div>
             </div>
@@ -161,59 +150,59 @@ export async function mountPreferences(home) {
           "Java",
           `<div class="settingsSelServContainer workspace-java-server">
             <strong id="workspace-java-server"></strong>
-            <button class="settingsSwitchServerButton" type="button" aria-haspopup="dialog">Cambiar</button>
+            <button class="settingsSwitchServerButton" type="button" aria-haspopup="dialog">${t("prefs.change")}</button>
           </div>
           <section id="settingsMemoryContainer">
-            <h3 id="settingsMemoryTitle">Memoria</h3>
-            <p id="workspace-java-memory">Sin recomendación de memoria.</p>
+            <h3 id="settingsMemoryTitle">${t("prefs.memory")}</h3>
+            <p id="workspace-java-memory">${t("prefs.noMemoryRecommendation")}</p>
             <fieldset id="workspace-heap" aria-describedby="workspace-heap-limit" disabled>
-              <legend>Memoria de Java para este servidor</legend>
-              <label><input type="checkbox" id="workspace-heap-custom" /> Personalizar</label>
+              <legend>${t("prefs.serverJavaMemory")}</legend>
+              <label><input type="checkbox" id="workspace-heap-custom" /> ${t("prefs.customize")}</label>
               <div id="workspace-heap-values" hidden>
-                <label>Inicial (MiB) <input type="number" id="workspace-heap-initial" min="512" required /></label>
-                <label>Máxima (MiB) <input type="number" id="workspace-heap-maximum" min="512" required /></label>
+                <label>${t("prefs.initialMib")} <input type="number" id="workspace-heap-initial" min="512" required /></label>
+                <label>${t("prefs.maximumMib")} <input type="number" id="workspace-heap-maximum" min="512" required /></label>
               </div>
               <p id="workspace-heap-limit"></p>
             </fieldset>
           </section>
           <section class="settingsFileSelContainer">
-            <h3 class="settingsFieldTitle">Instalación de Java</h3>
+            <h3 class="settingsFieldTitle">${t("prefs.javaInstallation")}</h3>
             <p id="workspace-java-range"></p>
             <p id="workspace-java-runtime" role="status"></p>
             <div class="workspace-java-actions">
-              <button type="button" id="workspace-java-choose" disabled>Elegir ejecutable…</button>
-              <button type="button" id="workspace-java-auto" disabled>Usar selección automática</button>
+              <button type="button" id="workspace-java-choose" disabled>${t("prefs.chooseExecutable")}</button>
+              <button type="button" id="workspace-java-auto" disabled>${t("prefs.useAutomatic")}</button>
             </div>
-            <p>La elección se guarda de inmediato para este servidor.</p>
+            <p>${t("prefs.javaSavedImmediately")}</p>
           </section>
           <section id="settingsJVMOptsContainer">
-            <h3 id="settingsJVMOptsTitle">Opciones de la JVM</h3>
-            <label>Recolección de memoria
+            <h3 id="settingsJVMOptsTitle">${t("prefs.jvmOptions")}</h3>
+            <label>${t("prefs.garbageCollection")}
               <select id="workspace-g1-mode" aria-describedby="workspace-g1-note" disabled>
-                <option value="automatic">Automática</option>
-                <option value="g1" disabled>G1 personalizado</option>
+                <option value="automatic">${t("prefs.automatic")}</option>
+                <option value="g1" disabled>${t("prefs.customG1")}</option>
               </select>
             </label>
             <div id="workspace-g1-values" hidden>
-              <label>Pausa objetivo (ms) <input type="number" id="workspace-g1-pause" min="1" max="1000" required /></label>
-              <label>Reserva de G1 (%) <input type="number" id="workspace-g1-reserve" min="1" max="50" required /></label>
+              <label>${t("prefs.targetPause")} <input type="number" id="workspace-g1-pause" min="1" max="1000" required /></label>
+              <label>${t("prefs.g1Reserve")} <input type="number" id="workspace-g1-reserve" min="1" max="50" required /></label>
             </div>
-            <p id="workspace-g1-note">G1 personalizado requiere HotSpot 21 o posterior. La pausa es un objetivo, no un límite garantizado.</p>
+            <p id="workspace-g1-note">${t("prefs.g1Note")}</p>
           </section>`,
         )}
         ${panel(
           "Launcher",
           `${field("showIntro")}
           ${field("allowPrerelease")}
-          <p id="workspace-prerelease-note">Pueden incluir funciones en prueba. Guarda con Hecho antes de buscar actualizaciones. Si la versión instalada es preliminar, se incluyen siempre.</p>
+          <p id="workspace-prerelease-note">${t("prefs.prereleaseNote")}</p>
           <section class="settingsFileSelContainer" id="workspace-data-directory" hidden>
-            <h3 class="settingsFieldTitle">Directorio de datos</h3>
+            <h3 class="settingsFieldTitle">${t("prefs.dataDirectory")}</h3>
             <p id="workspace-data-current" role="status"></p>
             <div class="workspace-java-actions">
-              <button type="button" id="workspace-data-choose" aria-describedby="workspace-data-note">Elegir carpeta…</button>
-              <button type="button" id="workspace-data-reset">Usar carpeta predeterminada</button>
+              <button type="button" id="workspace-data-choose" aria-describedby="workspace-data-note">${t("prefs.chooseFolder")}</button>
+              <button type="button" id="workspace-data-reset">${t("prefs.useDefaultFolder")}</button>
             </div>
-            <p id="workspace-data-note">Elige una carpeta vacía en un disco local para los archivos del juego y las instancias. El cambio se guarda de inmediato. No se mueven partidas ni mods. Java y las cuentas conservan su ubicación.</p>
+            <p id="workspace-data-note">${t("prefs.dataNote")}</p>
           </section>`,
         )}
         ${panel(
@@ -223,29 +212,29 @@ export async function mountPreferences(home) {
               <img id="settingsAboutLogo" alt="" width="64" height="64" />
               <div>
                 <h3 id="settingsAboutTitle">MCSquad Launcher Arcade</h3>
-                <p>Versión <strong id="settingsAboutCurrentVersionValue">Consultando…</strong></p>
+                <p>${t("prefs.version")} <strong id="settingsAboutCurrentVersionValue">${t("prefs.checking")}</strong></p>
               </div>
             </div>
             <div id="settingsAboutButtons">
-              <a href="#" class="settingsAboutButton" data-open-launcher-link="source">Código fuente</a>
-              <a href="#" class="settingsAboutButton" data-open-launcher-link="support">Soporte</a>
+              <a href="#" class="settingsAboutButton" data-open-launcher-link="source">${t("prefs.source")}</a>
+              <a href="#" class="settingsAboutButton" data-open-launcher-link="support">${t("prefs.support")}</a>
             </div>
           </section>
           <section class="settingsChangelogContainer">
-            <h3>Notas de la versión</h3>
-            <p>No hay notas de la versión disponibles en esta compilación.</p>
+            <h3>${t("prefs.releaseNotes")}</h3>
+            <p>${t("prefs.noReleaseNotes")}</p>
           </section>`,
         )}
         ${panel(
           "Update",
           `<section id="settingsUpdateStatusContainer" class="settingsChangelogContainer">
-            <h3 id="settingsUpdateTitle">Actualizaciones de Squad Arcade</h3>
-            <p>Versión instalada: <strong id="settingsUpdateVersionValue">Consultando…</strong></p>
+            <h3 id="settingsUpdateTitle">${t("prefs.squadUpdates")}</h3>
+            <p>${t("prefs.installedVersion")} <strong id="settingsUpdateVersionValue">${t("prefs.checking")}</strong></p>
             <p id="settingsUpdateStatus" role="status"></p>
             <p id="settingsUpdateNotes" hidden></p>
             <div id="settingsUpdateActionContainer">
-              <button type="button" id="settingsUpdateActionButton">Buscar actualizaciones</button>
-              <button type="button" id="settingsInstallUpdate" hidden>Instalar y cerrar el launcher</button>
+              <button type="button" id="settingsUpdateActionButton">${t("prefs.checkUpdates")}</button>
+              <button type="button" id="settingsInstallUpdate" hidden>${t("prefs.installUpdate")}</button>
             </div>
           </section>`,
         )}
@@ -273,32 +262,30 @@ export async function mountPreferences(home) {
   checkUpdate.addEventListener("click", async () => {
     if (form.elements.allowPrerelease.checked !== preferences?.allowPrerelease) {
       clearUpdate();
-      updateStatus.textContent = "Guarda los ajustes con Hecho antes de buscar actualizaciones.";
+      updateStatus.textContent = t("prefs.saveBeforeUpdate");
       return;
     }
     checkUpdate.disabled = true;
     clearUpdate();
     const generation = updateGeneration;
-    updateStatus.textContent = "Buscando actualizaciones…";
+    updateStatus.textContent = t("prefs.checkingUpdates");
     try {
       const result = await invoke("check_launcher_update");
       if (generation !== updateGeneration) return;
       if (result.status === "available") {
         updateVersion = result.version;
-        updateStatus.textContent = `Versión ${updateVersion} disponible.`;
+        updateStatus.textContent = t("prefs.updateAvailable", { version: updateVersion });
         updateNotes.textContent = result.notes;
         updateNotes.hidden = !result.notes;
         installUpdate.hidden = false;
       } else {
         updateStatus.textContent =
-          result.status === "disabled"
-            ? "Esta compilación no tiene un canal de actualizaciones."
-            : "Ya tienes la versión más reciente.";
+          result.status === "disabled" ? t("prefs.noUpdateChannel") : t("prefs.upToDate");
       }
     } catch (error) {
       if (generation !== updateGeneration) return;
       updateStatus.textContent =
-        typeof error === "string" ? error : "No se pudieron buscar actualizaciones.";
+        typeof error === "string" ? localizeError(error) : t("prefs.updateCheckError");
     } finally {
       checkUpdate.disabled = false;
     }
@@ -308,12 +295,12 @@ export async function mountPreferences(home) {
     const restoreFocus = document.activeElement === installUpdate;
     checkUpdate.disabled = true;
     installUpdate.disabled = true;
-    updateStatus.textContent = "Descargando y verificando la actualización…";
+    updateStatus.textContent = t("prefs.downloadingUpdate");
     try {
       await invoke("install_launcher_update", { version: updateVersion });
     } catch (error) {
       updateStatus.textContent =
-        typeof error === "string" ? error : "No se pudo instalar la actualización.";
+        typeof error === "string" ? localizeError(error) : t("prefs.updateInstallError");
       installUpdate.hidden = true;
       updateVersion = undefined;
     } finally {
@@ -333,7 +320,7 @@ export async function mountPreferences(home) {
     const request = ++shaderRequest;
     const serverId = mods.dataset.serverId;
     shaderPack.disabled = true;
-    shaderPack.replaceChildren(new Option("Desactivados", ""));
+    shaderPack.replaceChildren(new Option(t("prefs.disabled"), ""));
     delete shaderPack.dataset.saved;
     if (!serverId) return;
     try {
@@ -341,7 +328,7 @@ export async function mountPreferences(home) {
       if (request !== shaderRequest || mods.hidden || form.hidden) return;
       for (const pack of result.packs) shaderPack.add(new Option(pack, pack));
       if (result.selected && !result.packs.includes(result.selected)) {
-        const missing = new Option("Paquete no encontrado", result.selected);
+        const missing = new Option(t("prefs.shaderMissing"), result.selected);
         missing.disabled = true;
         shaderPack.add(missing);
       }
@@ -351,7 +338,7 @@ export async function mountPreferences(home) {
     } catch (error) {
       if (request === shaderRequest && !mods.hidden && !form.hidden)
         status.textContent =
-          typeof error === "string" ? error : "No se pudieron cargar los shaders.";
+          typeof error === "string" ? localizeError(error) : t("prefs.shaderLoadError");
     }
   }
   shaderPack.addEventListener("change", async () => {
@@ -362,12 +349,13 @@ export async function mountPreferences(home) {
       await invoke("save_arcade_shader", { serverId: mods.dataset.serverId, pack: pack || null });
       if (request === shaderRequest) {
         shaderPack.dataset.saved = pack;
-        status.textContent = "Selección guardada.";
+        status.textContent = t("prefs.selectionSaved");
       }
     } catch (error) {
       if (request === shaderRequest) {
         shaderPack.value = shaderPack.dataset.saved;
-        status.textContent = typeof error === "string" ? error : "No se pudo guardar el shader.";
+        status.textContent =
+          typeof error === "string" ? localizeError(error) : t("prefs.shaderSaveError");
       }
     } finally {
       if (request === shaderRequest) {
@@ -409,8 +397,8 @@ export async function mountPreferences(home) {
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "settingsDropinRemoveButton";
-        remove.textContent = "Quitar";
-        remove.setAttribute("aria-label", `Enviar ${file.name} a la papelera`);
+        remove.textContent = t("prefs.remove");
+        remove.setAttribute("aria-label", t("prefs.trashLabel", { name: file.name }));
         label.append(name);
         label.insertAdjacentHTML("beforeend", toggle());
         row.append(remove, label);
@@ -418,19 +406,19 @@ export async function mountPreferences(home) {
         input.checked = file.enabled;
         row.toggleAttribute("enabled", file.enabled);
         remove.addEventListener("click", async () => {
-          if (!window.confirm(`¿Enviar ${file.name} a la papelera?`)) return;
+          if (!window.confirm(t("prefs.trashConfirm", { name: file.name }))) return;
           remove.disabled = input.disabled = true;
           try {
             await invoke("recycle_arcade_local_mod", { serverId, filename: file.filename });
             if (!row.isConnected) return;
-            status.textContent = "Mod enviado a la papelera.";
+            status.textContent = t("prefs.modTrashed");
             await refreshLocalMods();
             if (!mods.hidden && !form.hidden)
               (localMods.querySelector("button") ?? importMod).focus();
           } catch (error) {
             if (row.isConnected)
               status.textContent =
-                typeof error === "string" ? error : "No se pudo enviar el mod a la papelera.";
+                typeof error === "string" ? localizeError(error) : t("prefs.modTrashError");
           } finally {
             remove.disabled = input.disabled = false;
           }
@@ -446,11 +434,11 @@ export async function mountPreferences(home) {
                 enabled: input.checked,
               }),
             );
-            if (row.isConnected) status.textContent = "Selección guardada.";
+            if (row.isConnected) status.textContent = t("prefs.selectionSaved");
           } catch (error) {
             if (row.isConnected)
               status.textContent =
-                typeof error === "string" ? error : "No se pudo cambiar el mod local.";
+                typeof error === "string" ? localizeError(error) : t("prefs.localModChangeError");
           } finally {
             input.checked = file.enabled;
             row.toggleAttribute("enabled", file.enabled);
@@ -471,7 +459,7 @@ export async function mountPreferences(home) {
         renderedMods = [];
         localMods.replaceChildren();
         status.textContent =
-          typeof error === "string" ? error : "No se pudieron leer los mods locales.";
+          typeof error === "string" ? localizeError(error) : t("prefs.localModsReadError");
       }
     }
   }
@@ -495,7 +483,7 @@ export async function mountPreferences(home) {
   });
   void invoke("watch_mod_drops", { channel: drops })
     .then(() => {
-      dropZone.textContent = "Agregar Mods · suelta un JAR aquí";
+      dropZone.textContent = t("prefs.dropJar");
     })
     .catch(() => {
       // The native file picker still works without drag-and-drop.
@@ -508,12 +496,13 @@ export async function mountPreferences(home) {
     status.textContent = "";
     try {
       if ((await invoke("import_arcade_local_mod", { serverId, dropId })) && visible()) {
-        status.textContent = "Mod importado y desactivado.";
+        status.textContent = t("prefs.modImported");
         await refreshLocalMods();
       }
     } catch (error) {
       if (visible())
-        status.textContent = typeof error === "string" ? error : "No se pudo importar el mod.";
+        status.textContent =
+          typeof error === "string" ? localizeError(error) : t("prefs.modImportError");
     } finally {
       importMod.disabled = !mods.dataset.serverId;
       if (visible() && document.activeElement === document.body) importMod.focus();
@@ -530,7 +519,7 @@ export async function mountPreferences(home) {
         });
       } catch (error) {
         status.textContent =
-          typeof error === "string" ? error : "No se pudo abrir la carpeta del servidor.";
+          typeof error === "string" ? localizeError(error) : t("prefs.folderOpenError");
       }
     });
   }
@@ -588,9 +577,7 @@ export async function mountPreferences(home) {
       input.min = "512";
       input.max = limit ?? "";
     }
-    heapLimit.textContent = limit
-      ? `Límite del equipo: ${limit} MiB. Cambiar de servidor descarta los cambios de memoria sin guardar.`
-      : "No se pudo determinar el límite de memoria del equipo.";
+    heapLimit.textContent = limit ? t("prefs.heapLimit", { limit }) : t("prefs.heapLimitError");
     syncHeapControls();
   }
   heapCustom.addEventListener("change", syncHeapControls);
@@ -621,8 +608,8 @@ export async function mountPreferences(home) {
       form.querySelector("#settingsUpdateVersionValue").textContent = version;
     },
     () => {
-      form.querySelector("#settingsAboutCurrentVersionValue").textContent = "No disponible";
-      form.querySelector("#settingsUpdateVersionValue").textContent = "No disponible";
+      form.querySelector("#settingsAboutCurrentVersionValue").textContent = t("prefs.unavailable");
+      form.querySelector("#settingsUpdateVersionValue").textContent = t("prefs.unavailable");
     },
   );
   const accountName = form.querySelector("#settingsAccountName");
@@ -662,13 +649,12 @@ export async function mountPreferences(home) {
     if (changed) refreshMods();
     if (javaServerId !== server?.id) {
       javaServerId = server?.id;
-      javaServer.textContent = server?.name || "Sin servidor seleccionado";
+      javaServer.textContent = server?.name || t("prefs.noServer");
       resetHeap();
       resetG1();
       if (!form.hidden && !javaPanel.hidden) void refreshJava();
     }
-    mods.querySelector(".serverListingName").textContent =
-      server?.name || "Sin servidor seleccionado";
+    mods.querySelector(".serverListingName").textContent = server?.name || t("prefs.noServer");
     mods.querySelector(".serverListingDescription").textContent = server?.description || "";
     mods.querySelector(".serverListingInfo").textContent = server
       ? [server.minecraftVersion, server.version].filter(Boolean).join(" · ")
@@ -685,7 +671,9 @@ export async function mountPreferences(home) {
             const name = document.createElement("span");
             name.className = "settingsModName";
             name.textContent =
-              required || mod.id || mod.enabled ? mod.name : `${mod.name} (inactivo)`;
+              required || mod.id || mod.enabled
+                ? mod.name
+                : t("prefs.inactiveMod", { name: mod.name });
             row.append(name);
             if (mod.id) {
               row.insertAdjacentHTML("beforeend", toggle());
@@ -711,11 +699,13 @@ export async function mountPreferences(home) {
                       .find((control) => control.value === mod.id)
                       ?.focus();
                   }
-                  status.textContent = "Selección guardada.";
+                  status.textContent = t("prefs.selectionSaved");
                 } catch (error) {
                   input.checked = mod.enabled;
                   status.textContent =
-                    typeof error === "string" ? error : "No se pudo guardar la selección.";
+                    typeof error === "string"
+                      ? localizeError(error)
+                      : t("prefs.selectionSaveError");
                 } finally {
                   controls.forEach((control) => (control.inert = false));
                   switchers.forEach((button) => (button.disabled = home.openServer.disabled));
@@ -733,25 +723,28 @@ export async function mountPreferences(home) {
 
   async function refreshJava() {
     const request = ++javaRequest;
-    javaMemory.textContent = "Sin recomendación de memoria.";
+    javaMemory.textContent = t("prefs.noMemoryRecommendation");
     javaRange.textContent = "";
-    javaRuntime.textContent = javaServerId ? "Comprobando Java…" : "Selecciona un servidor.";
+    javaRuntime.textContent = javaServerId ? t("prefs.checkingJava") : t("prefs.selectServer");
     chooseJava.disabled = autoJava.disabled = !javaServerId;
     if (!javaServerId) return;
     try {
       const result = await invoke("get_arcade_java");
       if (request !== javaRequest) return;
       if (javaServerId !== result.serverId) {
-        javaRuntime.textContent = "Volvé a abrir Java para comprobar el servidor seleccionado.";
+        javaRuntime.textContent = t("prefs.reopenJava");
         return;
       }
       supportsG1 = result.supportsG1;
       syncG1();
-      javaRange.textContent = `Rango compatible: ${result.range} · Recomendado: Java ${result.suggestedMajor}`;
+      javaRange.textContent = t("prefs.javaRange", {
+        range: result.range,
+        major: result.suggestedMajor,
+      });
       if (result.minimumMib != null) {
-        javaMemory.textContent = `Mínima: ${result.minimumMib} MiB`;
+        javaMemory.textContent = t("prefs.minimumMemory", { memory: result.minimumMib });
         if (result.recommendedMib != null)
-          javaMemory.textContent += ` · Recomendada: ${result.recommendedMib} MiB (según el catálogo)`;
+          javaMemory.textContent += t("prefs.recommendedMemory", { memory: result.recommendedMib });
         const minimum = Math.max(result.minimumMib, 512);
         heapInitial.min = heapMaximum.min = minimum;
         const limit = preferences?.javaMemoryLimitMib;
@@ -764,19 +757,19 @@ export async function mountPreferences(home) {
       }
       const { kind, major } = result.runtime;
       javaRuntime.textContent = {
-        local: `Java ${major} · ${result.configured ? "elección manual" : "instalación local"}`,
-        managed: `Java ${major} · Temurin gestionado`,
-        installTemurin: `Se instalará Temurin ${major} al jugar.`,
+        local: t(result.configured ? "prefs.javaLocalManual" : "prefs.javaLocalInstall", { major }),
+        managed: t("prefs.javaManaged", { major }),
+        installTemurin: t("prefs.javaInstallTemurin", { major }),
         unavailable: result.configured
-          ? "El Java elegido no está disponible o no es compatible."
-          : "No se encontró un runtime compatible y disponible.",
+          ? t("prefs.javaChosenUnavailable")
+          : t("prefs.javaUnavailable"),
       }[kind];
     } catch (error) {
       if (request === javaRequest) {
         supportsG1 = false;
         syncG1();
         javaRuntime.textContent =
-          typeof error === "string" ? error : "No se pudo comprobar Java para este servidor.";
+          typeof error === "string" ? localizeError(error) : t("prefs.javaCheckError");
       }
     }
   }
@@ -796,7 +789,7 @@ export async function mountPreferences(home) {
         }
       } catch (error) {
         status.textContent =
-          typeof error === "string" ? error : "No se pudo cambiar la instalación de Java.";
+          typeof error === "string" ? localizeError(error) : t("prefs.javaChangeError");
       } finally {
         chooseJava.disabled = autoJava.disabled = !javaServerId;
         switchers.forEach((switcher) => (switcher.disabled = home.openServer.disabled));
@@ -814,7 +807,7 @@ export async function mountPreferences(home) {
     if (dataDirectory.hidden) return;
     const name = preferences.dataDirectoryName;
     form.querySelector("#workspace-data-current").textContent =
-      name === null ? "Carpeta predeterminada" : `Carpeta seleccionada: ${name}`;
+      name === null ? t("prefs.defaultFolder") : t("prefs.selectedFolder", { name });
     resetDirectory.disabled = name === null;
   }
   for (const button of dataDirectory.querySelectorAll("button")) {
@@ -829,11 +822,11 @@ export async function mountPreferences(home) {
         if (saved) {
           preferences = saved;
           renderDirectory();
-          status.textContent = "Directorio de datos guardado.";
+          status.textContent = t("prefs.directorySaved");
         }
       } catch (error) {
         status.textContent =
-          typeof error === "string" ? error : "No se pudo cambiar el directorio de datos.";
+          typeof error === "string" ? localizeError(error) : t("prefs.directoryChangeError");
       } finally {
         form.inert = saveButton.disabled = false;
         (button.disabled ? form.querySelector("#workspace-data-choose") : button).focus();
@@ -904,7 +897,7 @@ export async function mountPreferences(home) {
     resetHeap();
     resetG1();
     renderDirectory();
-    status.textContent = game ? "" : "No se pudieron cargar los ajustes guardados.";
+    status.textContent = game ? "" : t("prefs.settingsLoadError");
     home.root.inert = true;
     home.root.classList.add("workspace-open");
     form.hidden = false;
@@ -967,7 +960,7 @@ export async function mountPreferences(home) {
           selectTab(form.querySelector("#settingsNavJava"));
           if (invalidHeap) invalidHeap.reportValidity();
           else {
-            status.textContent = "La memoria inicial no puede superar la máxima.";
+            status.textContent = t("prefs.heapInvalid");
             heapInitial.focus();
           }
           return;
@@ -1011,7 +1004,7 @@ export async function mountPreferences(home) {
       closeWorkspace();
     } catch (error) {
       status.textContent =
-        typeof error === "string" ? error : "No se pudieron guardar los ajustes.";
+        typeof error === "string" ? localizeError(error) : t("prefs.settingsSaveError");
       queueMicrotask(() => saveButton.focus());
     } finally {
       form.inert = saveButton.disabled = false;
@@ -1044,8 +1037,7 @@ function mountIntro(home, save) {
   const finished = new Promise((resolve) => {
     controller = createIntro(intro, resolve, () => {
       pendingSave = save({ showIntro: false }).catch(() => {
-        document.querySelector("#account-status").textContent =
-          "No se pudo guardar la preferencia de introducción.";
+        document.querySelector("#account-status").textContent = t("prefs.introSaveError");
       });
     });
   });
