@@ -546,6 +546,23 @@ async function captureSuite(state) {
             'document.querySelector("#settingsDropinModsContent input")?.checked === false',
           ),
         );
+        await evaluate(`(() => {
+          window.qaImported = document.querySelector("#settingsDropinModsContent input");
+          window.qaImported.focus();
+          window.dispatchEvent(new Event("focus"));
+        })()`);
+        await until(
+          () =>
+            evaluate(
+              'document.querySelector("#settingsShadersSelected").hasAttribute("data-saved")',
+            ),
+          "focus refresh",
+        );
+        assert(
+          await evaluate(
+            "window.qaImported.isConnected && document.activeElement === window.qaImported",
+          ),
+        );
         await pick(jar, true);
         assert.match(
           await evaluate('document.querySelector(".workspace-status").textContent'),

@@ -345,14 +345,27 @@ export async function mountPreferences(home) {
     }
   });
   let localRequest = 0;
+  let renderedMods = [];
   async function refreshLocalMods() {
     const request = ++localRequest;
     const serverId = mods.dataset.serverId;
-    localMods.replaceChildren();
+    if (localMods.dataset.serverId !== serverId) {
+      localMods.dataset.serverId = serverId;
+      renderedMods = [];
+      localMods.replaceChildren();
+    }
     if (!serverId) return;
     try {
       const files = await invoke("list_arcade_local_mods", { serverId });
       if (request !== localRequest || mods.hidden || form.hidden) return;
+      // Returning from Explorer must not replace the checkbox receiving the first click.
+      if (
+        files.length === renderedMods.length &&
+        files.every((file, i) => file.filename === renderedMods[i].filename)
+      )
+        return;
+      renderedMods = files;
+      localMods.replaceChildren();
       for (const file of files) {
         const row = document.createElement("label");
         row.className = "settingsBaseMod settingsMod";
@@ -396,9 +409,12 @@ export async function mountPreferences(home) {
         localMods.append(row);
       }
     } catch (error) {
-      if (request === localRequest && !mods.hidden && !form.hidden)
+      if (request === localRequest && !mods.hidden && !form.hidden) {
+        renderedMods = [];
+        localMods.replaceChildren();
         status.textContent =
           typeof error === "string" ? error : "No se pudieron leer los mods locales.";
+      }
     }
   }
   const refreshMods = () => {
