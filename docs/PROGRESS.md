@@ -1,11 +1,20 @@
 # Seguimiento
 
-### Bloque 6 · Windows: preparación del candidato (en curso)
+### Bloques 6 y 7 · Candidato Windows, instalación y actualización
+
+- `7831bc2` limita los reintentos al error 5 de Windows al reemplazar atómicamente un archivo (cuatro esperas de 10 ms). Se reprodujo en el reemplazo de ajustes y de su respaldo, sin identificar qué bloqueó el archivo. Una denegación persistente conserva el original y devuelve error. Pasaron 98 pruebas Rust, 4 omitidas, Clippy estricto y 12 repeticiones de concurrencia. Evidencia: `.atl/block6-06428ee/{postfix,stress*,clippy}.log`.
+- Desde NSIS x64 aislado, la prueba con RAM automática restauró un objeto faltante del índice 17 con su SHA-1 exacto y conservó el hash de los ajustes. El paquete optimizado posterior con el cambio de `7831bc2` (versión local `0.0.1`, 18 892 193 bytes, firma de QA) actualizó la instalación sin alterar los ajustes. Con RAM manual 6144/8192 MiB abrió Minecraft y cerró limpiamente. El inicio interactivo desde Cuenta volvió del navegador y actualizó el índice de cuentas. Evidencias saneadas: `.atl/block6-06428ee/installed-live/`, `.atl/b7/live-manual/` y `.atl/b7/oauth-result.txt`.
+- Con directorio de juego inicialmente vacío y RAM automática, el primer intento volvió a Inicio antes de abrir Java (1601 archivos presentes; causa no determinada). Al pulsar Jugar de nuevo en el mismo directorio se completó la preparación, abrió Minecraft con NeoForge y 97 mods, excluyó Dynamic FPS y cerró limpiamente. Se restauraron los ajustes de QA. Esto demuestra recuperación al reintentar, no una descarga inicial sin interrupciones ni un reintento automático. Evidencia: `.atl/b7/live-fresh/`.
+- Desde otra instalación aislada pasaron las cuatro pruebas WebView2 de ajustes (sin respaldo, rechazo, restauración, restablecimiento). Con los manifiestos estáticos pasaron también selección de canal estable, reinicio y versión preliminar instalada. Evidencia: `.atl/b7qa/.atl/{recovery,channels,channels-preview}/`.
+- `f28f281` ensayó dos rutas con frontend normal, manifiestos `windows-x86_64` y firmas desechables: estable `0.0.0 → 0.0.1 → 0.0.2` y preliminar `0.0.0 → 0.0.1-1 → 0.0.2`. Ambas rechazaron el archivo sin firma y la degradación directa y por canal. La recuperación reconstruyó `e9a64ed` con versión superior. Tras cada reapertura coincidieron los hashes de ajustes, cuenta sintética y opciones. Evidencia: `.atl/b7qa/.atl/updater-99b2f8e9496b` y `updater-9dd05693279d`.
+- `ebb7c6c` incorpora [preparación protegida del borrador Windows](WINDOWS_RELEASE.md). Pasaron `node tests/windows-release.test.mjs` y la generación local de `latest.json` contra el NSIS y la firma de QA, sin carga remota. No se habilitaron Actions ni se publicaron versiones. La firma de producción y los canales HTTPS públicos requieren el entorno protegido, versión aprobada y autorización de publicación; la prueba local no los acredita.
+
+### Bloque 6 · Verificación inicial
 
 - Exportación de `06428ee` sin borradores locales. Pasaron `npm run check`, `npm run build` y el build Tauri `--debug --no-bundle -- --locked` con la entrada normal y la identidad aislada `com.mcsquad.launcher.qa-arcade-live`. Evidencia local: `.atl/block6-06428ee/`.
 - `cargo test --locked` falló inicialmente en `settings::tests::recovery_and_writes_are_serialized` (Windows, acceso denegado al guardar, `settings.rs:567`). Pasaron cinco repeticiones aisladas y la suite completa posterior (97 correctas, 4 omitidas). Causa sin determinar; no se considera corregido.
 - Con el perfil QA autorizado y la sesión existente, el candidato `06428ee` renovó la sesión y abrió Minecraft con NeoForge sin autoconexión. Jugar quedó bloqueado durante la preparación. La lista excluyó Dynamic FPS y conservó 97 mods. Cierre normal confirmado por Arcade y el registro de NeoForge, sin Java hijo ni directorio de sesión residual. Se restauró el ajuste de Dynamic FPS. Evidencia: `.atl/block6-06428ee/live/`.
-- `tests/arcade-ipc-live.ps1` distingue la casilla de su etiqueta y comprueba el botón original aunque su texto cambie con la etapa. Pendientes: inicio OAuth interactivo desde cero, reparación con archivos faltantes y revisión del fallo intermitente. Instalador y actualización firmada de producción: bloque 7.
+- `d0c4f5f`: `tests/arcade-ipc-live.ps1` distingue la casilla de su etiqueta y comprueba el botón original aunque su texto cambie con la etapa. Las pruebas posteriores se registran arriba.
 
 ## Relevo vigente · port original, no reconstrucción
 
