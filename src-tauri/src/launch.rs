@@ -68,14 +68,15 @@ impl NeoForgeLaunchPlan {
         .wait()
     }
 
-    /// Notify the caller after Java starts, while retaining all launch files until exit.
+    /// When capture is enabled the callback must drain stdout concurrently until Java exits.
     pub fn run_with_started(
         &self,
         runtime: &JavaRuntime,
         instance: &Path,
         staging: &LaunchStaging,
         game_args: &GameArguments,
-        started: impl FnOnce(),
+        capture_output: bool,
+        started: impl FnOnce(Option<std::process::ChildStdout>),
     ) -> io::Result<ExitStatus> {
         JavaInvocation::new(
             &runtime.executable,
@@ -84,7 +85,7 @@ impl NeoForgeLaunchPlan {
             &self.jvm,
             game_args,
         )?
-        .wait_with_started(staging.child_input()?, started)
+        .wait_with_started(staging.child_input()?, capture_output, started)
     }
 }
 
@@ -608,11 +609,15 @@ impl JavaInvocation {
     fn wait_with_started(
         mut self,
         lease: fs::File,
-        started: impl FnOnce(),
+        capture_output: bool,
+        started: impl FnOnce(Option<std::process::ChildStdout>),
     ) -> io::Result<ExitStatus> {
         self.command.stdin(Stdio::from(lease));
+        if capture_output {
+            self.command.stdout(Stdio::piped());
+        }
         let mut child = self.command.spawn()?;
-        started();
+        started(child.stdout.take());
         child.wait()
     }
 }
@@ -1093,6 +1098,47 @@ mod tests {
         drop(file);
         assert!(argument_file(root.path(), [&"embedded\nnewline".to_string()]).is_err());
         assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    #[ignore = "requires MCSQUAD_TEST_JAVA pointing to an installed JDK"]
+    fn forwards_java_output_only_when_requested() {
+        let root = tempfile::tempdir().unwrap();
+        let java = std::env::var_os("MCSQUAD_TEST_JAVA").unwrap();
+        fs::write(
+            root.path().join("Output.java"),
+            r#"class Output {
+                public static void main(String[] args) {
+                    System.out.print("x".repeat(262144));
+                    System.out.println("[INFO]: Sound engine started");
+                }
+            }"#,
+        )
+        .unwrap();
+        for capture in [false, true] {
+            let staging = LaunchStaging::new(root.path()).unwrap();
+            let invocation = JavaInvocation::new(
+                Path::new(&java),
+                root.path(),
+                staging.path(),
+                &["Output.java".into()],
+                &GameArguments(vec![]),
+            )
+            .unwrap();
+            let mut reader = None;
+            let status = invocation
+                .wait_with_started(staging.child_input().unwrap(), capture, |output| {
+                    assert_eq!(output.is_some(), capture);
+                    reader = output
+                        .map(|pipe| std::thread::spawn(move || io::read_to_string(pipe).unwrap()));
+                })
+                .unwrap();
+            assert!(status.success());
+            if let Some(reader) = reader {
+                let text = reader.join().unwrap();
+                assert!(text.len() > 262144 && text.trim_end().ends_with("Sound engine started"));
+            }
+        }
     }
 
     #[test]

@@ -168,7 +168,7 @@ mod tests {
                 &args,
             )
             .unwrap()
-            .wait_with_started(staging.child_input().unwrap(), || {})
+            .wait_with_started(staging.child_input().unwrap(), false, |_| {})
             .unwrap();
             return;
         }

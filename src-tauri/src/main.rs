@@ -521,6 +521,7 @@ fn run_launch(
             prepared.launch.mods.as_ref(),
         )
         .map_err(|_| "No se pudieron preparar los argumentos de Minecraft.")?;
+    let discord = discord::configure(distribution, server, identity.username);
     drop(session);
     if !cancel.begin_start() {
         return Err(detached::CANCELLED);
@@ -534,9 +535,12 @@ fn run_launch(
             &prepared.game.instance,
             &staging,
             &args,
-            || {
+            discord.is_some(),
+            |output| {
                 progress(LaunchPhase::Running.into());
-                presence = discord::start(distribution, server);
+                if let (Some(config), Some(output)) = (discord, output) {
+                    presence = config.start(output);
+                }
             },
         )
         .map_err(|_| "No se pudo iniciar Java.")?;
