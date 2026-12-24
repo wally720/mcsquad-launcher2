@@ -265,7 +265,7 @@ body:has(.arcade:not([hidden])) .titlebar {
   text-transform: uppercase;
 }
 
-.arcade-server-picker label span {
+.arcade-server-picker label span[aria-hidden] {
   margin-left: 5px;
   padding-left: 6px;
   border-left: 1px solid #99bbd5;
@@ -622,6 +622,12 @@ body:has(.arcade:not([hidden])) .titlebar {
   font:
     600 13px / 18px system-ui,
     sans-serif;
+}
+
+#settings-recovery .close-button {
+  width: auto;
+  padding: 4px 10px;
+  margin: 4px;
 }
 
 .close-button:not(:disabled):hover {

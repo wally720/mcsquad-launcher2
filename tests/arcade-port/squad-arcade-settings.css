@@ -323,7 +323,7 @@
 }
 
 #settingsContainer.is-squad-settings-ready #settingsContainerRight::before {
-    content: 'CANAL TECNICO // CONFIGURACION';
+    content: var(--badge-settings);
     position: absolute;
     z-index: 3;
     top: 14px;
@@ -375,7 +375,7 @@
 }
 
 #settingsContainer.is-squad-settings-ready .settingsTabHeader::after {
-    content: 'NODO DE SERVICIO';
+    content: var(--badge-service);
     position: absolute;
     top: 12px;
     right: 16px;

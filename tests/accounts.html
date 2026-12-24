@@ -5,6 +5,7 @@
   <output>Running…</output>
   <script type="module">
     import { showAccounts } from "../src/accounts.js";
+    import { language, localize } from "../src/i18n.js";
 
     const output = document.querySelector("output");
     const find = (id) => document.getElementById(id);
@@ -17,6 +18,7 @@
       const html = await (await fetch("../index.html")).text();
       const page = new DOMParser().parseFromString(html, "text/html");
       document.body.append(page.querySelector("#accounts"));
+      localize(document);
       const arcade = document.querySelector(".arcade");
       const themeDialog = find("theme-dialog");
       const themeButton = find("open-theme");
@@ -178,11 +180,18 @@
       play.click();
       finishGame();
       await tick();
-      assert(!play.disabled && status.textContent === "Minecraft se cerró.");
+      assert(
+        !play.disabled &&
+          status.textContent === (language === "en" ? "Minecraft closed." : "Minecraft se cerró."),
+      );
       play.click();
       finishGame(true);
       await tick();
-      assert(!play.disabled && status.textContent === "Minecraft se inició.");
+      assert(
+        !play.disabled &&
+          status.textContent ===
+            (language === "en" ? "Minecraft started." : "Minecraft se inició."),
+      );
 
       forget.click();
       await tick();

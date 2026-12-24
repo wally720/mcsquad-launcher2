@@ -11,6 +11,7 @@
       import arcade from "./index.html?raw";
       import frameMarkup from "./window-frame.html?raw";
       import { showAccounts } from "../../src/accounts.js";
+      import { language, localize } from "../../src/i18n.js";
       import { mountAccess } from "./access.js";
       import { mountLauncherLinks } from "./links.js";
       import { mountServerStatus } from "./server-status.js";
@@ -21,6 +22,10 @@
       import "./ipc.css";
 
       const result = document.querySelector("#result");
+      const english = language === "en";
+      const signInPrompt = english
+        ? "Complete sign-in in your browser."
+        : "Completa el inicio de sesión en el navegador.";
       window.addEventListener("error", ({ message }) => {
         result.textContent = `FAIL: ${message}`;
       });
@@ -47,7 +52,8 @@
       assert(track.getAttribute("aria-valuenow") === "42", "Shows measured file verification");
       progress.update({ phase: "session", percent: null });
       assert(
-        launchDetail.textContent.includes("sesión") && !track.hasAttribute("aria-valuenow"),
+        launchDetail.textContent.includes(english ? "session" : "sesión") &&
+          !track.hasAttribute("aria-valuenow"),
         "Session progress is indeterminate",
       );
       progress.update({ phase: "running", percent: null });
@@ -83,11 +89,11 @@
       const players = statusHome.root.querySelector("[data-sa-players]");
       statusHome.renderServer({ id: "old" });
       statusHome.renderServer({ id: "current" });
-      assert(status.textContent === "Comprobando", "Shows pending status");
+      assert(status.textContent === (english ? "Checking" : "Comprobando"), "Shows pending status");
       replies.get("current")({ online: 0, max: 20 });
       await new Promise((resolve) => setTimeout(resolve, 0));
       assert(
-        status.textContent === "En línea" && players.textContent === "0/20",
+        status.textContent === (english ? "Online" : "En línea") && players.textContent === "0/20",
         "Zero players is online",
       );
       replies.get("old")({ online: 13, max: 20 });
@@ -97,11 +103,15 @@
       replies.get("offline")(null);
       await new Promise((resolve) => setTimeout(resolve, 0));
       assert(
-        status.textContent === "Sin conexión" && players.textContent === "--",
+        status.textContent === (english ? "Offline" : "Sin conexión") &&
+          players.textContent === "--",
         "Clears count offline",
       );
       statusHome.renderServer(null);
-      assert(status.textContent === "Sin servidor", "Clears status without a server");
+      assert(
+        status.textContent === (english ? "No server" : "Sin servidor"),
+        "Clears status without a server",
+      );
 
       const main = new DOMParser().parseFromString(shell, "text/html").querySelector("main");
       const frame = new DOMParser()
@@ -110,6 +120,7 @@
       document.body.classList.add("port-ipc");
       document.body.prepend(frame);
       result.after(main);
+      localize(document);
       result.hidden = true;
       $("#startup-status").hidden = false;
       $(".startup-error").hidden = true;
@@ -196,7 +207,7 @@
       );
       assert(document.activeElement === cancel, "Cancel receives focus while waiting");
       assert(
-        cancelDescription === "Completa el inicio de sesión en el navegador.",
+        cancelDescription === signInPrompt,
         "Cancel already describes the current operation when focused",
       );
       if (location.hash === "#capture-wait") {
@@ -207,7 +218,8 @@
       assert(cancelRequests === 1, "Escape and pressing Cancel cannot send duplicate requests");
       assert(document.activeElement === cancel, "Requesting cancellation preserves focus");
       assert(
-        $("#account-status").textContent === "Cancelando el inicio de sesión…",
+        $("#account-status").textContent ===
+          (english ? "Cancelling sign-in…" : "Cancelando el inicio de sesión…"),
         "The pending cancellation is announced",
       );
       rejectCancel("La cancelación falló.");
@@ -224,7 +236,8 @@
         "Focus returns to Microsoft",
       );
       assert(
-        $("#account-status").textContent === "Se canceló el inicio de sesión.",
+        $("#account-status").textContent ===
+          (english ? "Sign-in was canceled." : "Se canceló el inicio de sesión."),
         "Cancellation is announced",
       );
       $("#open-saved-accounts").click();
@@ -237,7 +250,7 @@
       rejectLateCancel("Resultado del intento anterior");
       await new Promise((resolve) => setTimeout(resolve, 0));
       assert(
-        $("#account-status").textContent === "Completa el inicio de sesión en el navegador.",
+        $("#account-status").textContent === signInPrompt,
         "Late cancellation cannot replace the new sign-in state",
       );
       escapeSignIn();

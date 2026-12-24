@@ -1,4 +1,5 @@
 import shell from "../../index.html?raw";
+import { localize } from "../../src/i18n.js";
 import { startLauncher } from "../../src/startup.js";
 import { mountAccess } from "./access.js";
 import { mountPreferences } from "./preferences.js";
@@ -30,7 +31,8 @@ export async function mountIpcHome(home) {
   document.querySelector("main").replaceWith(page.querySelector("main"));
   document.body.classList.add("port-ipc");
   document.querySelector('#startup-status > [role="status"]').outerHTML = startupMarkup;
+  localize(document);
   mountAccess(home);
-  await mountPreferences(home);
+  home.prepare = () => mountPreferences(home);
   startLauncher(home);
 }

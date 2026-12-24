@@ -1,11 +1,12 @@
 import * as anime from "animejs";
+import { localize, t } from "../../src/i18n.js";
 
 const INTRO_DURATION = 3600;
 const INTRO_TIMEOUT = 4000;
-const EXIT_DURATION = 999;
 const EXIT_TIMEOUT = 1250;
 
 export function createIntro(root, onContinue, saveOptOut) {
+  localize(root);
   const get = (selector) => root.querySelector(selector);
   const getAll = (selector) => root.querySelectorAll(selector);
   const skipButton = get("[data-sai-skip]");
@@ -283,22 +284,18 @@ export function createIntro(root, onContinue, saveOptOut) {
   function updateRuntimeState() {
     if (runtimeReady) {
       root.removeAttribute("data-waiting");
-      status.textContent = "LAUNCHER LISTO";
+      status.textContent = t("intro.ready");
       const wasDisabled = continueButton.disabled;
       continueButton.disabled = !finalShown || transitioning;
       if (wasDisabled && !continueButton.disabled && !exitRequested && !userMovedFocus) {
         continueButton.focus();
       }
-      liveRegion.textContent = finalShown
-        ? "Introduccion completada. Puedes continuar."
-        : "Launcher preparado.";
+      liveRegion.textContent = finalShown ? t("intro.finished") : t("intro.prepared");
     } else {
       root.setAttribute("data-waiting", "");
-      status.textContent = "PREPARANDO LAUNCHER...";
+      status.textContent = t("intro.loading");
       continueButton.disabled = true;
-      liveRegion.textContent = finalShown
-        ? "Introduccion completada. Preparando launcher."
-        : "Preparando launcher.";
+      liveRegion.textContent = finalShown ? t("intro.wait") : t("intro.preparing");
     }
   }
 

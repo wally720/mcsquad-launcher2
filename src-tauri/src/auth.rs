@@ -150,22 +150,35 @@ impl MicrosoftLogin {
             let outcome = read_callback_request_line(&mut socket, limit)
                 .map(|line| callback(&line, self.redirect.url(), &self.state))
                 .unwrap_or(Callback::Ignore);
+            use crate::language::native_text;
             let (status, body) = match outcome {
                 Callback::Code(_) => (
                     "200 OK",
-                    "¡Ya casi estás en MCSquad Arcade!\n\nRecibimos la respuesta de Microsoft. Podés cerrar esta pestaña y volver al launcher para terminar de iniciar sesión.",
+                    native_text(
+                        "¡Ya casi estás en MCSquad Arcade!\n\nRecibimos la respuesta de Microsoft. Podés cerrar esta pestaña y volver al launcher para terminar de iniciar sesión.",
+                        "You're almost in MCSquad Arcade!\n\nWe received Microsoft's response. Close this tab and return to the launcher to finish signing in.",
+                    ),
                 ),
                 Callback::Denied => (
                     "200 OK",
-                    "Se canceló el inicio de sesión. Podés cerrar esta pestaña y volver a MCSquad Arcade cuando quieras intentarlo de nuevo.",
+                    native_text(
+                        "Se canceló el inicio de sesión. Podés cerrar esta pestaña y volver a MCSquad Arcade cuando quieras intentarlo de nuevo.",
+                        "Sign-in was canceled. Close this tab and return to MCSquad Arcade when you're ready to try again.",
+                    ),
                 ),
                 Callback::Failed => (
                     "400 Bad Request",
-                    "Microsoft no concedió acceso. Volvé a MCSquad Arcade para intentarlo de nuevo.",
+                    native_text(
+                        "Microsoft no concedió acceso. Volvé a MCSquad Arcade para intentarlo de nuevo.",
+                        "Microsoft did not grant access. Return to MCSquad Arcade to try again.",
+                    ),
                 ),
                 Callback::Ignore => (
                     "400 Bad Request",
-                    "No pudimos reconocer esta respuesta. Volvé a MCSquad Arcade para iniciar sesión.",
+                    native_text(
+                        "No pudimos reconocer esta respuesta. Volvé a MCSquad Arcade para iniciar sesión.",
+                        "Unrecognized response. Return to MCSquad Arcade to sign in.",
+                    ),
                 ),
             };
             let _ = write!(
@@ -426,8 +439,13 @@ mod tests {
                     .lines()
                     .any(|line| line == format!("Content-Length: {}", body.len()))
             );
-            assert!(body.starts_with("¡Ya casi estás en MCSquad Arcade!"));
-            assert!(body.contains("terminar de iniciar sesión."));
+            if crate::language::system_language() == Some("en") {
+                assert!(body.starts_with("You're almost in MCSquad Arcade!"));
+                assert!(body.contains("finish signing in."));
+            } else {
+                assert!(body.starts_with("¡Ya casi estás en MCSquad Arcade!"));
+                assert!(body.contains("terminar de iniciar sesión."));
+            }
             assert_eq!(server.join().unwrap().unwrap().secret(), "synthetic");
         });
     }

@@ -43,6 +43,11 @@ struct StatusSample {
 }
 
 #[tauri::command]
+fn launcher_language() -> Option<&'static str> {
+    mcsquad_launcher::language::system_language()
+}
+
+#[tauri::command]
 fn check_arcade_settings(
     app: tauri::AppHandle,
     state: tauri::State<'_, LauncherState>,
@@ -655,6 +660,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            launcher_language,
             check_arcade_settings,
             reset_arcade_settings,
             initialize_launcher,

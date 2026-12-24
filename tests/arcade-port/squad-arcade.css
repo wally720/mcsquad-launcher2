@@ -399,12 +399,12 @@
     font-size: 12px;
 }
 
-.squad-arcade .sa-server-meta:not(.sa-server-versions) span {
+.squad-arcade .sa-server-meta:not(.sa-server-versions) > span {
     padding: 2px 7px;
     border: 1px solid var(--sa-panel);
 }
 
-.squad-arcade .sa-server-meta:not(.sa-server-versions) span:first-child {
+.squad-arcade .sa-server-meta:not(.sa-server-versions) > span:first-child {
     color: var(--sa-light);
     background: var(--sa-panel);
 }
@@ -540,7 +540,7 @@
     outline-color: var(--sa-ink);
 }
 
-.squad-arcade .sa-change-server span {
+.squad-arcade .sa-change-server span[aria-hidden] {
     width: 22px;
     height: 20px;
     display: grid;
@@ -675,7 +675,7 @@
     transform: translateX(5px) scale(1.04);
 }
 
-.squad-arcade .sa-change-server:hover span {
+.squad-arcade .sa-change-server:hover span[aria-hidden] {
     transform: translateX(3px);
 }
 
@@ -858,7 +858,7 @@
     transition-delay: 0s;
 }
 
-.squad-arcade .sa-change-server span {
+.squad-arcade .sa-change-server span[aria-hidden] {
     transition: transform .14s ease;
 }
 

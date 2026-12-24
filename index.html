@@ -3,34 +3,44 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>MCSquad Launcher Arcade</title>
+    <title data-i18n="shell.title"></title>
   </head>
   <body>
     <header class="titlebar" data-tauri-drag-region>
-      <span class="title" data-tauri-drag-region>MCSquad Launcher Arcade</span>
-      <div class="window-actions" aria-label="Controles de ventana">
-        <button type="button" id="minimize" aria-label="Minimizar">−</button>
-        <button type="button" id="maximize" aria-label="Maximizar o restaurar">□</button>
-        <button type="button" data-close aria-label="Cerrar ventana">×</button>
+      <span class="title" data-tauri-drag-region data-i18n="shell.title"></span>
+      <div class="window-actions" data-i18n-label="window.controls">
+        <button type="button" id="minimize" data-i18n-label="window.minimize">−</button>
+        <button type="button" id="maximize" data-i18n-label="window.toggle">□</button>
+        <button type="button" data-close data-i18n-label="window.close">×</button>
       </div>
     </header>
     <main>
       <section id="startup-status" class="startup-status" hidden>
-        <div role="status"><h1>Iniciando MCSquad Launcher…</h1></div>
+        <div role="status"><h1 data-i18n="shell.starting"></h1></div>
         <section id="accounts" aria-label="MCSquad Arcade" hidden>
           <div class="arcade" data-theme="overworld" hidden>
             <header class="arcade-header">
               <h2><span class="arcade-seal" aria-hidden="true">MS</span>MCSquad <b>Arcade</b></h2>
-              <nav aria-label="Navegación principal"><span aria-current="page">Inicio</span></nav>
-              <button type="button" id="open-theme" aria-haspopup="dialog">Tema</button>
+              <nav data-i18n-label="home.navigation">
+                <span aria-current="page" data-i18n="shell.home"></span>
+              </nav>
+              <button
+                type="button"
+                id="open-theme"
+                aria-haspopup="dialog"
+                data-i18n="shell.theme"
+              ></button>
             </header>
             <div class="arcade-stage">
               <article class="arcade-game" aria-labelledby="arcade-game-title">
                 <header class="arcade-cartridge">
-                  <div>Partida seleccionada <small id="arcade-server-id"></small></div>
+                  <div>
+                    <span data-i18n="shell.selected"></span> <small id="arcade-server-id"></small>
+                  </div>
                   <div class="arcade-server-picker">
                     <label for="arcade-server"
-                      >Cambiar servidor <span aria-hidden="true">↔</span></label
+                      ><span data-i18n="shell.change"></span>
+                      <span aria-hidden="true">↔</span></label
                     >
                     <select id="arcade-server" disabled></select>
                   </div>
@@ -38,9 +48,9 @@
                 <div class="arcade-game-interior">
                   <img class="arcade-server-art" src="/src/art/server.svg?no-inline" alt="" />
                   <div class="arcade-game-info">
-                    <h3 id="arcade-game-title">Servidor no disponible</h3>
-                    <p id="arcade-game-state">Estado sin consultar</p>
-                    <p id="arcade-game-unavailable">El servidor seleccionado no está disponible.</p>
+                    <h3 id="arcade-game-title" data-i18n="shell.unavailable"></h3>
+                    <p id="arcade-game-state" data-i18n="home.unchecked"></p>
+                    <p id="arcade-game-unavailable" data-i18n="shell.unavailableDetail"></p>
                     <p id="arcade-game-description" hidden></p>
                     <p id="arcade-game-versions" hidden></p>
                   </div>
@@ -52,17 +62,20 @@
                   <img src="/src/art/player.svg?no-inline" alt="" />
                 </div>
                 <button type="button" id="open-account" aria-haspopup="dialog">
-                  <small>Cuenta</small><strong id="arcade-player-name"></strong>
+                  <small data-i18n="shell.account"></small><strong id="arcade-player-name"></strong>
                 </button>
               </div>
               <button type="button" id="play" disabled>
                 <span class="arcade-play-icon" aria-hidden="true"></span>
-                <span>Jugar <small class="arcade-play-ready">Listo para iniciar</small></span>
+                <span
+                  ><span data-i18n="shell.play"></span>
+                  <small class="arcade-play-ready" data-i18n="home.ready"></small
+                ></span>
               </button>
             </div>
             <footer class="arcade-footer">
               <span>MCSquad Network</span>
-              <nav aria-label="Redes de MCSquad">
+              <nav data-i18n-label="shell.social">
                 <a
                   href="https://github.com/wally720/mcsquad"
                   target="_blank"
@@ -103,62 +116,80 @@
             </footer>
             <dialog id="theme-dialog" aria-labelledby="theme-title">
               <form method="dialog">
-                <h3 id="theme-title">Tema de la cabina</h3>
-                <label for="arcade-theme">Paleta</label>
+                <h3 id="theme-title" data-i18n="shell.cabinet"></h3>
+                <label for="arcade-theme" data-i18n="shell.palette"></label>
                 <select id="arcade-theme" autofocus>
                   <option value="overworld">Overworld Daybreak</option>
                   <option value="creeper">Creeper Circuit</option>
                   <option value="nether">Nether Forge</option>
                   <option value="ender">Ender Rift</option>
                 </select>
-                <button type="submit">Cerrar</button>
+                <button type="submit" data-i18n="shell.close"></button>
               </form>
             </dialog>
           </div>
           <div class="arcade-login" hidden>
             <h2>Squad Arcade</h2>
-            <button type="button" id="sign-in">Iniciar sesión con Microsoft</button>
-            <button type="button" id="open-saved-accounts" aria-haspopup="dialog" hidden>
-              Elegir una cuenta guardada
-            </button>
+            <button type="button" id="sign-in" data-i18n="shell.signIn"></button>
+            <button
+              type="button"
+              id="open-saved-accounts"
+              aria-haspopup="dialog"
+              hidden
+              data-i18n="shell.saved"
+            ></button>
           </div>
           <div id="account-feedback">
-            <button type="button" id="cancel-sign-in" hidden>Cancelar inicio de sesión</button>
+            <button type="button" id="cancel-sign-in" hidden data-i18n="shell.cancelLogin"></button>
             <p id="account-status" role="status"></p>
           </div>
           <dialog id="account-dialog" aria-labelledby="account-title">
             <form method="dialog">
-              <h3 id="account-title">Cuenta de jugador</h3>
+              <h3 id="account-title" data-i18n="shell.player"></h3>
               <div class="account-actions" hidden>
-                <label for="account">Cuenta activa</label>
+                <label for="account" data-i18n="shell.active"></label>
                 <select id="account"></select>
-                <button type="button" id="forget-account">Cerrar sesión local</button>
+                <button type="button" id="forget-account" data-i18n="shell.logout"></button>
               </div>
-              <button type="button" id="add-account">Añadir cuenta de Microsoft</button>
-              <button id="close-account-dialog" type="submit">Cerrar</button>
+              <button type="button" id="add-account" data-i18n="shell.add"></button>
+              <button id="close-account-dialog" type="submit" data-i18n="shell.close"></button>
             </form>
           </dialog>
         </section>
       </section>
       <section class="startup-error" aria-labelledby="error-heading">
-        <h1 id="error-heading">Error Fatal: No se Pudo Cargar el Índice de Distribución</h1>
-        <p id="error-diagnostic">
-          No se pudo establecer una conexión con nuestros servidores para descargar el índice de
-          distribución. No había copias locales disponibles para cargar.
-        </p>
-        <p>
-          El índice de distribución es un archivo esencial que proporciona la información más
-          reciente del servidor. El launcher no puede iniciar sin él. Asegúrate de estar conectado a
-          internet y reinicia la aplicación.
-        </p>
+        <h1 id="error-heading" data-i18n="shell.fatal"></h1>
+        <p id="error-diagnostic" data-i18n="shell.offline"></p>
+        <p data-i18n="shell.advice"></p>
         <button
           type="button"
           class="close-button"
           aria-describedby="error-heading error-diagnostic"
           data-close
-        >
-          Cerrar
-        </button>
+          data-i18n="shell.close"
+        ></button>
+      </section>
+      <section
+        id="settings-recovery"
+        class="startup-error"
+        aria-labelledby="recovery-heading"
+        hidden
+      >
+        <h1 id="recovery-heading"></h1>
+        <p id="recovery-detail"></p>
+        <button
+          type="button"
+          class="close-button"
+          data-close
+          data-i18n="shell.close"
+          aria-describedby="recovery-heading recovery-detail"
+        ></button>
+        <button
+          type="button"
+          class="close-button"
+          id="recovery-action"
+          aria-describedby="recovery-detail"
+        ></button>
       </section>
     </main>
     <script type="module" src="/src/main.js"></script>

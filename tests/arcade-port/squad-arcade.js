@@ -1,8 +1,10 @@
 import * as anime from "animejs";
+import { localize, t } from "../../src/i18n.js";
 import fixture from "../arcade-visual-fixture.txt?raw";
 import { setServerIcon } from "./server-icon.js";
 import { mountLaunchProgress } from "./launch-progress.js";
 
+localize(document);
 const root = document.querySelector("[data-squad-arcade]");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 const activeAnimations = new Map();
@@ -148,7 +150,7 @@ function syncThemeControls(theme) {
   getAll("[data-sa-theme]").forEach((option) => {
     option.setAttribute("aria-checked", String(option.dataset.saTheme === theme));
   });
-  themeTrigger.setAttribute("aria-label", `Cambiar tema. Tema actual: ${themes[theme]}`);
+  themeTrigger.setAttribute("aria-label", t("theme.current", { theme: themes[theme] }));
 }
 
 function applyTheme(theme, notify = true) {
@@ -161,7 +163,7 @@ function applyTheme(theme, notify = true) {
     runThemePulse();
   }
   if (notify) {
-    announce(`Tema aplicado: ${themes[sanitizedTheme]}.`);
+    announce(t("theme.applied", { theme: themes[sanitizedTheme] }));
   }
 }
 const scenario = new URLSearchParams(location.search).get("state");
@@ -179,18 +181,18 @@ const server =
       };
 
 function render() {
-  document.title += reducedMotion ? " · Movimiento reducido" : " · Movimiento normal";
+  document.title += ` · ${t(reducedMotion ? "home.reducedMotion" : "home.normalMotion")}`;
   versionLabel.textContent = "QA";
-  setText("[data-sa-server-id]", server?.id, "SIN SELECCIÓN");
-  setText("[data-sa-server-name]", server?.name.replace(/^AxiosMC/, "AXIOSMC"), "Sin servidor");
-  setText("[data-sa-server-description]", server?.description, "Elegí un servidor para jugar.");
+  setText("[data-sa-server-id]", server?.id, t("home.noSelection"));
+  setText("[data-sa-server-name]", server?.name.replace(/^AxiosMC/, "AXIOSMC"), t("home.noServer"));
+  setText("[data-sa-server-description]", server?.description, t("home.choose"));
   setText("[data-sa-minecraft-version]", server?.minecraftVersion);
   setText("[data-sa-pack-version]", server?.version);
-  setText("[data-sa-status]", server ? "En línea" : "Sin servidor");
+  setText("[data-sa-status]", t(server ? "home.online" : "home.noServer"));
   setText("[data-sa-players]", server ? "0/20" : null);
-  setText("[data-sa-account-name]", signedOut ? null : "ArcadeQA", "Sin cuenta");
+  setText("[data-sa-account-name]", signedOut ? null : "ArcadeQA", t("home.noAccount"));
   playButton.disabled = signedOut || !server;
-  playReadyDetail.textContent = playButton.disabled ? "Esperando servidor" : "Listo para iniciar";
+  playReadyDetail.textContent = t(playButton.disabled ? "home.waitServer" : "home.ready");
   document.querySelector("#signed-out").hidden = !signedOut;
   root.hidden = signedOut;
 }
@@ -211,7 +213,7 @@ getAll("[data-sa-theme]").forEach((option) => {
     try {
       applyTheme(await saveTheme(theme));
     } catch {
-      announce("No se pudo guardar el tema.");
+      announce(t("theme.failed"));
     } finally {
       savingTheme = false;
     }
@@ -257,18 +259,18 @@ if (import.meta.env.MODE === "arcade-ipc") {
     },
     renderServer(server) {
       setServerIcon(get("[data-sa-server-icon]"), server?.icon);
-      setText("[data-sa-server-id]", server?.id, "SIN SELECCIÓN");
-      setText("[data-sa-server-name]", server?.name, "Sin servidor");
-      setText("[data-sa-server-description]", server?.description, "Elegí un servidor para jugar.");
+      setText("[data-sa-server-id]", server?.id, t("home.noSelection"));
+      setText("[data-sa-server-name]", server?.name, t("home.noServer"));
+      setText("[data-sa-server-description]", server?.description, t("home.choose"));
       setText("[data-sa-minecraft-version]", server?.minecraftVersion);
       setText("[data-sa-pack-version]", server?.version);
-      setText("[data-sa-status]", server ? "Estado sin consultar" : "Sin servidor");
+      setText("[data-sa-status]", t(server ? "home.unchecked" : "home.noServer"));
       setText("[data-sa-players]", null);
-      playReadyDetail.textContent = server ? "Listo para iniciar" : "Esperando servidor";
+      playReadyDetail.textContent = t(server ? "home.ready" : "home.waitServer");
       this.renderModules?.(server);
     },
     renderAccount(name) {
-      setText("[data-sa-account-name]", name, "Sin cuenta");
+      setText("[data-sa-account-name]", name, t("home.noAccount"));
     },
     showLaunchProgress: launchProgress.update,
     bindLaunchCancellation(callback) {
@@ -290,7 +292,7 @@ if (import.meta.env.MODE === "arcade-ipc") {
 } else {
   playButton.addEventListener("click", () => {
     runPlayImpact();
-    announce("Jugar simulado. No se inició Minecraft.");
+    announce(t("home.simulated"));
   });
   render();
   if (!signedOut) runEntrance();

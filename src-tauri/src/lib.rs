@@ -3,6 +3,7 @@ pub mod auth;
 pub mod distribution;
 pub mod downloads;
 pub mod java;
+pub mod language;
 pub mod launch;
 pub mod layout;
 pub mod local_mods;

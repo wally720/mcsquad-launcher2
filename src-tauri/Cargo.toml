@@ -29,7 +29,7 @@ zip = { version = "9.10.0", default-features = false, features = ["deflate-flate
 keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
 tauri-plugin-dialog = { version = "=2.9.0", default-features = false }
 tauri-plugin-updater = { version = "=2.11.0", default-features = false, features = ["rustls-tls", "system-proxy"] }
-windows = { version = "=0.62.2", features = ["Win32_System_Com", "Win32_UI_Shell"] }
+windows = { version = "=0.62.2", features = ["Win32_Globalization", "Win32_System_Com", "Win32_UI_Shell"] }
 windows-sys = { version = "=0.61.2", features = ["Win32_System_SystemInformation", "Win32_Storage_FileSystem"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

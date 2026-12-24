@@ -1,16 +1,16 @@
 <header class="titlebar arcade-frame" data-tauri-drag-region>
-  <span class="title" data-tauri-drag-region>MCSquad Launcher Arcade</span>
-  <div class="window-actions" role="group" aria-label="Controles de ventana">
-    <button type="button" id="minimize" aria-label="Minimizar">
+  <span class="title" data-tauri-drag-region data-i18n="shell.title"></span>
+  <div class="window-actions" role="group" data-i18n-label="window.controls">
+    <button type="button" id="minimize" data-i18n-label="window.minimize">
       <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 9.5h8" /></svg>
     </button>
-    <button type="button" id="maximize" data-arcade-maximize aria-label="Maximizar">
+    <button type="button" id="maximize" data-arcade-maximize data-i18n-label="window.maximize">
       <svg viewBox="0 0 12 12" aria-hidden="true">
         <path class="arcade-frame-maximize" d="M2.5 2.5h7v7h-7z" />
         <path class="arcade-frame-restore" d="M4.5 4.5v-2h5v5h-2m-5-3h5v5h-5z" />
       </svg>
     </button>
-    <button type="button" data-close aria-label="Cerrar ventana">
+    <button type="button" data-close data-i18n-label="window.close">
       <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.5 2.5 7 7m0-7-7 7" /></svg>
     </button>
   </div>

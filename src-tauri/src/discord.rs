@@ -15,11 +15,18 @@ enum Phase {
 
 impl Phase {
     fn details(self) -> &'static str {
+        use mcsquad_launcher::language::native_text;
         match self {
-            Self::Waiting => "Esperando al Cliente...",
-            Self::Loading => "Cargando el juego...",
-            Self::Exploring => "¡Explorando un mundo sin fin de posibilidades!",
-            Self::Joined => "¡En una aventura inolvidable!",
+            Self::Waiting => native_text("Esperando al Cliente...", "Waiting for the client..."),
+            Self::Loading => native_text("Cargando el juego...", "Loading the game..."),
+            Self::Exploring => native_text(
+                "¡Explorando un mundo sin fin de posibilidades!",
+                "Exploring a world of endless possibilities!",
+            ),
+            Self::Joined => native_text(
+                "¡En una aventura inolvidable!",
+                "On an unforgettable adventure!",
+            ),
         }
     }
 }

@@ -21,7 +21,7 @@
 }
 
 #settingsContainer.is-squad-settings-ready #settingsTabMods.sa-module-bay .sa-equipment-server::before {
-    content: 'SERVIDOR ACTIVO';
+    content: var(--badge-active);
     position: absolute;
     top: 8px;
     right: 14px;
@@ -270,7 +270,7 @@
 }
 
 #settingsContainer.is-squad-settings-ready #settingsTabMods.sa-module-bay #settingsDropinFileSystemButton::after {
-    content: 'CARPETA // DROP';
+    content: var(--badge-drop);
     position: absolute;
     top: 10px;
     right: 12px;
@@ -389,7 +389,7 @@
 }
 
 #settingsContainer.is-squad-settings-ready #settingsTabMods.sa-module-bay.is-squad-mods-ready label[reqmod]::after {
-    content: 'REQUERIDO';
+    content: var(--badge-required);
     position: absolute;
     top: 4px;
     right: 0;
@@ -432,17 +432,17 @@
 }
 
 #settingsContainer.is-squad-settings-ready #settingsTabMods.sa-module-bay.is-squad-mods-ready #settingsReqModsContent:empty::after {
-    content: 'SIN MÓDULOS REQUERIDOS';
+    content: var(--badge-noRequired);
     pointer-events: none;
 }
 
 #settingsContainer.is-squad-settings-ready #settingsTabMods.sa-module-bay.is-squad-mods-ready #settingsOptModsContent:empty::after {
-    content: 'SIN MÓDULOS OPCIONALES';
+    content: var(--badge-noOptional);
     pointer-events: none;
 }
 
 #settingsContainer.is-squad-settings-ready #settingsTabMods.sa-module-bay.is-squad-mods-ready #settingsDropinModsContent:empty::after {
-    content: 'SIN ARCHIVOS EXTERNOS';
+    content: var(--badge-noFiles);
     pointer-events: none;
 }
 

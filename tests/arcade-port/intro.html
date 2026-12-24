@@ -6,7 +6,7 @@
     <div class="sai-vignette"></div>
   </div>
 
-  <button class="sai-skip" type="button" data-sai-skip>SALTAR ESTA VEZ</button>
+  <button class="sai-skip" type="button" data-sai-skip data-i18n="intro.skip"></button>
 
   <div class="sai-lockup" aria-labelledby="saiTitle">
     <div class="sai-stage" aria-hidden="true">
@@ -67,15 +67,15 @@
 
     <div class="sai-seal-wrap" data-sai-logo>
       <span class="sai-seal-halo"></span>
-      <img class="sai-seal" src="assets/images/SealCircle.png" alt="Emblema de MCSquad Arcade" />
+      <img class="sai-seal" src="assets/images/SealCircle.png" data-i18n-alt="intro.seal" />
     </div>
     <div class="sai-copy">
-      <p class="sai-eyebrow">TORRE DE INVOCACION // ENLACE ESTABLE</p>
+      <p class="sai-eyebrow" data-i18n="intro.link"></p>
       <h1 id="saiTitle">MCSQUAD <span>ARCADE</span></h1>
-      <p class="sai-tagline">CUATRO MUNDOS. UNA SQUAD.</p>
+      <p class="sai-tagline" data-i18n="intro.tagline"></p>
     </div>
     <div class="sai-actions">
-      <p class="sai-runtime-status sai-final-control" data-sai-status>PREPARANDO LAUNCHER...</p>
+      <p class="sai-runtime-status sai-final-control" data-sai-status data-i18n="intro.loading"></p>
       <button
         id="welcomeButton"
         class="sai-continue sai-final-control"
@@ -83,7 +83,7 @@
         data-sai-continue
         disabled
       >
-        <span class="sai-continue-label">CONTINUAR</span>
+        <span class="sai-continue-label" data-i18n="intro.continue"></span>
         <span class="sai-continue-arrow" aria-hidden="true">&#9654;</span>
       </button>
     </div>
@@ -91,7 +91,7 @@
 
   <label class="sai-opt-out" hidden>
     <input type="checkbox" data-sai-opt-out />
-    <span>No volver a mostrar esta introducción</span>
+    <span data-i18n="intro.hide"></span>
   </label>
   <p class="sai-live" aria-live="polite" aria-atomic="true" data-sai-live></p>
 </div>
