@@ -23,7 +23,7 @@ body {
   grid-template-rows: 22px 1fr;
   color: white;
   font-family: system-ui, sans-serif;
-  background: #102643 url("./assets/images/backgrounds/0.jpg") center / cover no-repeat;
+  background: #102643 var(--arcade-background, none) center / cover no-repeat;
 }
 
 .titlebar {

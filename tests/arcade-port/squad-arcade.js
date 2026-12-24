@@ -4,6 +4,16 @@ import fixture from "../arcade-visual-fixture.txt?raw";
 import { setServerIcon } from "./server-icon.js";
 import { mountLaunchProgress } from "./launch-progress.js";
 
+const backgrounds = Object.values(
+  import.meta.glob("./assets/images/backgrounds/*.jpg", {
+    eager: true,
+    query: "?url",
+    import: "default",
+  }),
+);
+const background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
+document.body.style.setProperty("--arcade-background", `url("${background}")`);
+
 localize(document);
 const root = document.querySelector("[data-squad-arcade]");
 const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");

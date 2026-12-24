@@ -1364,6 +1364,15 @@ async function captureSuite(state) {
         const version = tauri.version ?? cargo.match(/^version = "(.*)"$/m)?.[1];
         assert(version);
         const colors = new Set();
+        const getBackdrop = () => evaluate("getComputedStyle(document.body).backgroundImage");
+        const backdrop = await getBackdrop();
+        assert.match(backdrop, /url\(".*\.jpg"\)/);
+        assert(await evaluate(`(async () => {
+          const image = new Image();
+          image.src = ${JSON.stringify(backdrop.slice(5, -2))};
+          await image.decode();
+          return image.naturalWidth > 0;
+        })()`));
         assert.equal(await selected(), "overworld");
         for (const theme of ["creeper", "ender", "overworld", "nether"]) {
           const previous = await selected();
@@ -1371,6 +1380,7 @@ async function captureSuite(state) {
           assert.equal(await evaluate("document.activeElement.dataset.saTheme"), previous);
           await click(`[data-sa-theme="${theme}"]`);
           await until(async () => (await selected()) === theme, `selected ${theme}`);
+          assert.equal(await getBackdrop(), backdrop, "Changing themes keeps the startup background");
           colors.add(
             await evaluate(
               'getComputedStyle(document.querySelector(".squad-arcade")).getPropertyValue("--sa-primary")',
