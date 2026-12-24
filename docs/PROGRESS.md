@@ -2,6 +2,11 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### MOD-02 — Papelera de Windows
+
+- `52cec63`: [retirada recuperable de mods locales](UI05_P4_VISUAL.md#papelera-de-mods-locales). Pasaron dos pruebas Rust de mods (incluidos rechazos de archivo gestionado, ruta relativa externa, directorio, extensión incorrecta y nombre ausente), formato, Clippy estricto, comprobaciones web de los tres archivos modificados, build con lock y WebView2 `picker` con reinicio. Pendiente: volumen sin papelera.
+- **Siguiente:** JAVA-02, solo cálculo automático. En `bb83228:configmanager.js`, `resolveSelectedRAM` usa la recomendación del servidor o 4/3/2 GiB según RAM física; `main.rs:447` pasa `None` sin perfil. Revisar los límites de seguridad antes de aplicar la equivalencia. La configuración manual ya existe.
+
 ### CFG-03 y UPD-02 — Actualizaciones preliminares
 
 - `c0947a5`: [preferencia persistente y selección de versiones](UI05_IPC_QA.md#versiones-preliminares-en-windows) en Arcade. El canal adicional es opcional y se configura en la compilación. Se vuelve a comprobar la política al instalar. No se habilitaron canales públicos.

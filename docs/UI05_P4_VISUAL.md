@@ -53,6 +53,12 @@ npm run tauri -- build --debug --no-bundle --config .atl/workspace-run.conf.json
 node tests/arcade-p4-visual.mjs .atl/arcade-workspace-comparison -workspace-nuevo workspace
 ```
 
+## Papelera de mods locales
+
+`52cec63` recupera la acción de `bb83228:settings.js:864` y `dropinmodutil.js:98–100`. Tras confirmar, Rust reserva el juego y vuelve a buscar el nombre exacto en la lista local del servidor seleccionado. Usa [ITransferSource::RecycleItem](https://learn.microsoft.com/windows/win32/api/shobjidl_core/nf-shobjidl_core-itransfersource-recycleitem) sin alternativa de borrado. `windows` 0.62.2 (MIT o Apache-2.0) ya estaba en el lockfile.
+
+En WebView2, `node tests/arcade-p4-visual.mjs .atl/recycle2-dc0744a -recycle2-dc0744a picker` simuló las respuestas a la confirmación. Cancelar y mantener `game.lock` ocupado conservaron la copia desactivada. Al confirmar sin bloqueo, desapareció de la lista y del disco de la instancia. El SHA-256 del archivo en la papelera, filtrado por carpeta de origen del perfil de prueba, coincidió con el JAR sintético original. Repetir con un sufijo nuevo en el build y el comando. No se vacía la papelera.
+
 ## Importar un JAR en Windows
 
 `db592c5`: el panel de Mods Adicionales mantiene la apertura de carpeta de `bb83228:app/settings.ejs` y añade una acción de importación en el texto de ayuda. El usuario elige el archivo con Tauri Dialog; el renderer no proporciona rutas. Rust verifica que el archivo sea regular, tenga extensión JAR y contenga la ruta de un descriptor de NeoForge o Forge. No extrae ni ejecuta el contenido. Se copia como `.jar.disabled` en la instancia activa; la activación es independiente.
