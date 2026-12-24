@@ -94,7 +94,16 @@ El build integrado repitió los dos fallos reales con la suite `errors`: Cerrar 
 `d4f5cc4`: usa las propiedades `shaderPack` y `enableShaders` del [contrato de Iris 1.21.1](https://github.com/IrisShaders/Iris/blob/1.21.1/common/src/main/java/net/irisshaders/iris/config/IrisConfig.java). Ofrece ZIP y carpetas de shaders presentes en la instancia; no modifica los paquetes ni sobrescribe configuraciones gestionadas por Nebula. Se fija [`javaproperties 0.1.3`](https://crates.io/crates/javaproperties/0.1.3) (Apache-2.0, sin dependencias transitivas nuevas) para escapes y codificación Java. El build incluye sus archivos `LICENSE` y `NOTICE` como recursos de Tauri. Se preservan los demás valores, aunque el formato y los comentarios pueden normalizarse.
 
 - `node tests/arcade-p4-visual.mjs .atl/arcade-iris-comparison -iris1 workspace`: el fixture seleccionó un ZIP sintético, conservó `colorSpace`, restauró la selección al reiniciar y desactivó los shaders sin borrar el valor anterior. Cuenta/Ajustes/Mods conservaron la geometría de referencia.
-- La prueba Rust también verificó nombres Unicode y valores continuados, rechazó rutas externas y comprobó que una configuración perteneciente al catálogo no se modifica. No se abrió Minecraft ni se verificó que un shader real se renderice.
+- La prueba Rust también verificó nombres Unicode y valores continuados, rechazó rutas externas y comprobó que una configuración perteneciente al catálogo no se modifica. Esa prueba no abre Minecraft.
+
+### Renderizado real con Iris
+
+Build IPC de Windows de `c1d1c99`, Minecraft 1.21.1, NeoForge 21.1.248, Iris 1.8.14-beta.1 y cliente a 1280 × 720. Con el perfil de QA y sin autoconexión:
+
+1. En Mods, bajar hasta Shaderpacks y seleccionar **ComplementaryUnbound_r5.8.1.zip** del catálogo. Se observó «Selección guardada», `enableShaders=true` y el nombre exacto en `shaderPack`.
+2. Jugar, abrir un mundo local creativo y observar la escena sin HUD. El registro nuevo identificó Complementary y el perfil HIGH. Se creó la canalización de Overworld y se observaron reflejos en el agua, nubes e iluminación. Captura local: `.atl/live-mod-3612d76/iris/high.png`.
+3. Iris avisó que no pudo resolver `inPaleGarden` ni `endFlashFactor`. No se observó fallo de compilación ni desactivación del paquete. No se verificaron esos efectos concretos. La tecla O también está asignada a otros mods y abrió Inventory HUD; usar el selector del launcher.
+4. Cierre normal confirmado por el registro y sin sesión temporal restante. Se restauró `iris.properties` verificando SHA-256. El mundo `qairis2401` permanece solo en QA para repetir la escena. El intento con Bliss se interrumpió al perder el foco antes de seleccionarlo; no acredita su renderizado.
 
 ## Acerca de y Java
 
