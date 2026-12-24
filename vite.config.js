@@ -5,5 +5,8 @@ export default defineConfig({
     host: "127.0.0.1",
     port: 1420,
     strictPort: true,
+    watch: {
+      ignored: ["**/.atl/**", "**/src-tauri/target/**"],
+    },
   },
 });
