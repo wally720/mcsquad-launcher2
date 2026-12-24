@@ -606,6 +606,7 @@ export async function mountPreferences(home) {
       form.querySelector("#settingsAboutTitle").textContent = name;
       form.querySelector("#settingsAboutCurrentVersionValue").textContent = version;
       form.querySelector("#settingsUpdateVersionValue").textContent = version;
+      home.root.querySelector("[data-sa-version]").textContent = `v${version}`;
     },
     () => {
       form.querySelector("#settingsAboutCurrentVersionValue").textContent = t("prefs.unavailable");

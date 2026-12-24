@@ -2,14 +2,33 @@
   position: relative;
 }
 
+.port-ipc > .arcade-frame {
+  padding-left: 0;
+}
+
+/* Access already darkens the entire background, including the frame. */
+.port-ipc:has(#accounts:not([hidden]), .sai-intro:not([data-waiting])):not(
+    :has(.arcade-access:not([hidden]))
+  )
+  > .arcade-frame {
+  background-color: rgb(0 0 0 / 50%);
+}
+
 .arcade-frame .title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  letter-spacing: 0.5px;
 }
 
 .arcade-frame .window-actions {
   flex: none;
+}
+
+.arcade-frame .window-actions button {
+  display: grid;
+  width: 39px;
+  place-items: center;
 }
 
 .arcade-frame button svg {
@@ -17,7 +36,6 @@
   height: 12px;
   fill: none;
   stroke: currentColor;
-  vertical-align: middle;
 }
 
 .arcade-frame [data-maximized] .arcade-frame-maximize,
@@ -320,6 +338,22 @@
   inset: 22px 0 0;
   width: auto;
   height: auto;
+}
+
+/* Keep the reference's two-line brand even when its font isn't installed. */
+.port-ipc #saiTitle span {
+  display: block;
+}
+
+.port-ipc .sai-intro :is(.sai-eyebrow, .sai-tagline, .sai-runtime-status, .sai-skip),
+.port-ipc .sai-intro #welcomeButton.sai-continue {
+  font-family: "Avenir Medium", system-ui, sans-serif;
+}
+
+@media (width > 760px) and (height > 450px) {
+  .port-ipc .sai-intro #welcomeButton.sai-continue {
+    min-width: 190px;
+  }
 }
 
 .port-ipc main:has(.squad-arcade:not([hidden])) {

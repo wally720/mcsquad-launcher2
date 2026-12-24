@@ -29,7 +29,9 @@ assert(/^(?:-[a-z0-9-]+)?$/.test(suffix), "Invalid QA profile suffix");
 assert(
   [
     "all",
+    "intro",
     "access",
+    "themes",
     "server",
     "workspace",
     "errors",
@@ -206,7 +208,7 @@ async function captureSuite(state) {
       settings,
       state === "startup-rejected" || (suite === "settings-recovery" && state !== "unbacked")
         ? "[malformed"
-        : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state === "intro"}\n`,
+        : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state.startsWith("intro")}\n`,
     );
     if (state === "startup-rejected" || (suite === "settings-recovery" && state !== "unbacked")) {
       await writeFile(
@@ -215,7 +217,7 @@ async function captureSuite(state) {
       );
     }
     const signedIn =
-      ["ready", "info", "picker", "status-live", "updater"].includes(state) ||
+      ["ready", "info", "picker", "status-live", "updater", "themes"].includes(state) ||
       /^(server|workspace|launch-)/.test(state);
     await writeFile(
       registry,
@@ -240,8 +242,13 @@ async function captureSuite(state) {
         ...(state !== "status-live" && {
           HTTPS_PROXY: state === "ready" || cancelling ? proxyUrl : "http://127.0.0.1:9",
         }),
-        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-          "--remote-debugging-port=8451 --force-prefers-reduced-motion",
+        WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: [
+          "--remote-debugging-port=8451",
+          state === "intro-normal" ? "" : "--force-prefers-reduced-motion",
+          suite === "intro" ? "--mute-audio" : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
       },
       stdio: "ignore",
     },
@@ -284,13 +291,19 @@ async function captureSuite(state) {
     });
     await request("Input.dispatchKeyEvent", { ...params, type: "keyUp" });
   };
-  async function capture(screen, selector) {
+  async function capture(screen, selector, viewport = [980, 552, 1.25]) {
     const target = JSON.stringify(selector);
     await until(() => evaluate(`document.querySelector(${target})?.checkVisibility()`), screen);
     const metrics = await evaluate(`(() => {
       const pick = (value) => document.querySelector(value);
       const box = (value) => {
         const {x,y,width,height} = pick(value).getBoundingClientRect();
+        return [x,y,width,height];
+      };
+      const textBox = (value) => {
+        const range = document.createRange();
+        range.selectNodeContents(pick(value).firstChild);
+        const {x,y,width,height} = range.getBoundingClientRect();
         return [x,y,width,height];
       };
       const result = {
@@ -312,6 +325,21 @@ async function captureSuite(state) {
         result.heading = box(".arcade-access h2");
         result.microsoft = box("#sign-in");
         result.savedVisible = pick("#open-saved-accounts").checkVisibility();
+        result.frameBackground = getComputedStyle(pick(".arcade-frame")).backgroundColor;
+      }
+      if (${JSON.stringify(screen)}.startsWith("intro")) {
+        result.seal = box(".sai-seal");
+        result.brand = [textBox("#saiTitle"), textBox("#saiTitle span")];
+        result.continue = box("[data-sai-continue]");
+        result.optOut = box(".sai-opt-out");
+        result.frameTitle = textBox(".arcade-frame .title");
+        result.frameButtons = box(".arcade-frame .window-actions");
+        result.frameBackground = getComputedStyle(pick(".arcade-frame")).backgroundColor;
+      }
+      if (${JSON.stringify(screen)}.startsWith("theme-")) {
+        result.theme = pick(".squad-arcade").dataset.theme;
+        result.play = box(".sa-play");
+        result.badge = pick("[data-sa-version]").textContent;
       }
       if (pick(${target}).matches(".startup-error")) {
         result.close = box(".startup-error:not([hidden]) button");
@@ -320,7 +348,7 @@ async function captureSuite(state) {
       }
       return result;
     })()`);
-    assert.deepEqual(metrics.viewport, [980, 552, 1.25]);
+    assert.deepEqual(metrics.viewport, viewport);
     assert.deepEqual(metrics.scroll, metrics.viewport.slice(0, 2), `${screen}: document overflow`);
     if (screen === "startup") {
       assert.equal(
@@ -349,6 +377,11 @@ async function captureSuite(state) {
     }
     if (screen === "signed-out") {
       assert.equal(metrics.savedVisible, false, "No saved-account action with an empty profile");
+      assert.equal(
+        metrics.frameBackground,
+        "rgba(0, 0, 0, 0)",
+        "Access already dims the background",
+      );
       if (suite === "access") {
         const reference = JSON.parse(
           await readFile(join(output, "electron-signed-out.json"), "utf8"),
@@ -1288,8 +1321,126 @@ async function captureSuite(state) {
         await key("Escape", 27);
         assert(await evaluate('document.activeElement.matches("[data-sa-open=mods]")'));
       }
-    } else if (state === "intro") {
-      await capture("intro", "#welcomeContainer[data-final]:has([data-sai-continue]:enabled)");
+    } else if (state.startsWith("themes")) {
+      const panel = ".squad-arcade";
+      const trigger = "[data-sa-theme-trigger]";
+      const selected = () => evaluate('document.querySelector(".squad-arcade").dataset.theme');
+      await until(
+        () => evaluate('document.querySelector("[data-sa-play]:enabled")?.checkVisibility()'),
+        "Home ready",
+      );
+      if (state === "themes-restart") {
+        assert.equal(await selected(), "nether");
+        console.log("PASS WebView2 themes: Nether restored after restarting.");
+      } else {
+        const tauri = JSON.parse(await readFile("src-tauri/tauri.conf.json", "utf8"));
+        const cargo = await readFile("src-tauri/Cargo.toml", "utf8");
+        const version = tauri.version ?? cargo.match(/^version = "(.*)"$/m)?.[1];
+        assert(version);
+        const colors = new Set();
+        assert.equal(await selected(), "overworld");
+        for (const theme of ["creeper", "ender", "overworld", "nether"]) {
+          const previous = await selected();
+          await click(trigger);
+          assert.equal(await evaluate("document.activeElement.dataset.saTheme"), previous);
+          await click(`[data-sa-theme="${theme}"]`);
+          await until(async () => (await selected()) === theme, `selected ${theme}`);
+          colors.add(
+            await evaluate(
+              'getComputedStyle(document.querySelector(".squad-arcade")).getPropertyValue("--sa-primary")',
+            ),
+          );
+          assert.equal(
+            await evaluate(
+              'document.querySelector("[data-sa-theme][aria-checked=true]").dataset.saTheme',
+            ),
+            theme,
+          );
+          await key("Escape", 27);
+          await until(
+            () => evaluate(`document.activeElement.matches('${trigger}')`),
+            "focus returned from themes",
+          );
+          const screen = `theme-${theme}`;
+          await capture(screen, panel);
+          const metrics = JSON.parse(
+            await readFile(join(output, `webview-${screen}.json`), "utf8"),
+          );
+          assert.equal(metrics.badge, `v${version}`);
+          assert(
+            metrics.play.every((value, index) => Math.abs(value - [22, 420, 936, 84][index]) <= 1),
+          );
+        }
+        assert.equal(colors.size, 4, "Each theme must have a distinct primary color");
+        assert.match(await readFile(settings, "utf8"), /^theme = "nether"$/m);
+        console.log(
+          "PASS WebView2 themes: four colors, keyboard focus, stable Play and native version badge.",
+        );
+      }
+    } else if (state.startsWith("intro")) {
+      const panel = "#welcomeContainer[data-final]:has([data-sai-continue]:enabled)";
+      const normalMotion = state === "intro-normal";
+      if (normalMotion) {
+        await request("Emulation.setEmulatedMedia", {
+          features: [{ name: "prefers-reduced-motion", value: "no-preference" }],
+        });
+      }
+      await capture(state, panel);
+      if (suite === "intro") {
+        const checkIntro = async (screen) => {
+          const metrics = JSON.parse(
+            await readFile(join(output, `webview-${screen}.json`), "utf8"),
+          );
+          const [first, second] = metrics.brand;
+          assert(second[1] - first[1] >= 24, "MCSQUAD and ARCADE must occupy separate lines");
+          assert.equal(metrics.surface[1], 22, "The frame must not cover the intro");
+          assert.equal(metrics.frameTitle[0], 12, "Frame title left inset");
+          assert.equal(metrics.frameButtons[2], 117, "Three 39 px frame controls");
+          assert.equal(metrics.frameBackground, "rgba(0, 0, 0, 0.5)", "Ready intro dims the frame");
+          if (screen !== "intro-compact") {
+            assert(metrics.continue[2] >= 190, "Match the reference's desktop Continue width");
+          }
+          assert(
+            metrics.continue[1] + metrics.continue[3] < metrics.optOut[1],
+            "Continue must not overlap the opt-out",
+          );
+        };
+        await checkIntro(state);
+        assert.equal(
+          await evaluate('matchMedia("(prefers-reduced-motion: reduce)").matches'),
+          !normalMotion,
+        );
+        if (!normalMotion) {
+          await request("Emulation.setDeviceMetricsOverride", {
+            width: 520,
+            height: 400,
+            deviceScaleFactor: 1.25,
+            mobile: false,
+          });
+          await evaluate(
+            "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+            true,
+          );
+          await capture("intro-compact", panel, [520, 400, 1.25]);
+          await checkIntro("intro-compact");
+          await request("Emulation.clearDeviceMetricsOverride", {});
+          await evaluate(
+            "new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))",
+            true,
+          );
+        }
+        await click("[data-sai-opt-out]");
+        await evaluate('document.querySelector("[data-sai-continue]").focus()');
+        await key("Enter", 13);
+        await until(
+          () => evaluate('document.querySelector(".arcade-login").checkVisibility()'),
+          "access after continuing",
+        );
+        assert.match(await readFile(settings, "utf8"), /^show_intro = false$/m);
+        console.log(
+          `PASS WebView2 ${state}: reference layout, Continue by keyboard and opt-out saved.`,
+        );
+      }
     } else if (state.startsWith("server")) {
       const opener = "[data-sa-select-server]";
       const modal = ".arcade-servers";
@@ -1533,6 +1684,8 @@ try {
                     : ["ready", "signed-out", "intro", "fatal"];
   if (installed && !signedUpdate) await captureSuite("package-signed-out");
   const scenarios = {
+    intro: ["intro", "intro-normal"],
+    themes: ["themes", "themes-restart"],
     "settings-recovery": ["unbacked", "declined", "restored", "reset"],
     updater: ["updater"],
     channels: ["updater", "updater-restart"],
