@@ -1,5 +1,11 @@
 # Seguimiento
 
+### Bloque 8 · Rendimiento y auditoría Windows
+
+- `f38c410`: carga concurrente de Arcade y su puente nativo. En seis aperturas por build el desfase de solicitud bajó de 11–14 a 0–1 ms. La mediana de reapertura fue 2445 → 2401 ms; no se acredita una mejora global de arranque o RAM. `9938bb1` midió 88,6 ms de mediana en cinco repeticiones de reparación local validada de 16 MiB, sin red.
+- Pasaron formato y Clippy estricto, 98 pruebas Rust (5 omitidas en la suite normal; el benchmark pasó por separado), verificación web, contrato de release, build con lock, acceso/teclado, cuatro temas y Cuenta/Ajustes/Mods en WebView2. NSIS x64 QA (18 895 065 bytes, sin firma de producción): instalación aislada, acceso/teclado desde el ejecutable instalado y desinstalación. [Método, hallazgos y evidencias](WINDOWS_CANDIDATE_AUDIT.md).
+- `506b3d6`: incluye la licencia MIT de Tauri JS. Los barridos de npm y RustSec no detectaron vulnerabilidades conocidas en este corte, pero queda un aviso de mantenimiento de `chrono` en Windows y falta completar los avisos nativos (incluida fuente MPL para lo distribuido). No se habilitaron Actions ni se publicó. **Siguiente:** completar ese requisito de auditoría y conservarlo como puerta de publicación; bloque 9 corresponde a Linux/macOS. Esfuerzo y tokens sin medición fiable.
+
 ### Limpieza de instalaciones de QA en Windows
 
 - Sobre `8735ca0` se desinstalaron las 11 copias de prueba identificadas bajo `.atl/`, sin eliminar datos. Se comprobaron el acceso original, el hash del ejecutable habitual y los hashes de cuentas, ajustes y opciones del perfil QA activo.

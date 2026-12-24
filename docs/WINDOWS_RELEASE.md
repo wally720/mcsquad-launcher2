@@ -4,7 +4,7 @@ El flujo `Prepare Windows release` crea **solo un borrador** con el instalador c
 
 ## Antes de firmar
 
-1. Completar la revisión de Windows, licencias e identidad. [Repetir la actualización y recuperación de QA](UI05_IPC_QA.md#actualización-firmada-de-qa-en-windows). No distribuir esos paquetes ni reutilizar sus claves.
+1. Completar la [auditoría de Windows, licencias e identidad](WINDOWS_CANDIDATE_AUDIT.md), incluidos los avisos de dependencias nativas pendientes. [Repetir la actualización y recuperación de QA](UI05_IPC_QA.md#actualización-firmada-de-qa-en-windows). No distribuir esos paquetes ni reutilizar sus claves.
 2. Configurar el entorno `production-release` con revisores obligatorios y acceso solo desde etiquetas de versión protegidas. Guardar **en ese entorno** `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` y `PRODUCTION_UPDATER_PUBLIC_KEY`. Verificar el par de producción y custodiar una copia independiente. Perder la clave privada impide actualizar las instalaciones existentes. La firma del actualizador no sustituye Authenticode.
 3. Definir la versión en `src-tauri/Cargo.toml`, sincronizar `Cargo.lock` y comprobar `node tests/windows-release.test.mjs`. La etiqueta protegida debe ser `v` seguida de esa versión, sin metadatos de compilación. El flujo rechaza `0.0.0`, etiquetas distintas y secretos vacíos.
 
