@@ -3,7 +3,9 @@ export const es = {
   "prefs.allowPrerelease": "Permitir actualizaciones preliminares",
   "prefs.fullscreen": "Lanzar en pantalla completa.",
   "prefs.autoConnect": "Conectarse automáticamente al servidor al iniciar.",
-  "prefs.launchDetached": "Mantener Minecraft abierto al cerrar el launcher.",
+  "prefs.launchDetached": "Lanzar el juego como proceso separado.",
+  "prefs.launchDetachedDetail":
+    "Si el juego no está separado, cerrar el launcher también cerrará el juego.",
   "prefs.account": "Cuenta",
   "prefs.accountTitle": "Configuración de la Cuenta",
   "prefs.accountDesc": "Agregar nuevas cuentas o gestionar las existentes.",
@@ -138,7 +140,9 @@ export const en = {
   "prefs.allowPrerelease": "Allow prerelease updates",
   "prefs.fullscreen": "Launch in fullscreen.",
   "prefs.autoConnect": "Automatically connect to the server on launch.",
-  "prefs.launchDetached": "Keep Minecraft open when closing the launcher.",
+  "prefs.launchDetached": "Launch the game as a separate process.",
+  "prefs.launchDetachedDetail":
+    "If the game is not detached, closing the launcher will also close the game.",
   "prefs.account": "Account",
   "prefs.accountTitle": "Account Settings",
   "prefs.accountDesc": "Add new accounts or manage existing ones.",

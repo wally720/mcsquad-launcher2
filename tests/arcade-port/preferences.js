@@ -31,12 +31,15 @@ export async function mountPreferences(home) {
 
   const field = (name) => `
   <label class="settingsFieldContainer">
-    <span class="settingsFieldTitle">${flags[name]}</span>
+    <span>
+      <span class="settingsFieldTitle"${name === "launchDetached" ? ' id="settings-field-launchDetached"' : ""}>${flags[name]}</span>
+      ${name === "launchDetached" ? `<small class="settingsFieldDesc" id="settings-detached-detail">${t("prefs.launchDetachedDetail")}</small>` : ""}
+    </span>
     ${toggle(name)}
   </label>`;
   const toggle = (name = "") => `
   <span class="toggleSwitch">
-    <input type="checkbox" name="${name}" />
+    <input type="checkbox" name="${name}" ${name === "launchDetached" ? 'aria-labelledby="settings-field-launchDetached" aria-describedby="settings-detached-detail"' : ""} />
     <span class="toggleSwitchSlider" aria-hidden="true"></span>
   </span>`;
   const panel = (id, content) => `
@@ -116,7 +119,7 @@ export async function mountPreferences(home) {
             <div class="settingsSelServContent">
               <strong class="serverListingName"></strong>
               <small class="serverListingDescription"></small>
-              <small class="serverListingInfo"></small>
+              <small class="serverListingInfo"><span class="workspace-minecraft-version" hidden></span> <span class="workspace-pack-version" hidden></span></small>
             </div>
             <button type="button" class="settingsSwitchServerButton" aria-haspopup="dialog">${t("prefs.change")}</button>
           </div>
@@ -657,9 +660,14 @@ export async function mountPreferences(home) {
     }
     mods.querySelector(".serverListingName").textContent = server?.name || t("prefs.noServer");
     mods.querySelector(".serverListingDescription").textContent = server?.description || "";
-    mods.querySelector(".serverListingInfo").textContent = server
-      ? [server.minecraftVersion, server.version].filter(Boolean).join(" · ")
-      : "";
+    for (const [selector, version] of [
+      [".workspace-minecraft-version", server?.minecraftVersion],
+      [".workspace-pack-version", server?.version],
+    ]) {
+      const badge = mods.querySelector(selector);
+      badge.textContent = version ?? "";
+      badge.hidden = !version;
+    }
     for (const required of [true, false]) {
       const list = mods.querySelector(required ? "[data-required]" : "[data-optional]");
       list.replaceChildren(

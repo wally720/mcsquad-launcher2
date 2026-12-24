@@ -1,6 +1,15 @@
 # P4 · Comparación visual Windows pendiente de paridad
 
-**Inicio, Acceso y Servidores cuentan con cortes verificados.** El [corte de Ajustes](#cuenta-minecraft-y-mods--segunda-comparación) recupera el espacio de trabajo original en QA; ninguna de estas pruebas cierra la paridad final ni sustituye la entrada normal.
+**Corte de Windows del bloque 4 verificado.** Los apartados posteriores conservan los cortes históricos por pantalla; la sustitución de la entrada normal se valida aparte en el bloque 5.
+
+## Cierre del bloque 4 · Windows
+
+Con la autorización del titular se incorporaron las tres fuentes usadas por Arcade, el fondo de la captura de referencia para el error de arranque y el gráfico de espera original. La espera conserva Cancelar y el anuncio accesible del estado; el gráfico queda estático si se solicita movimiento reducido. En Ajustes, Minecraft explica el modo de proceso separado debajo de su etiqueta y Mods vuelve a distinguir la versión de Minecraft de la del pack.
+
+- WebView2: Intro con y sin movimiento reducido, tamaño normal y compacto, Continuar por teclado y omisión persistente; Acceso con el mismo rectángulo de referencia; ambos fallos de arranque, foco y cierre. El fatal mide `(340; 137,85; 300; 298,3)` CSS frente a `(340; 138; 300; 298)` y el botón Cerrar queda en `y=400,95` frente a `401`. Se mantiene una sombra de texto por legibilidad.
+- Cuenta, Minecraft y Mods mantienen el rectángulo de referencia `(214,22,766,530)`, con cambios guardados tras reinicio. Servidores conserva geometría, selección, confirmación y foco; los cuatro temas y la geometría de Jugar se mantienen.
+- Chrome verificó la espera de Microsoft, el foco y la cancelación con IPC simulado, en inglés, español y con respaldo español. Los perfiles, catálogos y cuentas de estas pruebas son sintéticos; las animaciones avanzan según la preferencia del sistema.
+- Evidencia local: `.atl/block4-evidence/full4/` (Intro) y `.atl/block4-evidence/gate4/` (resto). Se cierra el trabajo visual del port para Windows, no la certificación del instalador, el inicio de sesión real ni la matriz Linux/macOS.
 
 ## Bloque 4 · Marco, intro, temas y selector de servidores
 

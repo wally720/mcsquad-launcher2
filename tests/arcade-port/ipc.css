@@ -7,9 +7,11 @@
 }
 
 /* Access already darkens the entire background, including the frame. */
-.port-ipc:has(#accounts:not([hidden]), .sai-intro:not([data-waiting])):not(
-    :has(.arcade-access:not([hidden]))
-  )
+.port-ipc:has(
+    #accounts:not([hidden]),
+    .sai-intro:not([data-waiting]),
+    .startup-error:not([hidden])
+  ):not(:has(.arcade-access:not([hidden])))
   > .arcade-frame {
   background-color: rgb(0 0 0 / 50%);
 }
@@ -18,6 +20,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: "Avenir Medium", system-ui, sans-serif;
   letter-spacing: 0.5px;
 }
 
@@ -91,7 +94,8 @@
 .arcade-access h2 {
   margin: 0 0 20px;
   font:
-    600 24px/33px system-ui,
+    600 24px/33px "Avenir Book",
+    system-ui,
     sans-serif;
 }
 
@@ -106,7 +110,8 @@
   background: #0003;
   color: white;
   font:
-    400 13.333px system-ui,
+    400 13.333px "Avenir Book",
+    system-ui,
     sans-serif;
 }
 
@@ -159,6 +164,46 @@
   inset: 0;
 }
 
+.arcade-auth-spinner {
+  position: absolute;
+  inset: auto 0 calc(50% + 20px);
+  width: 160px;
+  height: 160px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.arcade-auth-spinner::before,
+.arcade-auth-spinner::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: url("./assets/images/microsoft-wait.svg") center / contain no-repeat;
+  transform: rotateX(60deg) rotateZ(45deg);
+}
+
+.arcade-auth-spinner::after {
+  transform: rotateX(60deg) rotateZ(225deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-auth-spinner::before,
+  .arcade-auth-spinner::after {
+    animation: arcade-auth-spin 750ms linear infinite;
+  }
+
+  .arcade-auth-spinner::after {
+    animation-direction: reverse;
+    animation-delay: -375ms;
+  }
+}
+
+@keyframes arcade-auth-spin {
+  to {
+    transform: rotateX(60deg) rotateZ(405deg);
+  }
+}
+
 .arcade-auth-content {
   position: absolute;
   inset: calc(50% + 9px) 16px auto;
@@ -167,7 +212,8 @@
 .arcade-auth-wait h2 {
   margin: 0;
   font:
-    600 24px/33px system-ui,
+    600 24px/33px "Avenir Book",
+    system-ui,
     sans-serif;
 }
 
@@ -187,19 +233,41 @@
   opacity: 0.7;
 }
 
+.port-ipc:has(.startup-error:not([hidden])) {
+  background-image: url("./assets/images/backgrounds/33.jpg");
+  background-position: left center;
+}
+
 .port-ipc main:has(.startup-error:not([hidden])) {
   padding: 0 16px;
-  background: #0008;
+  background: none;
 }
 
 .port-ipc .startup-error {
   box-sizing: border-box;
   width: min(300px, 100%);
   padding-block: 15px;
+  font-family: "Avenir Book", system-ui, sans-serif;
+  text-shadow:
+    0 1px 3px black,
+    0 0 7px black;
 }
 
 .port-ipc .startup-error p {
   font-weight: 600;
+}
+
+.port-ipc .startup-error h1 {
+  font:
+    700 20px/26.5px "Avenir Medium",
+    system-ui,
+    sans-serif;
+  letter-spacing: 1px;
+}
+
+.port-ipc .startup-error button {
+  min-height: 20px;
+  font-family: "Avenir Medium", system-ui, sans-serif;
 }
 
 .port-ipc .startup-error p:has(+ p:not([hidden])) {

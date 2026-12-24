@@ -1,3 +1,21 @@
+@font-face {
+  font-family: "Avenir Book";
+  src: url("./assets/fonts/Avenir-Book.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Avenir Medium";
+  src: url("./assets/fonts/Avenir-Medium.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Ringbearer;
+  src: url("./assets/fonts/ringbearer.ttf") format("truetype");
+  font-display: swap;
+}
+
 body {
   margin: 0;
   min-height: 100vh;

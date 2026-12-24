@@ -14,6 +14,7 @@ export function mountAccess(home) {
   login.insertAdjacentHTML(
     "afterend",
     `<section class="arcade-auth-wait" aria-labelledby="arcade-auth-heading" hidden>
+      <div class="arcade-auth-spinner" aria-hidden="true"></div>
       <div class="arcade-auth-content">
         <h2 id="arcade-auth-heading">${t("account.waitingMicrosoft")}</h2>
       </div>

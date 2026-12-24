@@ -94,6 +94,17 @@
   padding: 12px;
 }
 
+.arcade-workspace #settingsTabMinecraft .settingsFieldContainer {
+  padding-inline: 0;
+}
+
+.arcade-workspace #settings-detached-detail {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .arcade-workspace .settingsAuthAccountTypeHeader {
   padding: 10px 12px;
   border-bottom: 1px solid var(--sa-settings-line);
@@ -115,6 +126,14 @@
 .arcade-workspace .settingsAccountCard strong,
 .arcade-workspace .settingsSelServContent small {
   display: block;
+}
+
+.arcade-workspace .workspace-minecraft-version:not([hidden]) {
+  display: inline-block;
+  padding-inline: 3px;
+  border-radius: 2px;
+  background: #365f37;
+  color: #f4fff4;
 }
 
 .arcade-workspace .settingsAccountCard canvas {

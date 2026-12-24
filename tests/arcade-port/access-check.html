@@ -209,6 +209,16 @@
       $("#sign-in").click();
       assert(signInRequests === 1, "Only one sign-in can be started");
       assert(!wait.hidden && $(".arcade-login").inert, "Waiting replaces sign-in options");
+      const spinner = $(".arcade-auth-spinner");
+      assert(
+        spinner.checkVisibility() && spinner.getAttribute("aria-hidden") === "true",
+        "Original wait graphic is decorative and visible only with the waiting surface",
+      );
+      assert(
+        getComputedStyle(spinner, "::before").animationName ===
+          (matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "arcade-auth-spin"),
+        "Wait graphic honors reduced motion",
+      );
       function escapeSignIn() {
         const event = new KeyboardEvent("keydown", {
           key: "Escape",

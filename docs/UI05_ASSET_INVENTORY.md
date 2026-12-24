@@ -1,6 +1,6 @@
 # UI-05 · Recursos de la pantalla principal de Squad Arcade
 
-**Actualización P0:** el titular autorizó el código y los gráficos propios que enumera [el corte P1](PROGRESS.md#p0p1--autorización-del-titular-y-primer-arranque-nativo). La tabla de abajo conserva el estado anterior a esa autorización; no implica aprobación de fuentes, otros terceros ni servicios remotos.
+**Actualización del bloque 4:** el titular autorizó expresamente el uso y la redistribución de los recursos de su launcher original, incluidas las fuentes, y confirmó que los recursos de terceros cuentan con autorización. Se conserva la separación de código heredado; la tabla siguiente es histórica.
 
 **Se puede recuperar la composición y el comportamiento con código propio. No se verificó permiso de redistribución para los seis archivos gráficos que referencia directamente la pantalla ni para las fuentes y fondos heredados.** No copiar estos archivos al repositorio, al bundle ni a artefactos de QA hasta resolver cada permiso. Una versión de trabajo sin esos recursos no acredita paridad visual.
 
@@ -27,4 +27,4 @@ Referencia de solo lectura: [MCSquad v1.1.12, `bb83228`](https://github.com/wall
 
 - En los metadatos de `bb83228`, Avenir Book y Medium figuran como Linotype GmbH (2007), versión `8.0d5e4`. No se encontró un permiso del proyecto para distribuir esos archivos dentro del launcher. [Monotype distingue el uso de escritorio de la incorporación de fuentes a software distribuido](https://support.monotype.com/en/articles/7872341-licensing).
 - `ringbearer.ttf` se identifica como Ringbearer 1.00 de Pete Klassen (2002). [El autor](https://www.thehutt.de/tolkien/fonts/ringbearer/readme.html) condiciona la redistribución gratuita al archivo original completo y no permite uso comercial ni modificación. El TTF suelto de la referencia no acredita permiso para este paquete.
-- No se descargaron ni se añadieron fuentes. El port usa las de sistema mientras no se acredite permiso para este uso o se apruebe la diferencia visual. La composición corregida no implica paridad tipográfica.
+- Con la autorización expresa del titular, el corte de cierre incorpora solamente Avenir Book, Avenir Medium y Ringbearer en sus binarios originales, además del fondo `33.jpg` de la referencia fatal y el gráfico de espera de Microsoft. Los archivos se extrajeron de `bb83228` en modo de consulta y se conservaron sus avisos. No se copiaron los controladores viejos ni el resto de la galería.

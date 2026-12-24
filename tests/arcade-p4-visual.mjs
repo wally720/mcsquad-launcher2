@@ -294,6 +294,7 @@ async function captureSuite(state) {
   async function capture(screen, selector, viewport = [980, 552, 1.25]) {
     const target = JSON.stringify(selector);
     await until(() => evaluate(`document.querySelector(${target})?.checkVisibility()`), screen);
+    await evaluate("document.fonts.ready.then(() => true)", true);
     const metrics = await evaluate(`(() => {
       const pick = (value) => document.querySelector(value);
       const box = (value) => {
@@ -1233,6 +1234,16 @@ async function captureSuite(state) {
         );
         await open("settings");
         await capture("settings", "#settingsTabMinecraft");
+        assert(
+          await evaluate(`(() => {
+            const input = document.querySelector('[name=launchDetached]');
+            const hint = document.getElementById(input.getAttribute('aria-describedby'));
+            const label = document.getElementById(input.getAttribute('aria-labelledby'));
+            return hint.checkVisibility() && hint.getBoundingClientRect().top >=
+              label.getBoundingClientRect().bottom;
+          })()`),
+          "Detached mode must explain the closing behavior below its label",
+        );
         await key("End", 35);
         assert.equal(await active(), "settingsNavUpdate");
         await key("ArrowDown", 40);
@@ -1253,6 +1264,12 @@ async function captureSuite(state) {
         );
         assert.match(await readFile(settings, "utf8"), /^width = 1440$/m);
         await open("mods");
+        assert.deepEqual(
+          await evaluate(`[...document.querySelectorAll('.serverListingInfo span:not([hidden])')]
+            .map(element => element.textContent)`),
+          [distro.servers[0].minecraftVersion, distro.servers[0].version].filter(Boolean),
+          "List Minecraft and pack versions separately",
+        );
         assert.deepEqual(
           await evaluate(`[...document.querySelectorAll("#settingsTabMods [data-content-folder]")]
             .filter(button => !button.disabled).map(button => button.dataset.contentFolder)`),
