@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 · Arrastre de un JAR en Mods (Windows)
+
+- `413c0d9`: el área original **Agregar Mods** acepta un JAR por entrega y conserva el clic para abrir la carpeta. Rust guarda la ruta y la interfaz recibe solo coordenadas e identificador temporal. La copia desactivada y los bloqueos son los mismos que en el selector.
+- [QA del panel](UI05_P4_VISUAL.md#importar-un-jar-en-windows): Rust verificó expiración, descarte, consumo único y rechazo de múltiples archivos. WebView2 al 125 % con eventos simulados en Rust verificó resaltado, salida, entrega fuera del botón, copia y lista actualizada. Pasaron también el selector real, Clippy, el build con lock y la verificación web. Evidencia local en `.atl/drop-native-2e5ebef/evidence/`.
+- **Siguiente:** comprobar el gesto real desde el Explorador y la carga de un mod de confianza en NeoForge desde el candidato. Sin OAuth, publicación ni Actions.
+
 ### P4 · Importación de mods locales en Windows
 
 - `db592c5`: **Mods → importa un JAR** usa el selector de Windows y copia el archivo como desactivado. Conserva el botón que abre la carpeta. Rust comprueba servidor, bloqueo de Jugar, nombres del catálogo y colisiones antes de publicar el archivo temporal sin reemplazo.
