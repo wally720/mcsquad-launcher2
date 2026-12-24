@@ -2,6 +2,11 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### Mejora futura · sincronizar fondos después de abrir
+
+- [Especificación de fondos remotos](ARCADE_BACKGROUND_SYNC.md): catálogo estático, sincronización de altas/cambios/bajas en segundo plano sin inicio de sesión, fondo aleatorio estable por sesión y última copia válida sin red.
+- Pendiente de implementar y de elegir alojamiento. No altera el orden de los bloques ni el comportamiento actual.
+
 ### Bloque 4 · Fidelidad visual de Arcade en Windows
 
 - `8fc2fe8` restaura Avenir y Ringbearer, la espera de Microsoft, el fondo específico del error fatal, la indicación de desacople y las versiones de Minecraft/pack en Mods. `c9e332a` restaura los **37 fondos originales**: un sorteo por apertura del launcher, sin cambiar al navegar o al aplicar temas.
