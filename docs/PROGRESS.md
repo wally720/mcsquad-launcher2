@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### SVC-03 — Estados de Discord durante la partida
+
+- `9fbbd7f`: espera, carga, exploración y entrada del jugador local según las señales de `landing.js` y los textos de `en_US.toml` de `bb83228`. Rust solo canaliza stdout si la configuración de presencia es válida. Lee líneas de hasta 8192 bytes, descarta el resto y sigue vaciando la tubería si Discord se desconecta. No guarda la salida ni envía líneas o nombres de cuenta a Discord. El canal conserva el último estado y evita retrocesos.
+- Pasaron `cargo fmt --check`, Clippy estricto para todos los objetivos, build debug con lock, 21 pruebas del binario (6 de Discord) y 12 de `launch::`. Además, `forwards_java_output_only_when_requested` pasó con OpenJDK 25.0.5: programa sintético con más de 256 KiB de salida, con y sin captura. En el log previo de QA se identificaron los patrones de ModLauncher y sonido, no el de entrada. No se registró contenido del log.
+- **Siguiente:** comprobar el ciclo con Discord y Minecraft reales en un perfil autorizado, incluidos cierre y controles de Ajustes/Mods. El evento de entrada requiere el aviso en inglés del propio jugador; si el servidor lo oculta o cambia, no se presume conexión. No se validaron todavía otros sistemas operativos.
+
 ### P4 — Recuperación tras cancelar o fallar la preparación
 
 - `d363f0e`: los archivos de `npm run check` conservan LF también con `core.autocrlf=true`. Pasaron formato y lint sin modificar el contenido de `package.json`.
