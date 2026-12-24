@@ -57,6 +57,12 @@ fn read_bytes(file: &Path) -> Result<Option<Vec<u8>>, SettingsError> {
 }
 
 fn parse_settings(bytes: &[u8]) -> Result<Settings, SettingsError> {
+    if bytes.iter().all(u8::is_ascii_whitespace) {
+        return Err(SettingsError::Io(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "empty settings file",
+        )));
+    }
     let contents = std::str::from_utf8(bytes)
         .map_err(|error| SettingsError::Io(io::Error::new(io::ErrorKind::InvalidData, error)))?;
     let settings = toml::from_str::<Settings>(contents).map_err(SettingsError::Parse)?;
@@ -315,13 +321,18 @@ impl Settings {
     pub fn check_recovery(file: &Path) -> Result<SettingsRecovery, SettingsError> {
         let _lock = lock_settings(file)?;
         let current = read_bytes(file)?;
-        if current
+        let backup_path = related_path(file, ".bak");
+        if let Some(bytes) = current
             .as_ref()
-            .is_some_and(|bytes| parse_settings(bytes).is_ok())
+            .filter(|bytes| parse_settings(bytes).is_ok())
         {
+            // Existing installations may not have made their first protected write yet.
+            if !backup_path.try_exists().map_err(SettingsError::Io)? {
+                write_atomically(&backup_path, bytes).map_err(SettingsError::Io)?;
+            }
             return Ok(SettingsRecovery::Ok);
         }
-        let backup = read_bytes(&related_path(file, ".bak"))?;
+        let backup = read_bytes(&backup_path)?;
         if current.is_none() && backup.is_none() {
             return Ok(SettingsRecovery::Ok);
         }
@@ -392,6 +403,29 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn protects_existing_settings_before_a_truncated_write() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = folder.path().join("settings.toml");
+        let original = b"[launcher]\nshow_intro = false\n";
+        fs::write(&file, original).unwrap();
+        assert_eq!(
+            Settings::check_recovery(&file).unwrap(),
+            SettingsRecovery::Ok
+        );
+        fs::write(&file, b"").unwrap();
+        assert_eq!(
+            Settings::check_recovery(&file).unwrap(),
+            SettingsRecovery::Restored
+        );
+        assert_eq!(fs::read(&file).unwrap(), original);
+        assert!(
+            fs::read(related_path(&file, ".damaged.0"))
+                .unwrap()
+                .is_empty()
+        );
+    }
 
     #[test]
     fn recovery_restores_last_valid_backup_and_preserves_invalid_bytes() {
