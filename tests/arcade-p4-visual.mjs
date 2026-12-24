@@ -344,6 +344,9 @@ async function captureSuite(state) {
     } else if (suite === "launch-progress") {
       const play = "[data-sa-play]";
       const cancel = "[data-sa-cancel-preparation]";
+      const workspaceDisabled = () =>
+        evaluate(`["settings", "mods"].map(name =>
+          document.querySelector('nav [data-sa-open="' + name + '"]').disabled)`);
       if (cancelling) {
         // Fail requests during startup so it uses the cached fixture, then stall the preparation.
         rejectProxy = setInterval(() => connections.forEach((client) => client.destroy()), 30);
@@ -356,6 +359,7 @@ async function captureSuite(state) {
         "playable QA fixture with synthetic account metadata",
       );
       clearInterval(rejectProxy);
+      assert.deepEqual(await workspaceDisabled(), [false, false]);
       await evaluate(`(() => {
         const detail = document.querySelector("[data-sa-play-detail]");
         window.qaProgress = [];
@@ -371,6 +375,7 @@ async function captureSuite(state) {
           "cancel available",
         );
         await until(() => connections.size > 0, "metadata request pending");
+        assert.deepEqual(await workspaceDisabled(), [true, true]);
         await click(cancel);
         await until(
           () =>
@@ -379,19 +384,24 @@ async function captureSuite(state) {
             ),
           "cancellation requested",
         );
-        for (const client of connections) client.destroy();
+        // Reject retries too, not just the connection pending at cancellation.
+        rejectProxy = setInterval(() => connections.forEach((client) => client.destroy()), 30);
       }
       const message = cancelling
         ? "Se canceló la preparación de Minecraft."
         : "No se pudo preparar Minecraft.";
       await until(
         () =>
-          evaluate(`document.querySelector("#account-status").textContent === ${JSON.stringify(message)} &&
-          !document.querySelector('${play}').disabled &&
+          evaluate(`!document.querySelector('${play}').disabled &&
           document.querySelector('${cancel}').hidden &&
           !document.querySelector("[data-squad-arcade]").hasAttribute("data-launching")`),
         "Jugar restored after preparation stopped",
       );
+      assert.equal(
+        await evaluate('document.querySelector("#account-status").textContent'),
+        message,
+      );
+      assert.deepEqual(await workspaceDisabled(), [false, false]);
       assert.deepEqual(await evaluate("window.qaProgress"), [
         "Consultando la versión de Minecraft",
         ...(cancelling ? ["Cancelando preparación…"] : []),
