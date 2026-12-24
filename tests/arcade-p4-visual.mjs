@@ -186,7 +186,9 @@ async function captureSuite(state) {
       name: "QA secondary",
       description: "Secondary server description",
       mainServer: false,
-      ...(state === "info" && { javaOptions: { supported: ">=25 <26", suggestedMajor: 25 } }),
+      ...(state === "info" && {
+        javaOptions: { supported: ">=25 <26", suggestedMajor: 25, ram: { minimum: 1024 } },
+      }),
     });
     await writeFile(join(profile, "catalog/distribution.json"), JSON.stringify(distro));
   }
@@ -864,6 +866,10 @@ async function captureSuite(state) {
           "QA secondary",
         );
         assert.equal((await limits())[0], false, "Do not carry a heap draft to another server");
+        assert.equal(
+          await evaluate('document.querySelector("#workspace-java-memory").textContent'),
+          "Mínima: 1024 MiB",
+        );
         assert.equal(
           (await g1())[0],
           "automatic",

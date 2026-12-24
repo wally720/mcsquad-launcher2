@@ -545,7 +545,7 @@ pub async fn get_arcade_java(
             };
         let ram = options
             .and_then(|options| options.ram)
-            .filter(|ram| ram.minimum > 0 && ram.minimum <= ram.recommended);
+            .filter(|ram| ram.minimum > 0);
         Ok(ArcadeJava {
             server_id,
             range: requirement.range().to_owned(),
@@ -554,7 +554,7 @@ pub async fn get_arcade_java(
             configured: chosen.is_some(),
             supports_g1,
             minimum_mib: ram.as_ref().map(|ram| ram.minimum),
-            recommended_mib: ram.map(|ram| ram.recommended),
+            recommended_mib: ram.and_then(|ram| ram.recommended.filter(|&mib| mib >= ram.minimum)),
         })
     })
     .await

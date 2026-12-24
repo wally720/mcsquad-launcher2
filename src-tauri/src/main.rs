@@ -444,12 +444,7 @@ fn prepare_selected_launch<'a>(
         .ok_or("El servidor seleccionado no está disponible.")?;
     let defaults = BTreeMap::new();
     let optional_mods = settings.optional_mods.get(&server.id).unwrap_or(&defaults);
-    let memory = settings.java_memory.get(&server.id).copied();
-    if let Some(memory) = memory {
-        let limit = mcsquad_launcher::settings::java_memory_limit_mib()
-            .ok_or("No se pudo verificar el límite de memoria de este equipo.")?;
-        memory.validate_for(server, limit)?;
-    }
+    let memory = settings.launch_memory(server)?;
     let configured_java = settings
         .java_executable
         .get(&server.id)

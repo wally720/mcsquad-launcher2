@@ -876,14 +876,32 @@ mod tests {
             "arguments": { "jvm": ["-Djava.library.path=${natives_directory}"] }
         }))
         .unwrap();
-        let automatic =
+        let unmanaged =
             plan_neoforge_launch(&layout, server, &vanilla, &BTreeMap::new(), None, None).unwrap();
         assert!(
-            !automatic
+            !unmanaged
                 .jvm
                 .iter()
                 .any(|arg| arg.starts_with("-Xms") || arg.starts_with("-Xmx"))
         );
+        drop(unmanaged);
+        let heap = crate::settings::Settings::default()
+            .resolve_memory(server, 6144)
+            .unwrap();
+        let automatic = plan_neoforge_launch(
+            &layout,
+            server,
+            &vanilla,
+            &BTreeMap::new(),
+            Some(heap),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            &automatic.jvm[automatic.jvm.len() - 3..],
+            ["-Xms4096m", "-Xmx4096m", NEOFORGE_MAIN]
+        );
+        drop(automatic);
         let plan = plan_neoforge_launch(
             &layout,
             server,

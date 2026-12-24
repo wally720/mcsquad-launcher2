@@ -69,7 +69,7 @@ impl JavaMemory {
 }
 
 #[cfg(windows)]
-pub fn java_memory_limit_mib() -> Option<u32> {
+fn physical_memory_mib() -> Option<u32> {
     use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
     let mut memory = MEMORYSTATUSEX {
         dwLength: size_of::<MEMORYSTATUSEX>() as u32,
@@ -79,14 +79,21 @@ pub fn java_memory_limit_mib() -> Option<u32> {
     if unsafe { GlobalMemoryStatusEx(&mut memory) } == 0 {
         return None;
     }
-    let total_mib = memory.ullTotalPhys / (1024 * 1024);
-    // Keep at least 1 GiB, or a quarter of physical RAM, outside the Java heap.
-    u32::try_from(total_mib.saturating_sub((total_mib / 4).max(1024))).ok()
+    u32::try_from(memory.ullTotalPhys / (1024 * 1024)).ok()
 }
 
 #[cfg(not(windows))]
-pub fn java_memory_limit_mib() -> Option<u32> {
+fn physical_memory_mib() -> Option<u32> {
     None
+}
+
+fn heap_limit(total_mib: u32) -> u32 {
+    // Keep at least 1 GiB, or a quarter of physical RAM, outside the Java heap.
+    total_mib.saturating_sub((total_mib / 4).max(1024))
+}
+
+pub fn java_memory_limit_mib() -> Option<u32> {
+    physical_memory_mib().map(heap_limit)
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
@@ -152,6 +159,47 @@ pub enum SettingsError {
 }
 
 impl Settings {
+    pub fn launch_memory(&self, server: &Server) -> Result<Option<JavaMemory>, &'static str> {
+        let Some(total) = physical_memory_mib() else {
+            if self.java_memory.contains_key(&server.id) {
+                return Err("No se pudo verificar el límite de memoria de este equipo.");
+            }
+            return Ok(None);
+        };
+        self.resolve_memory(server, total).map(Some)
+    }
+
+    pub(crate) fn resolve_memory(
+        &self,
+        server: &Server,
+        total_mib: u32,
+    ) -> Result<JavaMemory, &'static str> {
+        let limit = heap_limit(total_mib);
+        if let Some(&manual) = self.java_memory.get(&server.id) {
+            manual.validate_for(server, limit)?;
+            return Ok(manual);
+        }
+        let minimum = JavaMemory::minimum_for(server);
+        if minimum > limit {
+            return Err("El mínimo de memoria del servidor supera el límite de este equipo.");
+        }
+        let recommended = server
+            .java_options
+            .as_ref()
+            .and_then(|options| options.ram.as_ref())
+            .and_then(|ram| ram.recommended)
+            .unwrap_or(match total_mib {
+                8192.. => 4096,
+                6144.. => 3072,
+                _ => 2048,
+            });
+        let heap = recommended.clamp(minimum, limit);
+        Ok(JavaMemory {
+            initial_mib: heap,
+            maximum_mib: heap,
+        })
+    }
+
     pub fn read(file: &Path) -> Result<Self, SettingsError> {
         let settings = match fs::read_to_string(file) {
             Ok(contents) => toml::from_str::<Self>(&contents).map_err(SettingsError::Parse)?,
@@ -195,6 +243,42 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolves_heap_per_server_without_saving_automatic_values() {
+        let mut server = crate::distribution::Distribution::from_json(include_bytes!(
+            "../../docs/fixtures/distribution-v1.0.116.sanitized.json"
+        ))
+        .unwrap()
+        .servers
+        .remove(0);
+        let mut settings = Settings::default();
+        let fixed = |mib| JavaMemory {
+            initial_mib: mib,
+            maximum_mib: mib,
+        };
+        assert_eq!(settings.resolve_memory(&server, 6144), Ok(fixed(4096)));
+        assert_eq!(settings.resolve_memory(&server, 4096), Ok(fixed(3072)));
+        assert!(settings.resolve_memory(&server, 2048).is_err());
+
+        server.java_options.as_mut().unwrap().ram =
+            Some(serde_json::from_str(r#"{"minimum":3072,"recommended":null}"#).unwrap());
+        assert_eq!(settings.resolve_memory(&server, 5120), Ok(fixed(3072)));
+        server.java_options = None;
+        for (total, expected) in [(6143, 2048), (6144, 3072), (8191, 3072), (8192, 4096)] {
+            assert_eq!(settings.resolve_memory(&server, total), Ok(fixed(expected)));
+        }
+        assert!(settings.java_memory.is_empty());
+        let manual = JavaMemory {
+            initial_mib: 1024,
+            maximum_mib: 3072,
+        };
+        settings.java_memory.insert(server.id.clone(), manual);
+        assert_eq!(settings.resolve_memory(&server, 8192), Ok(manual));
+        assert!(settings.resolve_memory(&server, 3072).is_err());
+        server.id = "other".into();
+        assert_eq!(settings.resolve_memory(&server, 8192), Ok(fixed(4096)));
+    }
 
     #[test]
     fn missing_settings_use_original_defaults_and_partial_settings_are_readable() {

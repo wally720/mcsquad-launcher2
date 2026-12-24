@@ -748,15 +748,18 @@ export async function mountPreferences(home) {
       supportsG1 = result.supportsG1;
       syncG1();
       javaRange.textContent = `Rango compatible: ${result.range} · Recomendado: Java ${result.suggestedMajor}`;
-      if (result.minimumMib !== null && result.recommendedMib !== null) {
-        javaMemory.textContent = `Mínima: ${result.minimumMib} MiB · Recomendada: ${result.recommendedMib} MiB (según el catálogo)`;
+      if (result.minimumMib != null) {
+        javaMemory.textContent = `Mínima: ${result.minimumMib} MiB`;
+        if (result.recommendedMib != null)
+          javaMemory.textContent += ` · Recomendada: ${result.recommendedMib} MiB (según el catálogo)`;
         const minimum = Math.max(result.minimumMib, 512);
         heapInitial.min = heapMaximum.min = minimum;
         const limit = preferences?.javaMemoryLimitMib;
         if (!savedHeap() && limit >= minimum) {
           // Do not overwrite a draft when re-entering Java.
           if (!heapInitial.value) heapInitial.value = minimum;
-          if (!heapMaximum.value) heapMaximum.value = Math.min(limit, result.recommendedMib);
+          if (!heapMaximum.value && result.recommendedMib != null)
+            heapMaximum.value = Math.min(limit, result.recommendedMib);
         }
       }
       const { kind, major } = result.runtime;

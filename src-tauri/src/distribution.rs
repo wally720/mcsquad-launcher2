@@ -71,7 +71,7 @@ pub struct JavaPlatformOptions {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Ram {
-    pub recommended: u32,
+    pub recommended: Option<u32>,
     pub minimum: u32,
 }
 
