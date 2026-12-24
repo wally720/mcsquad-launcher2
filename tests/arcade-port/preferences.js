@@ -200,7 +200,19 @@ export async function mountPreferences(home) {
             <p id="workspace-g1-note">G1 personalizado requiere HotSpot 21 o posterior. La pausa es un objetivo, no un límite garantizado.</p>
           </section>`,
         )}
-        ${panel("Launcher", field("showIntro"))}
+        ${panel(
+          "Launcher",
+          `${field("showIntro")}
+          <section class="settingsFileSelContainer" id="workspace-data-directory" hidden>
+            <h3 class="settingsFieldTitle">Directorio de datos</h3>
+            <p id="workspace-data-current" role="status"></p>
+            <div class="workspace-java-actions">
+              <button type="button" id="workspace-data-choose" aria-describedby="workspace-data-note">Elegir carpeta…</button>
+              <button type="button" id="workspace-data-reset">Usar carpeta predeterminada</button>
+            </div>
+            <p id="workspace-data-note">Elige una carpeta vacía en un disco local para los archivos del juego y las instancias. El cambio se guarda de inmediato. No se mueven partidas ni mods. Java y las cuentas conservan su ubicación.</p>
+          </section>`,
+        )}
         ${panel(
           "About",
           `<section id="settingsAboutCurrentContainer">
@@ -748,6 +760,40 @@ export async function mountPreferences(home) {
     });
   }
 
+  const dataDirectory = form.querySelector("#workspace-data-directory");
+  const resetDirectory = form.querySelector("#workspace-data-reset");
+  function renderDirectory() {
+    dataDirectory.hidden = !preferences?.canChooseDirectory;
+    if (dataDirectory.hidden) return;
+    const name = preferences.dataDirectoryName;
+    form.querySelector("#workspace-data-current").textContent =
+      name === null ? "Carpeta predeterminada" : `Carpeta seleccionada: ${name}`;
+    resetDirectory.disabled = name === null;
+  }
+  for (const button of dataDirectory.querySelectorAll("button")) {
+    button.addEventListener("click", async () => {
+      if (saveButton.disabled) return;
+      form.inert = saveButton.disabled = true;
+      status.textContent = "";
+      try {
+        const saved = await invoke("set_arcade_data_directory", {
+          reset: button === resetDirectory,
+        });
+        if (saved) {
+          preferences = saved;
+          renderDirectory();
+          status.textContent = "Directorio de datos guardado.";
+        }
+      } catch (error) {
+        status.textContent =
+          typeof error === "string" ? error : "No se pudo cambiar el directorio de datos.";
+      } finally {
+        form.inert = saveButton.disabled = false;
+        (button.disabled ? form.querySelector("#workspace-data-choose") : button).focus();
+      }
+    });
+  }
+
   function selectTab(tab) {
     for (const button of available) {
       const active = button === tab;
@@ -809,6 +855,7 @@ export async function mountPreferences(home) {
     for (const input of form.querySelectorAll("[name]:not([name=''])")) input.disabled = !game;
     resetHeap();
     resetG1();
+    renderDirectory();
     status.textContent = game ? "" : "No se pudieron cargar los ajustes guardados.";
     home.root.inert = true;
     home.root.classList.add("workspace-open");

@@ -461,8 +461,14 @@ async function captureSuite(state) {
           () => evaluate('!document.querySelector("#settingsNavDone").disabled'),
           "native picker or reset completed",
         );
-      async function pick(selection, mod = false) {
-        const button = mod ? "#workspace-import-mod" : chooser;
+      async function pick(selection, kind = "java") {
+        const mod = kind === "mod";
+        const directory = kind === "directory";
+        const button = directory
+          ? "#workspace-data-choose"
+          : mod
+            ? "#workspace-import-mod"
+            : chooser;
         await click(button);
         try {
           await promisify(execFile)(
@@ -474,6 +480,7 @@ async function captureSuite(state) {
               "-AppId",
               String(app.pid),
               ...(mod ? ["-Mod"] : []),
+              ...(directory ? ["-Directory"] : []),
               ...(selection ? ["-Selection", selection] : []),
             ],
             { timeout: 20000, windowsHide: true },
@@ -527,10 +534,10 @@ async function captureSuite(state) {
           distro.servers[0].id,
           "mods/qa-local.jar.disabled",
         );
-        await pick(null, true);
+        await pick(null, "mod");
         await assert.rejects(stat(target), { code: "ENOENT" });
         await writeFile(source, "not a mod");
-        await pick(source, true);
+        await pick(source, "mod");
         await assert.rejects(stat(target), { code: "ENOENT" });
         assert.match(
           await evaluate('document.querySelector(".workspace-status").textContent'),
@@ -548,7 +555,7 @@ async function captureSuite(state) {
           { windowsHide: true, env: { ...process.env, QA_JAR: join(profile, "mod.jar") } },
         );
         const jar = join(profile, "mod.jar");
-        await pick(jar, true);
+        await pick(jar, "mod");
         const imported = join(dirname(target), "mod.jar.disabled");
         assert.deepEqual(await readFile(imported), await readFile(jar));
         assert(
@@ -573,7 +580,7 @@ async function captureSuite(state) {
             "window.qaImported.isConnected && document.activeElement === window.qaImported",
           ),
         );
-        await pick(jar, true);
+        await pick(jar, "mod");
         assert.match(
           await evaluate('document.querySelector(".workspace-status").textContent'),
           /no se reemplazó/,
@@ -591,9 +598,37 @@ async function captureSuite(state) {
         assert.doesNotMatch(await readFile(settings, "utf8"), /\[java_executable\]/);
         assert.notEqual(await runtime(), "Java 21 · elección manual");
       }
+      await click("#settingsNavLauncher");
+      const folder = join(profile, "qa-games");
+      const current = () =>
+        evaluate('document.querySelector("#workspace-data-current").textContent');
+      if (state === "picker") {
+        await mkdir(folder);
+        const before = await readFile(settings, "utf8");
+        await pick(null, "directory");
+        assert.equal(await readFile(settings, "utf8"), before);
+        await pick(pickedJava, "directory");
+        assert.equal(await readFile(settings, "utf8"), before);
+        assert.match(
+          await evaluate('document.querySelector(".workspace-status").textContent'),
+          /vacía/,
+        );
+        await pick(folder, "directory");
+        assert.equal(await current(), "Carpeta seleccionada: qa-games");
+        assert.match(await readFile(settings, "utf8"), /data_directory = .*qa-games/);
+        await capture("data-directory", "#settingsTabLauncher");
+      } else {
+        assert.equal(await current(), "Carpeta seleccionada: qa-games");
+        await click("#workspace-data-reset");
+        await finished();
+        assert.equal(await current(), "Carpeta predeterminada");
+        assert.doesNotMatch(await readFile(settings, "utf8"), /data_directory/);
+      }
       await key("Escape", 27);
       assert(await evaluate(`document.activeElement.matches('${trigger}')`));
-      console.log(`PASS WebView2 ${state}: native selection, persistence or reset.`);
+      console.log(
+        `PASS WebView2 ${state}: Java and game directory selection, persistence or reset.`,
+      );
     } else if (state.startsWith("info")) {
       const trigger = "nav [data-sa-open=settings]";
       const open = async (tab) => {

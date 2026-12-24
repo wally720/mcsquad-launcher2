@@ -644,6 +644,7 @@ fn main() {
             arcade_preferences::list_arcade_shaders,
             arcade_preferences::save_arcade_shader,
             arcade_preferences::get_arcade_preferences,
+            arcade_preferences::set_arcade_data_directory,
             arcade_preferences::get_arcade_java,
             arcade_preferences::set_arcade_java_executable,
             arcade_preferences::save_arcade_preferences,

@@ -34,6 +34,48 @@ impl Layout {
         app_data.join("settings.toml")
     }
 
+    /// Accept only an empty local directory or a game root initialized by this picker.
+    #[cfg(windows)]
+    pub fn prepare_game_directory(path: &Path) -> io::Result<()> {
+        use std::path::{Component, Prefix};
+        use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+
+        let invalid = || io::Error::from(io::ErrorKind::InvalidInput);
+        let Some(Component::Prefix(prefix)) = path.components().next() else {
+            return Err(invalid());
+        };
+        let Prefix::Disk(letter) = prefix.kind() else {
+            return Err(invalid());
+        };
+        if !path.is_absolute() || path.file_name().is_none() || path.to_str().is_none() {
+            return Err(invalid());
+        }
+        let drive = [letter as u16, b':' as u16, b'\\' as u16, 0];
+        // SAFETY: drive is a NUL-terminated UTF-16 drive root.
+        let drive_type = unsafe { GetDriveTypeW(drive.as_ptr()) };
+        const DRIVE_FIXED: u32 = 3;
+        if drive_type != DRIVE_FIXED {
+            return Err(invalid());
+        }
+        for directory in path.ancestors() {
+            let metadata = fs::symlink_metadata(directory)?;
+            if !metadata.is_dir() || is_link(&metadata) {
+                return Err(invalid());
+            }
+        }
+        let marker = path.join(".mcsquad-game");
+        if fs::read_dir(path)?.next().transpose()?.is_none() {
+            fs::File::create_new(marker)?;
+        } else {
+            let metadata = fs::symlink_metadata(marker)?;
+            if !metadata.is_file() || is_link(&metadata) || metadata.len() != 0 {
+                return Err(invalid());
+            }
+            tempfile::tempfile_in(path)?;
+        }
+        Ok(())
+    }
+
     pub fn catalog_directory(&self) -> PathBuf {
         self.app_data.join("catalog")
     }

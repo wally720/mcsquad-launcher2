@@ -17,6 +17,8 @@ use tauri_plugin_opener::OpenerExt;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ArcadePreferences {
+    data_directory_name: Option<String>,
+    can_choose_directory: bool,
     theme: Theme,
     show_intro: bool,
     game: GameSettings,
@@ -28,6 +30,13 @@ pub struct ArcadePreferences {
 impl From<&Settings> for ArcadePreferences {
     fn from(settings: &Settings) -> Self {
         Self {
+            data_directory_name: settings.launcher.data_directory.as_ref().map(|path| {
+                path.file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned()
+            }),
+            can_choose_directory: cfg!(windows),
             theme: settings.launcher.theme,
             show_intro: settings.launcher.show_intro,
             game: settings.game,
@@ -336,6 +345,76 @@ pub fn get_arcade_preferences(app: tauri::AppHandle) -> Result<ArcadePreferences
     Ok((&read(&settings_file(&app)?)?).into())
 }
 
+#[cfg(windows)]
+fn save_game_directory(
+    root: &Path,
+    choice: Option<PathBuf>,
+) -> Result<ArcadePreferences, &'static str> {
+    let _game = detached::reserve_game(root)?;
+    let file = Layout::settings_file(root);
+    let mut settings = read(&file)?;
+    if let Some(path) = &choice {
+        Layout::prepare_game_directory(path).map_err(|_| {
+            "Elige una carpeta vacía con permiso de escritura en un disco local o una carpeta creada por este launcher."
+        })?;
+    }
+    settings.launcher.data_directory = choice;
+    settings
+        .write(&file)
+        .map_err(|_| "No se pudo guardar el directorio de datos.")?;
+    Ok((&settings).into())
+}
+
+#[tauri::command]
+pub async fn set_arcade_data_directory(
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, LauncherState>,
+    reset: bool,
+) -> Result<Option<ArcadePreferences>, &'static str> {
+    #[cfg(not(windows))]
+    {
+        let _ = (window, state, reset);
+        Err("La selección de carpeta está disponible en Windows.")
+    }
+    #[cfg(windows)]
+    {
+        use tauri_plugin_dialog::DialogExt;
+        let root = window
+            .app_handle()
+            .path()
+            .app_local_data_dir()
+            .map_err(|_| "No se encontró el directorio del launcher.")?;
+        let playing = state.playing.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            let _playing = playing
+                .try_lock()
+                .map_err(|_| "Espera a que termine la operación de Jugar.")?;
+            let choice = if reset {
+                None
+            } else {
+                let Some(folder) = window
+                    .app_handle()
+                    .dialog()
+                    .file()
+                    .set_parent(&window)
+                    .set_title("Seleccionar directorio de datos")
+                    .blocking_pick_folder()
+                else {
+                    return Ok(None);
+                };
+                Some(
+                    folder
+                        .into_path()
+                        .map_err(|_| "La carpeta seleccionada no es local.")?,
+                )
+            };
+            save_game_directory(&root, choice).map(Some)
+        })
+        .await
+        .map_err(|_| "No se pudo cambiar el directorio de datos.")?
+    }
+}
+
 #[tauri::command]
 pub fn save_arcade_preferences(
     app: tauri::AppHandle,
@@ -550,6 +629,57 @@ pub async fn set_arcade_java_executable(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn game_directory_switch_preserves_files_and_respects_detached_game_lock() {
+        use std::fs;
+        let profile = tempfile::tempdir().unwrap();
+        let root = profile.path();
+        let file = Layout::settings_file(root);
+        let data = root.join("Juego QA");
+        fs::create_dir(&data).unwrap();
+        let original = root.join("game/instances/test/saves");
+        fs::create_dir_all(&original).unwrap();
+        fs::write(original.join("world"), b"keep").unwrap();
+        let mut settings = Settings::default();
+        settings.game.width = 1440;
+        settings.write(&file).unwrap();
+        let before = fs::read(&file).unwrap();
+        for invalid in [
+            PathBuf::from("relative"),
+            file.clone(),
+            original.clone(),
+            root.join("missing"),
+        ] {
+            assert!(save_game_directory(root, Some(invalid)).is_err());
+        }
+        let game = detached::reserve_game(root).unwrap();
+        assert!(save_game_directory(root, Some(data.clone())).is_err());
+        assert!(fs::read_dir(&data).unwrap().next().is_none());
+        drop(game);
+        assert_eq!(fs::read(&file).unwrap(), before);
+        let saved = save_game_directory(root, Some(data.clone())).unwrap();
+        assert_eq!(saved.data_directory_name.as_deref(), Some("Juego QA"));
+        assert_eq!(saved.game.width, 1440);
+        let layout = Layout::new(root.to_owned(), &read(&file).unwrap()).unwrap();
+        assert_eq!(layout.runtime_directory(), root.join("runtimes"));
+        let mods = layout
+            .create_instance_content_dir("test", InstanceContent::Mods)
+            .unwrap();
+        assert_eq!(mods, data.join("instances/test/mods"));
+        fs::write(mods.join("test.jar"), b"mod").unwrap();
+        assert!(
+            save_game_directory(root, None)
+                .unwrap()
+                .data_directory_name
+                .is_none()
+        );
+        assert_eq!(fs::read(&file).unwrap(), before);
+        save_game_directory(root, Some(data)).unwrap();
+        assert_eq!(fs::read(original.join("world")).unwrap(), b"keep");
+        assert_eq!(fs::read(mods.join("test.jar")).unwrap(), b"mod");
+    }
 
     #[test]
     fn g1_patch_rejects_arbitrary_arguments_and_preserves_other_servers() {
