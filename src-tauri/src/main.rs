@@ -5,6 +5,7 @@ mod arcade_preferences;
 mod detached;
 mod launcher_links;
 mod launcher_updates;
+mod mod_drop;
 
 use mcsquad_launcher::distribution::{
     Distribution, Module, ModuleType, Server,
@@ -599,8 +600,14 @@ fn main() {
         .manage(state)
         .manage(account_commands::AccountOperations::default())
         .manage(launcher_updates::PendingUpdate::default())
+        .manage(std::sync::Mutex::new(mod_drop::ModDrops::default()))
         .plugin(tauri_plugin_opener::init())
         .on_window_event(|window, event| {
+            if let tauri::WindowEvent::DragDrop(event) = event
+                && window.label() == "main"
+            {
+                mod_drop::handle(window, event);
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event
                 && window.state::<LauncherState>().playing.try_lock().is_err()
             {
@@ -621,6 +628,7 @@ fn main() {
             arcade_preferences::open_arcade_content_folder,
             arcade_preferences::list_arcade_local_mods,
             arcade_preferences::import_arcade_local_mod,
+            mod_drop::watch_mod_drops,
             arcade_preferences::toggle_arcade_local_mod,
             arcade_preferences::list_arcade_shaders,
             arcade_preferences::save_arcade_shader,

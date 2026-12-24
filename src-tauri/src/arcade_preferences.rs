@@ -172,15 +172,20 @@ pub async fn list_arcade_local_mods(
 pub async fn import_arcade_local_mod(
     window: tauri::WebviewWindow,
     server_id: String,
+    drop_id: Option<u32>,
 ) -> Result<bool, &'static str> {
     use tauri_plugin_dialog::DialogExt;
     tauri::async_runtime::spawn_blocking(move || {
         let app = window.app_handle();
-        let Some(picked) = app.dialog().file().set_parent(&window)
-            .set_title("Importar mod local")
-            .add_filter("Mod de Minecraft", &["jar"])
-            .blocking_pick_file() else { return Ok(false) };
-        let source = picked.into_path().map_err(|_| "Selecciona un archivo local.")?;
+        let source = if let Some(id) = drop_id {
+            crate::mod_drop::take(&window, id)?
+        } else {
+            let Some(picked) = app.dialog().file().set_parent(&window)
+                .set_title("Importar mod local")
+                .add_filter("Mod de Minecraft", &["jar"])
+                .blocking_pick_file() else { return Ok(false) };
+            picked.into_path().map_err(|_| "Selecciona un archivo local.")?
+        };
         let state = app.state::<LauncherState>();
         tauri::async_runtime::block_on(with_selected_instance(app, &state, &server_id, true, |root, layout, server, _| {
             let _game = detached::reserve_game(root)?;

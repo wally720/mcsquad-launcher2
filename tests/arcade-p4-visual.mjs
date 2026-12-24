@@ -494,6 +494,22 @@ async function captureSuite(state) {
         assert.doesNotMatch(await readFile(settings, "utf8"), /qa-picked-java.*javaw\.exe/);
         await capture("picker", "#settingsTabJava");
         await click("#settingsNavMods");
+        await until(
+          () =>
+            evaluate(
+              'document.querySelector("#settingsDropinFileSystemButton").textContent.includes("suelta un JAR")',
+            ),
+          "native drop channel registered",
+        );
+        assert(
+          await evaluate(
+            `window.__TAURI_INTERNALS__.invoke("import_arcade_local_mod",
+              {serverId: ${JSON.stringify(distro.servers[0].id)}, dropId: 42})
+              .then(() => false, error => String(error).includes("caducó"))`,
+            true,
+          ),
+          "A drop cannot be imported without a matching Windows event",
+        );
         const source = join(profile, "qa-local.jar");
         const target = join(
           profile,

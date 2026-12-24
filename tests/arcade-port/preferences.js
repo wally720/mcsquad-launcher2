@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { getName, getVersion } from "@tauri-apps/api/app";
 import introMarkup from "./intro.html?raw";
 import { createIntro } from "./intro.js";
@@ -409,13 +409,31 @@ export async function mountPreferences(home) {
   };
   window.addEventListener("focus", refreshMods);
   const importMod = mods.querySelector("#workspace-import-mod");
-  importMod.addEventListener("click", async () => {
+  const dropZone = mods.querySelector("#settingsDropinFileSystemButton");
+  const drops = new Channel(({ position, drop_id }) => {
+    const over =
+      !importMod.disabled &&
+      position &&
+      document.elementFromPoint(position.x / devicePixelRatio, position.y / devicePixelRatio) ===
+        dropZone;
+    dropZone.toggleAttribute("drag", Boolean(over && drop_id === null));
+    if (over && drop_id !== null) void importLocalMod(drop_id);
+  });
+  void invoke("watch_mod_drops", { channel: drops })
+    .then(() => {
+      dropZone.textContent = "Agregar Mods · suelta un JAR aquí";
+    })
+    .catch(() => {
+      // The native file picker still works without drag-and-drop.
+    });
+  importMod.addEventListener("click", () => importLocalMod(null));
+  async function importLocalMod(dropId) {
     const serverId = mods.dataset.serverId;
     const visible = () => !form.hidden && !mods.hidden && mods.dataset.serverId === serverId;
     importMod.disabled = true;
     status.textContent = "";
     try {
-      if ((await invoke("import_arcade_local_mod", { serverId })) && visible()) {
+      if ((await invoke("import_arcade_local_mod", { serverId, dropId })) && visible()) {
         status.textContent = "Mod importado y desactivado.";
         await refreshLocalMods();
       }
@@ -426,7 +444,7 @@ export async function mountPreferences(home) {
       importMod.disabled = !mods.dataset.serverId;
       if (visible() && document.activeElement === document.body) importMod.focus();
     }
-  });
+  }
   const contentFolders = [...mods.querySelectorAll("[data-content-folder]")];
   for (const button of contentFolders) {
     button.addEventListener("click", async () => {
