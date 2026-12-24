@@ -1,12 +1,14 @@
+import { t } from "../../src/i18n.js";
+
 const labels = new Map([
-  ["metadata", "Consultando la versión de Minecraft"],
-  ["java", "Comprobando Java"],
-  ["base", "Verificando archivos de Minecraft"],
-  ["pack", "Verificando archivos del servidor"],
-  ["arguments", "Preparando la ejecución"],
-  ["session", "Renovando la sesión de Minecraft"],
-  ["starting", "Iniciando Minecraft"],
-  ["running", "Minecraft en ejecución"],
+  ["metadata", "account.progressMetadata"],
+  ["java", "account.progressJava"],
+  ["base", "account.progressBase"],
+  ["pack", "account.progressPack"],
+  ["arguments", "account.progressArguments"],
+  ["session", "account.progressSession"],
+  ["starting", "account.progressStarting"],
+  ["running", "account.progressRunning"],
 ]);
 
 export function mountLaunchProgress(root, requestCancel) {
@@ -40,14 +42,14 @@ export function mountLaunchProgress(root, requestCancel) {
     cancelling = true;
     const token = generation;
     cancel.disabled = true;
-    display("Cancelando preparación…", null);
+    display(t("account.cancellingPreparation"), null);
     try {
       if (!(await requestCancel()) && token === generation) cancel.hidden = true;
     } catch {
       if (token === generation && root.hasAttribute("data-launching") && !cancel.hidden) {
         cancelling = false;
         cancel.disabled = false;
-        display("No se pudo solicitar la cancelación", null);
+        display(t("account.cancellationFailed"), null);
       }
     }
   });
@@ -63,7 +65,7 @@ export function mountLaunchProgress(root, requestCancel) {
       for (const trigger of workspace) trigger.disabled = active;
       if (active) button.setAttribute("aria-busy", "true");
       else button.removeAttribute("aria-busy");
-      display(active ? "Preparando partida" : "", null);
+      display(active ? t("account.preparingGame") : "", null);
       if (!active && cancelFocused)
         queueMicrotask(() => {
           if (!button.disabled) button.focus();
@@ -80,7 +82,7 @@ export function mountLaunchProgress(root, requestCancel) {
           if ([button, document.body].includes(document.activeElement)) cancel.focus();
         }
       }
-      if (!cancelling || cancel.hidden) display(text, percent);
+      if (!cancelling || cancel.hidden) display(t(text), percent);
     },
   };
 }

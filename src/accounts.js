@@ -1,3 +1,5 @@
+import { t, localizeError } from "./i18n.js";
+
 export async function showAccounts(invoke, { server, servers }, home) {
   const section = document.querySelector("#accounts");
   const arcade = home?.root ?? section.querySelector(".arcade");
@@ -25,7 +27,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
   if (home?.manageAccounts) controls.push(home.manageAccounts);
   if (home?.addMicrosoftAccount) controls.push(home.addMicrosoftAccount);
 
-  const display = (value) => value.trim() || "No disponible";
+  const display = (value) => value.trim() || t("account.notAvailable");
   function renderServer() {
     serverSelect.value = server?.id ?? "";
     if (home) {
@@ -38,7 +40,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
     section.querySelector("#arcade-game-state").hidden = !server;
     section.querySelector("#arcade-game-title").textContent = server
       ? display(server.name)
-      : "Servidor no disponible";
+      : t("account.serverUnavailable");
     section.querySelector("#arcade-game-unavailable").hidden = Boolean(server);
     description.textContent = server ? display(server.description) : "";
     versions.textContent = server
@@ -46,7 +48,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
       : "";
     description.hidden = versions.hidden = !server;
   }
-  const placeholder = new Option("Selecciona un servidor", "");
+  const placeholder = new Option(t("account.selectServer"), "");
   placeholder.disabled = true;
   serverSelect.replaceChildren(
     placeholder,
@@ -109,7 +111,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
   async function refresh() {
     try {
       const { profiles, selected } = await invoke("list_accounts");
-      const placeholder = new Option("Selecciona una cuenta", "");
+      const placeholder = new Option(t("account.selectAccount"), "");
       placeholder.disabled = true;
       account.replaceChildren(
         placeholder,
@@ -124,7 +126,8 @@ export async function showAccounts(invoke, { server, servers }, home) {
   }
 
   function report(error) {
-    status.textContent = typeof error === "string" ? error : "No se pudo completar la operación.";
+    status.textContent =
+      typeof error === "string" ? localizeError(error) : t("account.operationFailed");
   }
 
   let signInAttempt;
@@ -140,9 +143,9 @@ export async function showAccounts(invoke, { server, servers }, home) {
     cancel.hidden = !signingIn;
     cancel.removeAttribute("aria-disabled");
     status.textContent = signingIn
-      ? "Completa el inicio de sesión en el navegador."
+      ? t("account.completeSignIn")
       : playing
-        ? "Preparando o ejecutando Minecraft…"
+        ? t("account.preparingOrRunning")
         : "";
     if (signingIn) cancel.focus();
     let failed = false;
@@ -163,8 +166,8 @@ export async function showAccounts(invoke, { server, servers }, home) {
       if (!failed) {
         status.textContent = playing
           ? detached
-            ? "Minecraft se inició."
-            : "Minecraft se cerró."
+            ? t("account.minecraftStarted")
+            : t("account.minecraftClosed")
           : "";
       }
     } catch (error) {
@@ -193,7 +196,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
     const attempt = signInAttempt;
     if (!attempt || cancel.getAttribute("aria-disabled") === "true") return;
     cancel.setAttribute("aria-disabled", "true");
-    status.textContent = "Cancelando el inicio de sesión…";
+    status.textContent = t("account.cancellingSignIn");
     try {
       await invoke("cancel_account_operation");
     } catch (error) {
@@ -217,7 +220,7 @@ export async function showAccounts(invoke, { server, servers }, home) {
     status.textContent = "";
     try {
       server = await invoke("select_server", { id });
-      status.textContent = `Servidor seleccionado: ${display(server.name)}`;
+      status.textContent = t("account.serverSelected", { name: display(server.name) });
     } catch (error) {
       report(error);
     } finally {

@@ -1,9 +1,10 @@
 import { setServerIcon } from "./server-icon.js";
+import { t } from "../../src/i18n.js";
 
 export function mountAccess(home) {
   const login = document.querySelector(".arcade-login");
   login.classList.add("arcade-access");
-  login.querySelector("h2").textContent = "Opciones de Inicio de Sesión";
+  login.querySelector("h2").textContent = t("account.signInOptions");
   login
     .querySelector("#sign-in")
     .insertAdjacentHTML(
@@ -14,7 +15,7 @@ export function mountAccess(home) {
     "afterend",
     `<section class="arcade-auth-wait" aria-labelledby="arcade-auth-heading" hidden>
       <div class="arcade-auth-content">
-        <h2 id="arcade-auth-heading">Esperando a Microsoft...</h2>
+        <h2 id="arcade-auth-heading">${t("account.waitingMicrosoft")}</h2>
       </div>
     </section>`,
   );
@@ -39,11 +40,11 @@ export function mountAccess(home) {
   dialog.insertAdjacentHTML(
     "beforeend",
     `<form method="dialog">
-      <h3 id="arcade-server-title">Servidores Disponibles</h3>
+      <h3 id="arcade-server-title">${t("account.availableServers")}</h3>
       <div class="arcade-server-cards" role="radiogroup" aria-labelledby="arcade-server-title"></div>
       <div class="arcade-server-actions">
-        <button type="submit" value="confirm">Seleccionar</button>
-        <button type="submit" value="cancel">Cancelar</button>
+        <button type="submit" value="confirm">${t("account.select")}</button>
+        <button type="submit" value="cancel">${t("account.cancel")}</button>
       </div>
     </form>`,
   );

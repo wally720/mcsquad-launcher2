@@ -1,6 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
+import { t } from "../../src/i18n.js";
 
-export function mountServerStatus(home, request = (serverId) => invoke("get_server_status", { serverId })) {
+export function mountServerStatus(
+  home,
+  request = (serverId) => invoke("get_server_status", { serverId }),
+) {
   const status = home.root.querySelector("[data-sa-status]");
   const players = home.root.querySelector("[data-sa-players]");
   const render = home.renderServer.bind(home);
@@ -20,8 +24,8 @@ export function mountServerStatus(home, request = (serverId) => invoke("get_serv
     const result = await request(current).catch(() => null);
     if (token === revision) {
       pending = undefined;
-      if (result) display("En línea", `${result.online}/${result.max}`);
-      else display("Sin conexión");
+      if (result) display(t("account.online"), `${result.online}/${result.max}`);
+      else display(t("account.offline"));
     }
   }
 
@@ -29,7 +33,7 @@ export function mountServerStatus(home, request = (serverId) => invoke("get_serv
     render(server);
     current = server?.id;
     revision++;
-    display(current ? "Comprobando" : "Sin servidor");
+    display(t(current ? "account.checking" : "account.noServer"));
     void refresh();
   };
   setInterval(refresh, 300_000);
