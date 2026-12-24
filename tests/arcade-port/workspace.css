@@ -117,7 +117,13 @@
   display: block;
 }
 
-.arcade-workspace .settingsAccountCard img {
+.arcade-workspace .settingsAccountCard canvas {
+  width: 116px;
+  height: 116px;
+  image-rendering: pixelated;
+}
+
+.arcade-workspace .settingsAccountCard :is(img, canvas) {
   object-fit: contain;
   border: 1px solid var(--sa-settings-line);
 }

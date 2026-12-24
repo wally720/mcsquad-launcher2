@@ -366,3 +366,16 @@
   border: 1px solid #92a8bd;
   color: white;
 }
+
+.squad-arcade .sa-player > canvas[data-sa-skin] {
+  position: absolute;
+  inset: 19px 8px 36px;
+  width: calc(100% - 16px);
+  height: calc(100% - 55px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(7px 9px #15102399);
+}
+.squad-arcade .sa-player:has(> [data-sa-skin]:not([hidden])) .sa-skin-fallback {
+  display: none;
+}

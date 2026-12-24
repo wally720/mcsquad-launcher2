@@ -1,5 +1,6 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { getName, getVersion } from "@tauri-apps/api/app";
+import { mountSkin } from "./skin.js";
 import introMarkup from "./intro.html?raw";
 import { createIntro } from "./intro.js";
 import { mountLauncherLinks } from "./links.js";
@@ -98,6 +99,7 @@ export async function mountPreferences(home) {
             </header>
             <div class="settingsAccountCard">
               <img alt="" width="116" height="116" />
+              <canvas width="16" height="32" aria-hidden="true" hidden></canvas>
               <div>Nombre de Usuario <strong id="settingsAccountName"></strong></div>
               <button type="button" id="settingsManageAccounts" aria-haspopup="dialog">Gestionar cuentas</button>
             </div>
@@ -570,16 +572,27 @@ export async function mountPreferences(home) {
   const accountName = form.querySelector("#settingsAccountName");
   home.manageAccounts = form.querySelector("#settingsManageAccounts");
   home.addMicrosoftAccount = form.querySelector("#settingsAddMicrosoftAccount");
+  const placeholder = form.querySelector(".settingsAccountCard img");
+  const card = form.querySelector(".settingsAccountCard canvas");
+  const skin = mountSkin(
+    home.root,
+    (account) => invoke("active_skin", { account }),
+    (portrait) => {
+      card.hidden = !portrait;
+      placeholder.hidden = !!portrait;
+      const ctx = card.getContext("2d");
+      ctx.clearRect(0, 0, 16, 32);
+      if (portrait) ctx.drawImage(portrait, 0, 0);
+    },
+  );
   const renderAccount = home.renderAccount.bind(home);
   home.renderAccount = (name) => {
     renderAccount(name);
+    void skin(name ? section.querySelector("#account").value : "");
     accountName.textContent = name;
     if (!name && !form.hidden) closeWorkspace();
   };
-  form.querySelector(".settingsAccountCard img").src = new URL(
-    "../../src/art/player.svg",
-    import.meta.url,
-  ).href;
+  placeholder.src = new URL("../../src/art/player.svg", import.meta.url).href;
   mods.querySelector(".serverListingImg").src = new URL(
     "./assets/images/SealCircle.png",
     import.meta.url,
