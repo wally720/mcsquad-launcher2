@@ -13,20 +13,24 @@ $profile = Join-Path $env:LOCALAPPDATA 'com.mcsquad.arcade-visual-qa-windows-pac
 if (Test-Path -LiteralPath $profile) { throw 'The isolated Windows package QA profile already exists.' }
 New-Item -ItemType Directory -Path $output | Out-Null
 
-# NSIS requires an unquoted /D argument as the final argument.
-$process = Start-Process -FilePath $setup.FullName -ArgumentList '/S', "/D=$install" -WindowStyle Hidden -Wait -PassThru
-if ($process.ExitCode -ne 0) { throw "NSIS exited with $($process.ExitCode)." }
-$exe = Join-Path $install 'mcsquad-arcade-windows-qa.exe'
-foreach ($file in $exe, (Join-Path $install 'uninstall.exe')) {
-    if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Expected installed file missing: $file" }
-}
-'PASS NSIS: Arcade QA installed into a fresh directory without elevation.'
-
+$uninstaller = Join-Path $install 'uninstall.exe'
 Push-Location $repo
 try {
+    # Suppress shortcuts and keep the unquoted /D argument last.
+    $process = Start-Process -FilePath $setup.FullName -ArgumentList '/S', '/NS', "/D=$install" -WindowStyle Hidden -Wait -PassThru
+    if ($process.ExitCode -ne 0) { throw "NSIS exited with $($process.ExitCode)." }
+    $exe = Join-Path $install 'mcsquad-arcade-windows-qa.exe'
+    foreach ($file in $exe, $uninstaller) {
+        if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Expected installed file missing: $file" }
+    }
+    'PASS NSIS: Arcade QA installed into a fresh directory without elevation.'
     node tests/arcade-p4-visual.mjs (Join-Path $output 'evidence') -windows-package launch-progress $exe
     if ($LASTEXITCODE -ne 0) { throw "Installed Arcade QA failed ($LASTEXITCODE)." }
 } finally {
     Pop-Location
+    if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
+        $cleanup = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+        if ($cleanup.ExitCode -or (Test-Path -LiteralPath $uninstaller)) { throw "QA uninstall failed: $install" }
+    }
 }
 "Local QA evidence: $output"

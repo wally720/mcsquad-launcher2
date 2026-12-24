@@ -63,7 +63,7 @@ try {
     $initial = Join-Path $nsis "${product}_0.0.0_x64-setup.exe"
     $update = Join-Path $nsis "${product}_${candidate}_x64-setup.exe"
     $recovery = Join-Path $nsis "${product}_0.0.2_x64-setup.exe"
-    $setup = Start-Process -FilePath $initial -ArgumentList '/S', "/D=$install" -WindowStyle Hidden -Wait -PassThru
+    $setup = Start-Process -FilePath $initial -ArgumentList '/S', '/NS', "/D=$install" -WindowStyle Hidden -Wait -PassThru
     if ($setup.ExitCode -ne 0 -or (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -ne '0.0.0') {
         throw 'Initial QA installation did not yield version 0.0.0.'
     }
@@ -104,7 +104,7 @@ try {
         "PASS signed NSIS $version reopened; settings, synthetic profile and game options survived."
 
         if ($version -eq $candidate) {
-            $older = Start-Process -FilePath $initial -ArgumentList '/S', "/D=$install" -WindowStyle Hidden -Wait -PassThru
+            $older = Start-Process -FilePath $initial -ArgumentList '/S', '/NS', "/D=$install" -WindowStyle Hidden -Wait -PassThru
             if ($older.ExitCode -eq 0 -or (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion -ne $version) {
                 throw 'NSIS did not reject an in-place downgrade.'
             }
@@ -123,4 +123,9 @@ try {
     $env:TAURI_SIGNING_PRIVATE_KEY = $oldKey
     $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = $oldPassword
     Pop-Location
+    $uninstaller = Join-Path $install 'uninstall.exe'
+    if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
+        $cleanup = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+        if ($cleanup.ExitCode -or (Test-Path -LiteralPath $uninstaller)) { throw "QA uninstall failed: $install" }
+    }
 }

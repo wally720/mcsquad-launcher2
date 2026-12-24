@@ -1,5 +1,10 @@
 # Seguimiento
 
+### Limpieza de instalaciones de QA en Windows
+
+- Sobre `8735ca0` se desinstalaron las 11 copias de prueba identificadas bajo `.atl/`, sin eliminar datos. Se comprobaron el acceso original, el hash del ejecutable habitual y los hashes de cuentas, ajustes y opciones del perfil QA activo.
+- Los dos ensayos NSIS de `tests/arcade-windows-*.ps1` usan `/NS` y desinstalan en `finally`. Pasaron la cadena firmada estable (`.atl/qa-cleanup-8735/.atl/updater-8396189789c3`) y la limpieza ante un fallo inducido tras instalar el paquete. Resultado: cero registros de QA y cero accesos de QA en escritorio e Inicio. No se modificó el instalador de producción.
+
 ### Bloques 6 y 7 · Candidato Windows, instalación y actualización
 
 - `7831bc2` limita los reintentos al error 5 de Windows al reemplazar atómicamente un archivo (cuatro esperas de 10 ms). Se reprodujo en el reemplazo de ajustes y de su respaldo, sin identificar qué bloqueó el archivo. Una denegación persistente conserva el original y devuelve error. Pasaron 98 pruebas Rust, 4 omitidas, Clippy estricto y 12 repeticiones de concurrencia. Evidencia: `.atl/block6-06428ee/{postfix,stress*,clippy}.log`.

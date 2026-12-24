@@ -54,7 +54,7 @@ npm run tauri -- build --debug --ci --config tests/arcade-port/visual.conf.json 
 & tests/arcade-windows-package.ps1 -Installer 'src-tauri/target/debug/bundle/nsis/MCSquad Launcher Arcade Windows QA_0.0.0_x64-setup.exe'
 ```
 
-La configuración NSIS instala por usuario y no instala WebView2: es para la máquina de QA, no una entrega pública. [Documentación de Tauri sobre instaladores Windows](https://v2.tauri.app/distribute/windows-installer/). La prueba exige un perfil QA nuevo, abre primero Acceso sin sesión y luego usa metadatos sintéticos y red bloqueada para verificar error/cancelación en ambos modos. No renueva cuentas, no abre Minecraft ni modifica la instalación normal. Se conservan el perfil y la instalación aislada para inspección; para repetir, usar un entorno limpio de QA.
+La configuración NSIS instala por usuario y no instala WebView2: es para la máquina de QA, no una entrega pública. [Documentación de Tauri sobre instaladores Windows](https://v2.tauri.app/distribute/windows-installer/). La prueba exige un perfil QA nuevo, abre primero Acceso sin sesión y luego usa metadatos sintéticos y red bloqueada para verificar error/cancelación en ambos modos. No renueva cuentas, no abre Minecraft ni modifica la instalación normal. Tanto este ensayo como el del actualizador suprimen los accesos directos (`/NS`) y desinstalan la aplicación de prueba al finalizar, incluso si falla la prueba. Se conservan los perfiles y las evidencias; para repetir, usar un entorno limpio de QA.
 
 ## Versiones preliminares en Windows
 
