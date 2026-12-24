@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### CFG-03 y UPD-02 — Actualizaciones preliminares
+
+- `c0947a5`: [preferencia persistente y selección de versiones](UI05_IPC_QA.md#versiones-preliminares-en-windows) en Arcade. El canal adicional es opcional y se configura en la compilación. Se vuelve a comprobar la política al instalar. No se habilitaron canales públicos.
+- Pasaron 22 pruebas del binario (una omitida), formato, Clippy estricto, comprobaciones web y builds visuales con lock. WebView2 con manifiestos locales: `channels`, `channels-preview` y `updater` sin paquete firmado. Captura y métricas en `.atl/channels-f0fd080/webview-channel-settings.{png,json}`: 980 × 552 al 125 %, panel de 766 × 530. No se instaló ni publicó una versión.
+- **Siguiente propuesto:** verificar MOD-02 contra el original antes de incorporar la acción de enviar un mod local a la papelera. El canal y la firma del candidato siguen en F6.
+
 ### CFG-03 — Directorio de datos en Ajustes
 
 - `f8418d0`: [selector y restablecimiento en Windows](UI05_P4_VISUAL.md#directorio-de-datos-en-windows). La ruta sale del diálogo nativo, no del renderer. Se conserva la ubicación de las cuentas y Java y no se trasladan partidas ni mods. Se bloquea el guardado si la reserva de Minecraft está ocupada.

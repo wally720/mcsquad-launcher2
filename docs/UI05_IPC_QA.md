@@ -56,6 +56,17 @@ npm run tauri -- build --debug --ci --config tests/arcade-port/visual.conf.json 
 
 La configuración NSIS instala por usuario y no instala WebView2: es para la máquina de QA, no una entrega pública. [Documentación de Tauri sobre instaladores Windows](https://v2.tauri.app/distribute/windows-installer/). La prueba exige un perfil QA nuevo, abre primero Acceso sin sesión y luego usa metadatos sintéticos y red bloqueada para verificar error/cancelación en ambos modos. No renueva cuentas, no abre Minecraft ni modifica la instalación normal. Se conservan el perfil y la instalación aislada para inspección; para repetir, usar un entorno limpio de QA.
 
+## Versiones preliminares en Windows
+
+`c0947a5`: **Ajustes → Launcher → Permitir actualizaciones preliminares** se guarda con **Hecho**. El valor inicial es falso. Si el binario instalado ya es preliminar, se incluyen preliminares aunque la preferencia guardada sea falsa, como en `bb83228:index.js:86–96`. La elección guardada vuelve a regir al ejecutar una versión estable.
+
+El actualizador consulta el manifiesto principal y, solo cuando se permiten preliminares, el manifiesto adicional opcional `plugins.mcsquadUpdates.prereleaseEndpoint` de la configuración de compilación. Sin este último solo filtra el principal. Se exige una versión superior según SemVer, sin contar los metadatos de compilación. Si falla la consulta adicional, se conserva una oferta válida del principal. Cambiar la política efectiva invalida la instalación pendiente. El renderer no aporta URLs ni claves; ambos canales usan la misma verificación de firma. La configuración normal no habilita canales públicos.
+
+Para repetir con perfiles aislados, partir de `tests/arcade-port/visual.conf.json`, añadir un sufijo nuevo al identificador por compilación y usar `--debug --no-bundle` con `--locked`. Solo para estas pruebas locales configurar el actualizador como en `tests/arcade-windows-updater.ps1` con `http://127.0.0.1:8453/latest.json`, una clave pública desechable de QA y el manifiesto adicional `http://127.0.0.1:8453/prerelease.json`. No publicar esta configuración.
+
+- Versión `0.0.0`: `node tests/arcade-p4-visual.mjs <salida> <sufijo> channels`. Verifica que una RC no se ofrece por defecto, la preferencia sobrevive al reinicio, `0.0.2` gana frente a `0.0.2-beta.1`, la beta gana frente a `0.0.1` y desactivar la opción impide instalar la oferta anterior.
+- Versión `0.0.1-beta.1`: usar `channels-preview` para comprobar la inclusión automática de `0.0.2-beta.1`. Ninguno de estos escenarios descarga paquetes. El modo `updater` sin paquete firmado comprueba por separado el rechazo del instalador de prueba sin firma.
+
 ## Actualización firmada de QA en Windows
 
 En PowerShell 7, desde una copia limpia con dependencias instaladas, ejecutar:
