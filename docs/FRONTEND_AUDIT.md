@@ -2,6 +2,8 @@
 
 Base de destino: `830963f`. Fuente: [v1.1.12 fijada](https://github.com/wally720/MCSquad/tree/bb83228f65b2aaee4faa44af55bb48462ebf60a7/app). Revisión estática del árbol Git y dependencias, no prueba de ejecución, autoría ni aprobación de licencias. No se importó material. [Orden de ejecución](ARCADE_ROADMAP.md).
 
+Este inventario es la foto histórica de F0, no el estado del candidato. Para los recursos ya integrados y las brechas actuales, consultar la [matriz](PARITY_MATRIX.md) y la [auditoría de Windows](WINDOWS_CANDIDATE_AUDIT.md).
+
 ## Hallazgos que cambian la decisión
 
 - F1 probó [el error de arranque](F1_EVIDENCE.md), no la portabilidad del Inicio original. El prototipo de `3c7199d` evolucionó hasta la [reconstrucción](UI05_ARCADE_A.md) de `c005d10`. No hay prueba de que sea necesario redibujar Arcade.

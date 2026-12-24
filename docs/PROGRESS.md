@@ -1,5 +1,11 @@
 # Seguimiento
 
+### Entrega local de Windows y orden del repositorio
+
+- Sobre `6b8b843`, se consolidaron [estado y plan](MIGRATION_PLAN.md), [rendimiento frente al original](WINDOWS_STARTUP_COMPARISON.md) y [entrega de QA](WINDOWS_RELEASE.md#instalador-local-de-qa). Se verificó por SHA-256 la copia del NSIS x64 de bloque 8 en `.atl/entrega-windows/`; no es un paquete de producción ni una release.
+- El borrador alternativo P4 quedó en el commit local `c014ae4` (etiqueta local `archive/local-p4-draft-6b8b843`), fuera de la rama de producto y del remoto público. No se incorporan cachés de Vite. Se retiraron `codex/f0-caracterizacion` local/remota (puntero duplicado de `backup/pre-port-830963f`) y `feat/native-play` local (su historial ya es ancestro). Se conservaron la rama activa, `main` y el respaldo inmutable.
+- **Siguiente:** completar avisos de dependencias nativas y diagnosticar la primera apertura; bloque 9 para Linux/macOS. No hay aprobación de producción ni evidencia de instalación en una segunda máquina.
+
 ### Bloque 8 · Rendimiento y auditoría Windows
 
 - [Comparación directa con Electron v1.1.12](WINDOWS_STARTUP_COMPARISON.md): 20 aperturas controladas en el mismo Windows. Tauri quedó atrás con perfiles de navegador nuevos (medianas 2274 → 2688 ms) y por delante al reabrir (2795 → 2417 ms), con 17,1 MiB menos de memoria privada en reapertura. Conserva los datos de las cinco parejas por condición; no certifica el arranque en línea ni modifica el bloqueo de licencias.

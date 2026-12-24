@@ -2,7 +2,9 @@
 
 **Rama de implementación: `codex/port-frontend-original`. Respaldo inmutable por acuerdo: `backup/pre-port-830963f` → `830963f`.** No trabajar sobre el respaldo ni continuar A–D en la rama anterior. La [ruta previa](https://github.com/wally720/mcsquad-launcher2/blob/830963f/docs/ARCADE_ROADMAP.md) queda como antecedente, no como instrucciones. Esta decisión sustituye la reconstrucción, no el backend ni sus pruebas.
 
-## Encargo al agente implementador
+**Estado de port Windows:** Arcade es la [entrada predeterminada](UI05_IPC_QA.md#arcade-como-entrada-normal-de-windows) desde `e9a64ed`. Consultar la [matriz vigente](PARITY_MATRIX.md) y la [auditoría del candidato](WINDOWS_CANDIDATE_AUDIT.md) para brechas y evidencias; los cortes P0–P4 siguientes describen el orden original, no una tarea de reconstrucción pendiente.
+
+## Encargo original
 
 Partir de esta rama, informar HEAD/estado y preservar trabajo ajeno. Leer AGENTS.md, ADR-007, [auditoría por archivo](FRONTEND_AUDIT.md), [inventario de permisos](UI05_ASSET_INVENTORY.md) y [comparación existente](UI05_ARCADE_A.md). **Primera entrega: mostrar el Inicio original autorizado dentro de Tauri con datos de prueba, sin cambiar el backend.** No volver a auditar el árbol entero, dibujar otra aproximación ni dedicar el primer bloque a OAuth o NeoForge. Sin Computer Use. No tocar el repositorio de referencia.
 

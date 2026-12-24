@@ -22,6 +22,8 @@ El arranque sigue esperando la misma política de catálogo. Se eliminó la espe
 
 **Tamaño:** NSIS x64 local, por usuario y sin firma de producción: **18 895 065 bytes** (SHA-256 `0a9cf20a550a8c74576a3c9ae7d4c63bbd313dacd462ff2bc90e505cb903b705`). F0 registró 139 467 076 bytes para v1.1.12 Windows x64; no igualar esos tamaños a la huella instalada ni atribuir la diferencia al cambio de arranque. El `dist` candidato contiene 37 fondos JPG y ninguna sourcemap. El módulo del visor 3D sigue diferido.
 
+Para copiar ese mismo paquete a otro equipo de pruebas, consultar la [entrega local de QA](WINDOWS_RELEASE.md#instalador-local-de-qa).
+
 **Reparación local:** `9938bb1` mide el reemplazo de un archivo sintético truncado de 16 MiB, incluyendo lectura de comprobación, escritura temporal, verificación y publicación atómica. Se validaron los bytes resultantes en las seis pasadas: 100,0; 98,8; 88,1; 88,6; 84,2; 95,2 ms. Mediana de las últimas cinco: **88,6 ms**. No mide descarga ni reparación de un pack completo. Repetir con `cargo test --release --locked --manifest-path src-tauri/Cargo.toml --lib downloads::tests::measures_local_artifact_repair -- --ignored --exact --nocapture`.
 
 ## Resultado de auditoría

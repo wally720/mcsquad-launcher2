@@ -2,6 +2,12 @@
 
 El flujo `Prepare Windows release` crea **solo un borrador** con el instalador completo NSIS x64 por usuario, su `.sig` y `latest.json`. No publica, no habilita Actions y no sustituye versiones existentes. La primera instalación es manual, sin importar datos de Electron.
 
+## Instalador local de QA
+
+- **Archivo para copiar a otro equipo de pruebas:** `.atl/entrega-windows/MCSquad Arcade Block 8 QA_0.0.0_x64-setup.exe`, **18 895 065 bytes**. Es una copia idéntica al NSIS de [bloque 8](WINDOWS_CANDIDATE_AUDIT.md#mediciones); `.atl/` es local y no llega a Git. El paquete contiene el cambio de arranque y el aviso web de `506b3d6`; los cambios posteriores de benchmark y documentación no alteran ese binario.
+- **SHA-256:** `0a9cf20a550a8c74576a3c9ae7d4c63bbd313dacd462ff2bc90e505cb903b705`. La carpeta incluye `SHA256.txt`; en Windows se puede verificar con `Get-FileHash -Algorithm SHA256 -LiteralPath "<ruta-al-instalador>"`.
+- NSIS para **Windows x64**, instalación por usuario e identidad separada de QA. No lleva firma de producción ni copia perfiles, partidas o cuentas del equipo de origen. Se verificó la instalación en el equipo de QA; no se ensayó esta copia en otro equipo. **No distribuir públicamente ni usar para sustituir producción.**
+
 ## Antes de firmar
 
 1. Completar la [auditoría de Windows, licencias e identidad](WINDOWS_CANDIDATE_AUDIT.md), incluidos los avisos de dependencias nativas pendientes. [Repetir la actualización y recuperación de QA](UI05_IPC_QA.md#actualización-firmada-de-qa-en-windows). No distribuir esos paquetes ni reutilizar sus claves.

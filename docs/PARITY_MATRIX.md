@@ -4,6 +4,8 @@
 
 Para decidir el siguiente trabajo, consultar [las 31 filas revisadas](#evidencia-de-la-migración-y-brechas), no los pendientes históricos de F0. En [el plan](MIGRATION_PLAN.md) las casillas indican cierre de fase, no ausencia de implementación.
 
+La [comparación de rendimiento con v1.1.12](WINDOWS_STARTUP_COMPARISON.md) y la [auditoría del candidato](WINDOWS_CANDIDATE_AUDIT.md) complementan estas pruebas de paridad; no cierran los casos funcionales o de distribución pendientes.
+
 | ID | Funcionalidad | Criterio |
 |---|---|---|
 | UI-01 | Squad Arcade, bienvenida, landing, overlays, login, ajustes | Capturas reales, navegación, animaciones e idiomas equivalentes |
