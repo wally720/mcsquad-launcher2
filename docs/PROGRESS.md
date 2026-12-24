@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### Bloque 4 · Primer corte de fidelidad visual en Windows
+
+- `5bd9b6d`: restauradas la composición de la intro en dos líneas y la atenuación y alineación del marco; Inicio muestra la versión nativa en vez de «QA». `76a80ac`: el selector de servidores ya no desenfoca el marco ni hereda la sombra del diálogo provisional.
+- Pasaron los builds QA con `--locked`, controles web y comprobaciones en WebView2 de Intro, Acceso, cuatro temas, Servidores y geometría de Cuenta/Ajustes/Mods. Se verificaron los controles del marco mediante Windows. [Comparación, condiciones y evidencia local](UI05_P4_VISUAL.md#bloque-4--marco-intro-temas-y-selector-de-servidores).
+- **Siguiente:** revisar las diferencias visuales restantes de Ajustes/Mods, espera y fatal sin importar código excluido. Para cerrar fidelidad exacta, verificar permiso de los recursos pendientes o acordar las diferencias aceptadas; [Avenir y Ringbearer siguen fuera](UI05_ASSET_INVENTORY.md#tipografías--verificación-del-bloque-4). No sustituir todavía la entrada normal (bloque 5).
+
 ### UI-07 y CFG-01 — Localización y recuperación de ajustes
 
 - **Bloques 2 y 3 implementados y verificados en el port de QA de Windows** (`58f46a2`). Java espera el catálogo al cambiar de servidor, toma la información del servidor seleccionado y libera el bloqueo antes de comprobar el runtime. Los selectores nativos de directorio, Java y mods usan español o inglés; la respuesta local del navegador identifica su idioma.

@@ -22,3 +22,9 @@ Referencia de solo lectura: [MCSquad v1.1.12, `bb83228`](https://github.com/wall
 - `git show <SHA>:app/landing.ejs` y `git cat-file -e <SHA>:app/<ruta>` en la referencia verificaron **6 referencias gráficas locales únicas**: un sello y cinco SVG. `git ls-tree` verificó **37 fondos JPG**; el alcance visual es mayor que la lista de referencias estáticas de la plantilla.
 - No se importaron archivos, paquetes ni artefactos. No se abrió una cuenta ni se ejecutó Minecraft para este inventario.
 - Siguiente: acreditar procedencia por bloque según [P0](ARCADE_ROADMAP.md). No reconstruir la interfaz ni publicar recursos sin permiso.
+
+## Tipografías · Verificación del bloque 4
+
+- En los metadatos de `bb83228`, Avenir Book y Medium figuran como Linotype GmbH (2007), versión `8.0d5e4`. No se encontró un permiso del proyecto para distribuir esos archivos dentro del launcher. [Monotype distingue el uso de escritorio de la incorporación de fuentes a software distribuido](https://support.monotype.com/en/articles/7872341-licensing).
+- `ringbearer.ttf` se identifica como Ringbearer 1.00 de Pete Klassen (2002). [El autor](https://www.thehutt.de/tolkien/fonts/ringbearer/readme.html) condiciona la redistribución gratuita al archivo original completo y no permite uso comercial ni modificación. El TTF suelto de la referencia no acredita permiso para este paquete.
+- No se descargaron ni se añadieron fuentes. El port usa las de sistema mientras no se acredite permiso para este uso o se apruebe la diferencia visual. La composición corregida no implica paridad tipográfica.

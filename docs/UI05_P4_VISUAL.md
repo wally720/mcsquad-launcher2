@@ -2,6 +2,20 @@
 
 **Inicio, Acceso y Servidores cuentan con cortes verificados.** El [corte de Ajustes](#cuenta-minecraft-y-mods--segunda-comparación) recupera el espacio de trabajo original en QA; ninguna de estas pruebas cierra la paridad final ni sustituye la entrada normal.
 
+## Bloque 4 · Marco, intro, temas y selector de servidores
+
+En `5bd9b6d` se corrigió el port QA existente, sin portar el marco heredado ni empaquetar fuentes nuevas. El fondo del marco vuelve a atenuarse al terminar la preparación, sin oscurecer dos veces el acceso. El título del marco empieza a 12 px CSS y los tres botones ocupan 39 px CSS cada uno. La marca de Intro conserva sus dos líneas aun sin Ringbearer; el texto auxiliar usa un respaldo sans de sistema.
+
+| Verificación Windows | Resultado |
+|---|---|
+| Intro a 980 × 552 CSS y escala 125 % | Movimiento normal y reducido: sello de 124 × 124 px CSS, marca en dos líneas, «Continuar» y opción de no mostrar de nuevo separados. En los PNG de 1225 × 690, el borde naranja de «Continuar» cae en `x=730` (referencia: 729) y empieza en `y=530` en ambas. Tres muestras del fondo del marco quedaron a un nivel RGB o menos por canal de las de Electron. |
+| Vista compacta emulada a 520 × 400 CSS | Sin desbordamiento, con 29 px CSS entre «Continuar» y la casilla. Enter abrió Acceso y guardó la preferencia. Se esperaron dos cuadros tras emular el tamaño para evitar medir durante el redimensionado. No equivale a cambiar la escala del escritorio. |
+| Inicio y marco nativo | Cuatro temas con colores distintos; foco restaurado al cerrar el selector, Nether restaurado tras reiniciar, `v0.0.0` corresponde al binario QA y Jugar quedó en `(22,420,936,84)` con tolerancia de 1 px CSS. Windows verificó maximizar, restaurar desde la ventana y desde el sistema, minimizar y cerrar. |
+| Servidores (`76a80ac`) | Se eliminó la sombra heredada del diálogo provisional y el desenfoque empieza por debajo del marco. Panel conservado en `(296,7; 88,25; 386,6; 397,5)` CSS; cancelar no escribió cambios, confirmar guardó y el reinicio restauró selección y foco. |
+| Acceso y espacio de trabajo | Acceso conservó la geometría frente a Electron y el recorrido por teclado. Cuenta, Minecraft y Mods conservaron `(214,22,766,530)` CSS y el guardado verificado tras reiniciar. |
+
+Build `arcade-ipc` del código versionado, perfil aislado y catálogo saneado. Evidencia local en `.atl/block4-evidence/`: `final/` (Intro y espacio de trabajo), `retake/` (Acceso y temas) y `backdrop/` (Servidores). Para repetir, usar el build visual con sufijo nuevo y `node tests/arcade-p4-visual.mjs <salida> <sufijo> intro` o `themes`; la suite `server` reutiliza `electron-server.json`. No se abrió una cuenta real, se ejecutó Minecraft ni se volvió a probar skin o shaders. Quedan diferencias de tipografía, detalles de arte y revisión de animación y otras escalas. Las capturas no se subieron.
+
 ## Condiciones
 
 - Referencia: Electron v1.1.12, `bb83228`, ejecutado desde la copia de QA ya preparada. Se reutilizó la captura estable de Inicio; se capturaron seis pantallas adicionales, con perfiles sintéticos.
