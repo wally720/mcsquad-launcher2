@@ -97,7 +97,7 @@ Para no enviar el UUID a otro proveedor, Rust lee el perfil público de la cuent
 
 - `cargo test --locked --bin mcsquad-launcher account_skin`: identidad, dominio, ruta y dimensiones. Clippy con advertencias como errores y compilación IPC debug bloqueada correctos.
 - WebView2: en una copia de QA separada, usar `skin-check.html` como entrada con la plantilla original conservada para el import raw. Resultado PASS con una textura generada en memoria: visor, teclado, pérdida de contexto, retrato con píxeles, ausencia de textura, respuesta tardía, recuperación y salida de cuenta. No se incluye la prueba en la entrada del producto.
-- Build IPC real: continuar la intro con perfil QA activo. Windows detectó el control «Avatar 3D» de 208 × 310 píxeles físicos y confirmó el foco tras Flecha derecha. No se capturaron nombres, UUID ni imágenes de la cuenta. Falta comparación visual, giro por arrastre y cambio entre dos cuentas reales.
+- Build IPC real: continuar la intro con perfil QA activo. Windows detectó el control «Avatar 3D» de 208 × 310 píxeles físicos y confirmó el foco tras Flecha derecha. No se capturaron nombres, UUID ni imágenes de la cuenta. El usuario confirmó el funcionamiento de la skin y el giro con ratón. Se acepta el bloque; el cambio entre cuentas se ensayó con datos sintéticos.
 
 ## Selector de Iris en Windows
 
@@ -165,7 +165,15 @@ En `ab65838`, el marco usa el estado real de Windows para alternar Maximizar/Res
 - `d8c5f98`: el inicio con IPC consulta solo la dirección del servidor activo del catálogo. Rust usa [Minecraft Server List Ping](https://minecraft.wiki/w/Java_Edition_protocol/Server_List_Ping), sin login, y devuelve solo los conteos. Se rechazan destinos locales y la consulta expira en 5 s. Arcade consulta al cambiar de servidor y cada cinco minutos si está visible; descarta respuestas de una selección anterior.
 - En TCP de prueba se verificaron el saludo y la petición, una respuesta fragmentada con `0/20`, el descarte de muestras de jugadores y el rechazo de paquetes inválidos. La regresión `tests/arcade-port/access-check.html` pasó en Chrome con IPC simulado. WebView2 verificó «Sin conexión» / `--`, rechazo de un ID obsoleto, persistencia y foco del selector. Para repetir, usar el build `visual.conf.json`, un perfil aislado y `node tests/arcade-p4-visual.mjs <salida> <sufijo> server`; reutilizar `electron-server.json` en la salida y hacer corresponder el sufijo con el identificador del build.
 - `7527b73`: prueba local con un perfil nuevo, sin catálogo sembrado. El launcher descargó Nebula 1.0.116 y WebView2 mostró «En línea» con un conteo válido de AxiosMC-1.21.1. Solo se sembraron metadatos de cuenta sintéticos para mostrar Inicio; no hubo OAuth ni conexión de juego. No guardar conteos transitorios como referencia.
-- Para repetir la prueba real, generar el build `visual.conf.json` con un sufijo nuevo en el identificador de QA (sin cambiar el nombre del binario). Ejecutar `node tests/arcade-p4-visual.mjs <salida> <sufijo> status-live` con el mismo sufijo. Es optativa porque depende de Nebula y de la disponibilidad de AxiosMC. La consulta sigue siendo directa host/puerto: no implementa DNS SRV. Sin cambios en la entrada normal ni en Jugar.
+- Para repetir la prueba real, generar el build `visual.conf.json` con un sufijo nuevo en el identificador de QA (sin cambiar el nombre del binario). Ejecutar `node tests/arcade-p4-visual.mjs <salida> <sufijo> status-live` con el mismo sufijo. Es optativa porque depende de Nebula y de la disponibilidad de AxiosMC. Esa prueba cubrió una IP con puerto explícito, no un dominio con SRV.
+
+### Resolución SRV
+
+`518394f`: para el estado del servidor de catálogo, no para Jugar. Referencia funcional: `bb83228:app/assets/js/serverstatus.js`. Se usa [Hickory Resolver 0.26.4](https://docs.rs/hickory-resolver/0.26.4/hickory_resolver/) con los DNS del sistema para evitar un analizador propio o código nativo específico por plataforma. Versiones bloqueadas y avisos en `src-tauri/third-party/dns/`.
+
+- Las IP omiten SRV. Para nombres se consulta `_minecraft._tcp` incluso si el catálogo fija puerto. Se conserva la dirección y puerto originales en el saludo de Minecraft. Se intenta primero la prioridad menor y, en empate, el peso mayor, como en la referencia.
+- Si no hay registros utilizables o la consulta excede 1,5 segundos se usa el destino configurado. Un destino raíz explícito indica servicio no disponible. Se filtran las IP no públicas antes de conectar y se conserva el límite global de cinco segundos.
+- `cargo test --locked --lib server_status`: 6 pasadas, incluidas ordenación, retirada, omisión para IP, cambio de destino, conteos y respuesta fragmentada. En una copia de QA con el resolvedor apuntando a un puerto efímero local, la consulta UDP por `_minecraft._tcp.play.example.` obtuvo `node.example.:25566` en lugar del puerto configurado 25565. El servidor simulado no se distribuye. La prueba no establece una sesión de juego.
 
 ## Icono del servidor en Windows
 

@@ -15,7 +15,13 @@
 
 - `3784faa` y `c80a47e`: [visor de Inicio y retrato de Cuenta](UI05_P4_VISUAL.md#skin-de-la-cuenta-en-windows). Textura oficial solo para la cuenta activa, giro, marcha y alternativa estática. No cambia el icono del servidor.
 - Pasaron 2 pruebas Rust, Clippy, verificación web, build IPC debug con lock, escenario sintético de WebView2 y detección del visor con una cuenta de QA real. Evidencia local en `.atl/skin-465c4a2/`. Sin nueva autenticación ni Actions.
-- **Siguiente:** revisar fidelidad visual con la referencia, giro por arrastre y cambio entre dos cuentas reales autorizadas. Sin pruebas adicionales de shaders.
+- **Cerrado por aceptación del usuario:** verificó personalmente que la skin funciona y gira con el ratón. El cambio de cuenta se comprobó con datos sintéticos, no con dos cuentas reales.
+
+### SVC-03 · Estado de servidores por DNS SRV
+
+- `518394f`: [resolución SRV](UI05_P4_VISUAL.md#resolución-srv), prioridad y peso, reintento con destinos alternativos y rechazo de conteos imposibles. No cambia la conexión de Jugar.
+- Pasaron seis pruebas Rust de estado, Clippy con advertencias como errores, build IPC debug con lock y una consulta DNS UDP local con respuesta SRV controlada. Evidencias locales en `.atl/srv-d5b5efc/`. El catálogo de QA usa IP y puerto; no acredita el recorrido SRV de un dominio público.
+- **Siguiente:** presencia de Discord y verificación de apertura de enlaces del pie. Skin y shaders aceptados; no reabrir esas pruebas.
 
 ### P4 · Importación de mods locales en Windows
 
