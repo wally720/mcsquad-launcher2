@@ -9,8 +9,13 @@
 - `233e48a`: al volver del Explorador, la actualización ya no reemplaza el interruptor si la lista del servidor no cambió. Pasaron `npm run check`, build debug con lock y WebView2 `picker` con regresión de foco (`-modfocus-2067aa`).
 - [Prueba en Windows](UI05_IPC_QA.md#jar-local-desde-el-explorador): arrastre desde el Explorador, copia desactivada verificada por SHA-256, activación y carga real de Dynamic FPS 3.11.4 en NeoForge. Cierre normal y selección restaurada. Evidencias locales parciales en `.atl/live-mod-3612d76/attempt5/`; la comprobación del juego se completó aparte.
 - `c1d1c99` · [Explorador real](UI05_P4_VISUAL.md#importar-un-jar-en-windows): apertura de carpeta, entrega fuera del botón y duplicado verificados. Evidencia local en `.atl/live-mod-3612d76/iris/drop2/`.
-- `cf27d62` · [Iris real](UI05_P4_VISUAL.md#renderizado-real-con-iris): Complementary Unbound r5.8.1 HIGH renderizó en un mundo local. Se restauró la configuración y se conservó el mundo de QA. **Siguiente:** probar Bliss en la misma escena cuando el escritorio esté libre. No enviar entradas si se pierde el foco.
-- **Pendiente destacado · SVC-01:** skin 3D de la cuenta activa en Inicio con alternativa estática. Validar cambio de cuenta y fallo de carga. El icono del servidor no cubre esta tarea.
+- `cf27d62` · [Iris real](UI05_P4_VISUAL.md#renderizado-real-con-iris): Complementary Unbound r5.8.1 HIGH renderizó en un mundo local. Se restauró la configuración y se conservó el mundo de QA. **Cerrado por aceptación del usuario:** sin más pruebas de shaders. No se atribuye una pasada a Bliss.
+
+### SVC-01 · Skin de la cuenta
+
+- `3784faa` y `c80a47e`: [visor de Inicio y retrato de Cuenta](UI05_P4_VISUAL.md#skin-de-la-cuenta-en-windows). Textura oficial solo para la cuenta activa, giro, marcha y alternativa estática. No cambia el icono del servidor.
+- Pasaron 2 pruebas Rust, Clippy, verificación web, build IPC debug con lock, escenario sintético de WebView2 y detección del visor con una cuenta de QA real. Evidencia local en `.atl/skin-465c4a2/`. Sin nueva autenticación ni Actions.
+- **Siguiente:** revisar fidelidad visual con la referencia, giro por arrastre y cambio entre dos cuentas reales autorizadas. Sin pruebas adicionales de shaders.
 
 ### P4 · Importación de mods locales en Windows
 

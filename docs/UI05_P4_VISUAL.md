@@ -89,6 +89,16 @@ El build integrado repitió los dos fallos reales con la suite `errors`: Cerrar 
 - `node tests/arcade-p4-visual.mjs .atl/arcade-local-mods-comparison -localmods1 workspace`: WebView2 mostró un JAR sintético, lo desactivó en disco, lo leyó desactivado tras reiniciar y mantuvo la geometría de las tres pantallas comparadas. No arrancó Minecraft ni usó red para autenticar.
 - La prueba Rust valida la exclusión de archivos gestionados, extensiones ajenas, directorios y rutas externas, y comprueba que ambos archivos sobreviven a una colisión. No copia archivos mediante arrastre, no implementa formatos heredados fuera de NeoForge ni valida otras plataformas.
 
+## Skin de la cuenta en Windows
+
+Referencia de presentación: `bb83228:app/assets/js/scripts/squad-arcade.js`, visor, marcha, giro y alternativa estática. El port mantiene el panel de Inicio, giro inicial de −30°, velocidad 0,65 y flechas de ±0,2 radianes. Pausa con foco perdido, movimiento reducido o Inicio inactivo. SkinView3D 3.4.2 se carga bajo demanda; el bloque generado supera el umbral de aviso de 500 kB. Licencias en `public/SKIN_LICENSES.txt`.
+
+Para no enviar el UUID a otro proveedor, Rust lee el perfil público de la cuenta seleccionada en `sessionserver.mojang.com`, decodifica la propiedad de texturas con base64 0.22.1 y reconstruye la URL HTTPS exclusivamente en `textures.minecraft.net`. No acepta destinos del renderer ni redirecciones. Límite de 64 KiB por respuesta, PNG de 64×64 o 64×32. No se usan tokens ni se amplía la CSP. Si falla WebGL, se usa un retrato frontal local (también en Cuenta); si no hay textura se conserva el marcador original. No se guarda una copia para uso sin conexión.
+
+- `cargo test --locked --bin mcsquad-launcher account_skin`: identidad, dominio, ruta y dimensiones. Clippy con advertencias como errores y compilación IPC debug bloqueada correctos.
+- WebView2: en una copia de QA separada, usar `skin-check.html` como entrada con la plantilla original conservada para el import raw. Resultado PASS con una textura generada en memoria: visor, teclado, pérdida de contexto, retrato con píxeles, ausencia de textura, respuesta tardía, recuperación y salida de cuenta. No se incluye la prueba en la entrada del producto.
+- Build IPC real: continuar la intro con perfil QA activo. Windows detectó el control «Avatar 3D» de 208 × 310 píxeles físicos y confirmó el foco tras Flecha derecha. No se capturaron nombres, UUID ni imágenes de la cuenta. Falta comparación visual, giro por arrastre y cambio entre dos cuentas reales.
+
 ## Selector de Iris en Windows
 
 `d4f5cc4`: usa las propiedades `shaderPack` y `enableShaders` del [contrato de Iris 1.21.1](https://github.com/IrisShaders/Iris/blob/1.21.1/common/src/main/java/net/irisshaders/iris/config/IrisConfig.java). Ofrece ZIP y carpetas de shaders presentes en la instancia; no modifica los paquetes ni sobrescribe configuraciones gestionadas por Nebula. Se fija [`javaproperties 0.1.3`](https://crates.io/crates/javaproperties/0.1.3) (Apache-2.0, sin dependencias transitivas nuevas) para escapes y codificación Java. El build incluye sus archivos `LICENSE` y `NOTICE` como recursos de Tauri. Se preservan los demás valores, aunque el formato y los comentarios pueden normalizarse.
