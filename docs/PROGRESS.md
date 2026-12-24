@@ -2,6 +2,13 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### Revisión de paridad sobre `86a18a7`
+
+- La [matriz vigente](PARITY_MATRIX.md#evidencia-de-la-migración-y-brechas) separa las 31 funciones del inventario, la evidencia real o simulada y las diferencias de código. Los «Siguiente» anteriores son históricos. Antes de planificar, contrastar cada pendiente con el código y la evidencia posterior; no repetir pruebas aceptadas sin una razón concreta.
+- Funciones ya implementadas: Discord, configuración manual de RAM y G1, selección de Java, selector de servidor, controles de ventana, intro, mods locales y actualización firmada de QA en Windows. Skin y shaders aceptados en el alcance documentado. El port conectado sigue separado de la entrada normal.
+- Diferencias concretas: UI-07 (claves y respaldo), CFG-03 (directorio de datos y preliminares), MOD-02 (papelera) y JAVA-02 (cálculo automático). **Siguiente bloque propuesto:** CFG-03, empezando por el selector de directorio y su persistencia, sin mover instalaciones existentes. La prueba conjunta con el juego y Discord sigue siendo QA, no una reimplementación.
+- Verificación documental: 31 identificadores únicos coinciden con el inventario, enlaces internos de la matriz resueltos, 25 referencias del historial local y el SHA de la consulta original contrastados. Sin ejecución de OAuth, juego, instaladores ni QA integral.
+
 ### SVC-03 — Estados de Discord durante la partida
 
 - `9fbbd7f`: espera, carga, exploración y entrada del jugador local según las señales de `landing.js` y los textos de `en_US.toml` de `bb83228`. Rust solo canaliza stdout si la configuración de presencia es válida. Lee líneas de hasta 8192 bytes, descarta el resto y sigue vaciando la tubería si Discord se desconecta. No guarda la salida ni envía líneas o nombres de cuenta a Discord. El canal conserva el último estado y evita retrocesos.
