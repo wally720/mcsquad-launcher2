@@ -38,6 +38,8 @@ assert(
     "status-live",
     "launch-progress",
     "updater",
+    "channels",
+    "channels-preview",
   ].includes(suite),
   "Invalid visual suite",
 );
@@ -77,18 +79,22 @@ await new Promise((done) => proxy.listen(0, "127.0.0.1", done));
 const proxyUrl = `http://127.0.0.1:${proxy.address().port}`;
 const updateNotes = "<b>Notas de QA sin HTML.</b>";
 let publishedVersion = "0.0.0";
+let previewRequests = 0;
+const previewVersion = "0.0.2-beta.1";
 let packageRequests = 0;
 let deliverSignedPackage = false;
 const signedBytes = signedUpdate && (await readFile(signedUpdate));
 const signedSignature = signedUpdate && (await readFile(`${signedUpdate}.sig`, "utf8")).trim();
 const updateServer =
-  suite === "updater"
+  suite === "updater" || suite.startsWith("channels")
     ? createHttpServer((req, res) => {
-        if (req.url === "/latest.json") {
+        const preview = req.url === "/prerelease.json";
+        if (preview || req.url === "/latest.json") {
+          if (preview) previewRequests++;
           res.setHeader("Content-Type", "application/json");
           res.end(
             JSON.stringify({
-              version: publishedVersion,
+              version: preview ? previewVersion : publishedVersion,
               notes: updateNotes,
               url: "http://127.0.0.1:8453/update.exe",
               signature: deliverSignedPackage ? signedSignature : "bm90IGEgc2lnbmF0dXJl",
@@ -825,6 +831,88 @@ async function captureSuite(state) {
           "PASS WebView2 information: Java plan, heap and G1 bounds, save and independent server selection.",
         );
       }
+    } else if (suite.startsWith("channels")) {
+      const trigger = "nav [data-sa-open=settings]";
+      const toggle = '[name="allowPrerelease"]';
+      const check = "#settingsUpdateActionButton";
+      const install = "#settingsInstallUpdate";
+      const open = async () => {
+        await until(
+          () => evaluate(`document.querySelector('${trigger}')?.checkVisibility()`),
+          "Home ready",
+        );
+        await click(trigger);
+        await click("#settingsNavLauncher");
+      };
+      const saveChoice = async () => {
+        await click(toggle);
+        await click("#settingsNavDone");
+        await until(
+          () => evaluate('document.querySelector("#settingsContainer").hidden'),
+          "channel saved",
+        );
+      };
+      const expectOffer = async (version) => {
+        await click("#settingsNavUpdate");
+        await click(check);
+        await until(
+          () => evaluate(`!document.querySelector("${check}").disabled`),
+          "channel check",
+        );
+        const status = await evaluate(
+          'document.querySelector("#settingsUpdateStatus").textContent',
+        );
+        assert(status.includes(version ? `${version} disponible` : "versión más reciente"), status);
+        assert.equal(await evaluate(`document.querySelector("${install}").hidden`), !version);
+      };
+      await open();
+      const restarted = state.endsWith("-restart");
+      assert.equal(await evaluate(`document.querySelector('${toggle}').checked`), restarted);
+      if (suite === "channels-preview") {
+        await until(
+          () =>
+            evaluate(
+              'document.querySelector("#settingsUpdateVersionValue").textContent === "0.0.1-beta.1"',
+            ),
+          "installed prerelease",
+        );
+        publishedVersion = "0.0.1";
+        await expectOffer(previewVersion);
+        assert.equal(previewRequests, 1);
+      } else if (!restarted) {
+        await capture("channel-settings", "#settingsTabLauncher");
+        publishedVersion = "0.0.1-rc.1";
+        await expectOffer(null);
+        assert.equal(previewRequests, 0);
+        await click("#settingsNavLauncher");
+        await saveChoice();
+        assert.match(await readFile(settings, "utf8"), /allow_prerelease = true/);
+      } else {
+        publishedVersion = "0.0.2";
+        await expectOffer("0.0.2");
+        publishedVersion = "0.0.1";
+        await expectOffer(previewVersion);
+        assert.equal(previewRequests, 2);
+        await click("#settingsNavLauncher");
+        await saveChoice();
+        assert.equal(
+          await evaluate(
+            `window.__TAURI_INTERNALS__.invoke("install_launcher_update", {
+            version: "${previewVersion}"
+          }).then(() => false, error => String(error).includes("Vuelve a buscar"))`,
+            true,
+          ),
+          true,
+        );
+        await open();
+        assert(await evaluate(`document.querySelector("${install}").hidden`));
+        await expectOffer("0.0.1");
+        assert.equal(previewRequests, 2);
+      }
+      assert.equal(packageRequests, 0);
+      console.log(
+        `PASS WebView2 ${suite}/${state}: update channel policy without package downloads.`,
+      );
     } else if (state === "updater") {
       if (!recovery && signedUpdate) {
         await mkdir(dirname(instanceOptions), { recursive: true });
@@ -1307,7 +1395,12 @@ try {
                     ? ["status-live"]
                     : ["ready", "signed-out", "intro", "fatal"];
   if (installed && !signedUpdate) await captureSuite("package-signed-out");
-  for (const state of suite === "updater" ? ["updater"] : states) await captureSuite(state);
+  const scenarios = {
+    updater: ["updater"],
+    channels: ["updater", "updater-restart"],
+    "channels-preview": ["updater"],
+  };
+  for (const state of scenarios[suite] ?? states) await captureSuite(state);
 } finally {
   updateServer?.close();
   connections.forEach((connection) => connection.destroy());

@@ -21,6 +21,7 @@ pub struct ArcadePreferences {
     can_choose_directory: bool,
     theme: Theme,
     show_intro: bool,
+    allow_prerelease: bool,
     game: GameSettings,
     java_memory: BTreeMap<String, JavaMemory>,
     java_memory_limit_mib: Option<u32>,
@@ -39,6 +40,7 @@ impl From<&Settings> for ArcadePreferences {
             can_choose_directory: cfg!(windows),
             theme: settings.launcher.theme,
             show_intro: settings.launcher.show_intro,
+            allow_prerelease: settings.launcher.allow_prerelease,
             game: settings.game,
             java_memory: settings.java_memory.clone(),
             java_memory_limit_mib: java_memory_limit_mib(),
@@ -52,6 +54,7 @@ impl From<&Settings> for ArcadePreferences {
 pub struct ArcadeChange {
     theme: Option<Theme>,
     show_intro: Option<bool>,
+    allow_prerelease: Option<bool>,
     width: Option<u32>,
     height: Option<u32>,
     fullscreen: Option<bool>,
@@ -326,6 +329,9 @@ fn apply(
     }
     if let Some(show_intro) = change.show_intro {
         settings.launcher.show_intro = show_intro;
+    }
+    if let Some(allow) = change.allow_prerelease {
+        settings.launcher.allow_prerelease = allow;
     }
     settings.game.width = change.width.unwrap_or(settings.game.width);
     settings.game.height = change.height.unwrap_or(settings.game.height);
@@ -835,6 +841,10 @@ mod tests {
             apply(&file, change, None).unwrap();
             assert_eq!(read(&file).unwrap(), expected);
         }
+        assert!(!expected.launcher.allow_prerelease);
+        let change = serde_json::from_str(r#"{"allowPrerelease":true}"#).unwrap();
+        assert!(apply(&file, change, None).unwrap().allow_prerelease);
+        expected.launcher.allow_prerelease = true;
         let change = serde_json::from_str(r#"{"showIntro":false}"#).unwrap();
         apply(&file, change, None).unwrap();
         expected.launcher.show_intro = false;

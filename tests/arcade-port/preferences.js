@@ -11,6 +11,7 @@ import "./squad-arcade-settings-mods.css";
 
 const flags = {
   showIntro: "Mostrar introducción al iniciar",
+  allowPrerelease: "Permitir actualizaciones preliminares",
   fullscreen: "Lanzar en pantalla completa.",
   autoConnect: "Conectarse automáticamente al servidor al iniciar.",
   launchDetached: "Mantener Minecraft abierto al cerrar el launcher.",
@@ -203,6 +204,8 @@ export async function mountPreferences(home) {
         ${panel(
           "Launcher",
           `${field("showIntro")}
+          ${field("allowPrerelease")}
+          <p id="workspace-prerelease-note">Pueden incluir funciones en prueba. Guarda con Hecho antes de buscar actualizaciones. Si la versión instalada es preliminar, se incluyen siempre.</p>
           <section class="settingsFileSelContainer" id="workspace-data-directory" hidden>
             <h3 class="settingsFieldTitle">Directorio de datos</h3>
             <p id="workspace-data-current" role="status"></p>
@@ -256,15 +259,30 @@ export async function mountPreferences(home) {
   const installUpdate = form.querySelector("#settingsInstallUpdate");
   const updateStatus = form.querySelector("#settingsUpdateStatus");
   const updateNotes = form.querySelector("#settingsUpdateNotes");
+  form.elements.allowPrerelease.setAttribute("aria-describedby", "workspace-prerelease-note");
   let updateVersion;
-  checkUpdate.addEventListener("click", async () => {
-    checkUpdate.disabled = true;
+  let updateGeneration = 0;
+  function clearUpdate() {
+    updateGeneration++;
     installUpdate.hidden = true;
     updateVersion = undefined;
     updateNotes.hidden = true;
+    updateStatus.textContent = "";
+  }
+  form.elements.allowPrerelease.addEventListener("change", clearUpdate);
+  checkUpdate.addEventListener("click", async () => {
+    if (form.elements.allowPrerelease.checked !== preferences?.allowPrerelease) {
+      clearUpdate();
+      updateStatus.textContent = "Guarda los ajustes con Hecho antes de buscar actualizaciones.";
+      return;
+    }
+    checkUpdate.disabled = true;
+    clearUpdate();
+    const generation = updateGeneration;
     updateStatus.textContent = "Buscando actualizaciones…";
     try {
       const result = await invoke("check_launcher_update");
+      if (generation !== updateGeneration) return;
       if (result.status === "available") {
         updateVersion = result.version;
         updateStatus.textContent = `Versión ${updateVersion} disponible.`;
@@ -278,6 +296,7 @@ export async function mountPreferences(home) {
             : "Ya tienes la versión más reciente.";
       }
     } catch (error) {
+      if (generation !== updateGeneration) return;
       updateStatus.textContent =
         typeof error === "string" ? error : "No se pudieron buscar actualizaciones.";
     } finally {
@@ -848,6 +867,7 @@ export async function mountPreferences(home) {
       form.elements.width.value = game.width;
       form.elements.height.value = game.height;
       form.elements.showIntro.checked = showIntro;
+      form.elements.allowPrerelease.checked = preferences.allowPrerelease;
       form.elements.fullscreen.checked = game.fullscreen;
       form.elements.autoConnect.checked = game.auto_connect;
       form.elements.launchDetached.checked = game.launch_detached;
@@ -898,6 +918,7 @@ export async function mountPreferences(home) {
       width: game.width,
       height: game.height,
       showIntro,
+      allowPrerelease: preferences.allowPrerelease,
       fullscreen: game.fullscreen,
       autoConnect: game.auto_connect,
       launchDetached: game.launch_detached,
@@ -958,6 +979,7 @@ export async function mountPreferences(home) {
     saveButton.disabled = true;
     try {
       await save(change);
+      if ("allowPrerelease" in change) clearUpdate();
       closeWorkspace();
     } catch (error) {
       status.textContent =
