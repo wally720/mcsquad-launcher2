@@ -1,14 +1,24 @@
 const { app, BrowserWindow } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const [source, destination, suite = "home"] = process.argv.slice(2);
+const [source, destination, suite = "home", performanceProfile] = process.argv.slice(2);
 if (!source || !destination)
   throw new Error("Pass the clean Electron reference directory and output directory.");
 const output = path.resolve(destination);
 fs.mkdirSync(output, { recursive: true });
 const scratch = path.resolve(__dirname, "../src-tauri/target");
 fs.mkdirSync(scratch, { recursive: true });
-const root = fs.mkdtempSync(path.join(scratch, "arcade-legacy-profile-"));
+if (suite === "performance") {
+  if (!/^electron-[1-9]\d*$/.test(performanceProfile)) throw new Error("Invalid QA profile");
+  app.commandLine.appendSwitch("remote-debugging-port", "8451");
+  app.commandLine.appendSwitch("force-prefers-reduced-motion");
+  app.commandLine.appendSwitch("mute-audio");
+}
+const root =
+  suite === "performance"
+    ? path.join(output, performanceProfile)
+    : fs.mkdtempSync(path.join(scratch, "arcade-legacy-profile-"));
+if (suite === "performance") fs.mkdirSync(root, { recursive: true });
 app.setPath("userData", root);
 app.setPath("temp", root);
 process.env.APPDATA = root;
@@ -26,7 +36,7 @@ const [name, description] = fs
 Object.assign(distro.servers[0], { id: "AxiosMC-1.21.1", name, description });
 if (suite !== "fatal")
   fs.writeFileSync(path.join(root, "distribution.json"), JSON.stringify(distro));
-const signedOut = suite === "signed-out" || suite === "microsoft-wait";
+const signedOut = ["signed-out", "microsoft-wait", "performance"].includes(suite);
 const uuid = "b3a37f0bbcf040748735545b92c062c4";
 const expires = Date.now() + 86400000;
 fs.writeFileSync(
@@ -55,6 +65,7 @@ fs.writeFileSync(
   }),
 );
 require(path.resolve(source, "index.js"));
+if (suite === "performance") return; // The shared runner measures the native window without capture delays.
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 app
   .whenReady()

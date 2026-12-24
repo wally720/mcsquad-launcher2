@@ -4,6 +4,8 @@ Base `a571311`. Candidato: `f38c410` (arranque) y `506b3d6` (aviso de Tauri JS).
 
 ## Mediciones
 
+Para evaluar la migración (no solo este cambio), ver la [comparación directa Electron v1.1.12 → Tauri](WINDOWS_STARTUP_COMPARISON.md).
+
 Windows 11 Pro x64, compilación 26300, Ryzen 7 5700X, 31,9 GiB y WebView2 159.0.4402.78. Build nativo optimizado con `--locked`, frontend normal, perfiles QA separados, catálogo saneado sembrado, proxy local que rechaza la conexión, sin cuenta, intro omitida y movimiento reducido. No se fija el sorteo del fondo. Seis aperturas por build (la primera con perfil nuevo; las otras cinco en el mismo perfil). No se vació la caché del sistema operativo.
 
 | Métrica | Base | Candidato |
