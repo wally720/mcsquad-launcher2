@@ -1,5 +1,11 @@
 # Seguimiento
 
+### Bloque 6 · Windows: preparación del candidato (en curso)
+
+- Exportación de `06428ee` sin borradores locales. Pasaron `npm run check`, `npm run build` y el build Tauri `--debug --no-bundle -- --locked` con la entrada normal y la identidad aislada `com.mcsquad.launcher.qa-arcade-live`. Evidencia local: `.atl/block6-06428ee/`.
+- `cargo test --locked` falló inicialmente en `settings::tests::recovery_and_writes_are_serialized` (Windows, acceso denegado al guardar, `settings.rs:567`). Pasaron cinco repeticiones aisladas y la suite completa posterior (97 correctas, 4 omitidas). Causa sin determinar; no se considera corregido.
+- Pendiente: autorización para OAuth y partida real con el perfil QA, verificar reparación, lanzamiento y cierre, y revisar el fallo intermitente antes de cerrar el bloque. El instalador y la actualización firmada de producción corresponden al bloque 7.
+
 ## Relevo vigente · port original, no reconstrucción
 
 ### Mejora futura · sincronizar fondos después de abrir
