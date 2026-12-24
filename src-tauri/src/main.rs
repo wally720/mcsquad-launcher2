@@ -18,7 +18,7 @@ use mcsquad_launcher::layout::Layout;
 use mcsquad_launcher::preparation_cancel::LaunchCancellation;
 use mcsquad_launcher::prepare::{LaunchPhase, LaunchProgress, PreparationControl};
 use mcsquad_launcher::server_status::{Players, query};
-use mcsquad_launcher::settings::Settings;
+use mcsquad_launcher::settings::{Settings, SettingsRecovery};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -40,6 +40,40 @@ struct StatusSample {
     address: String,
     checked: Instant,
     players: Option<Players>,
+}
+
+#[tauri::command]
+fn check_arcade_settings(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+) -> Result<SettingsRecovery, &'static str> {
+    let _playing = state
+        .playing
+        .try_lock()
+        .map_err(|_| "El launcher está ocupado.")?;
+    let root = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
+    Settings::check_recovery(&Layout::settings_file(&root))
+        .map_err(|_| "No se pudieron comprobar los ajustes del launcher.")
+}
+
+#[tauri::command]
+fn reset_arcade_settings(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+) -> Result<(), &'static str> {
+    let _playing = state
+        .playing
+        .try_lock()
+        .map_err(|_| "El launcher está ocupado.")?;
+    let root = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|_| "No se encontró el directorio de datos del launcher.")?;
+    Settings::reset_damaged(&Layout::settings_file(&root))
+        .map_err(|_| "No se pudieron restablecer los ajustes del launcher.")
 }
 
 #[derive(Serialize)]
@@ -621,6 +655,8 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            check_arcade_settings,
+            reset_arcade_settings,
             initialize_launcher,
             select_server,
             get_server_status,
