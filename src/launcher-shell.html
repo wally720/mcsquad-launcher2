@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="shell.title"></title>
+  </head>
+  <body>
+    <header class="titlebar" data-tauri-drag-region>
+      <span class="title" data-tauri-drag-region data-i18n="shell.title"></span>
+      <div class="window-actions" data-i18n-label="window.controls">
+        <button type="button" id="minimize" data-i18n-label="window.minimize">−</button>
+        <button type="button" id="maximize" data-i18n-label="window.toggle">□</button>
+        <button type="button" data-close data-i18n-label="window.close">×</button>
+      </div>
+    </header>
+    <main>
+      <section id="startup-status" class="startup-status" hidden>
+        <div role="status"><h1 data-i18n="shell.starting"></h1></div>
+        <section id="accounts" aria-label="MCSquad Arcade" hidden>
+          <div class="arcade" data-theme="overworld" hidden>
+            <header class="arcade-header">
+              <h2><span class="arcade-seal" aria-hidden="true">MS</span>MCSquad <b>Arcade</b></h2>
+              <nav data-i18n-label="home.navigation">
+                <span aria-current="page" data-i18n="shell.home"></span>
+              </nav>
+              <button
+                type="button"
+                id="open-theme"
+                aria-haspopup="dialog"
+                data-i18n="shell.theme"
+              ></button>
+            </header>
+            <div class="arcade-stage">
+              <article class="arcade-game" aria-labelledby="arcade-game-title">
+                <header class="arcade-cartridge">
+                  <div>
+                    <span data-i18n="shell.selected"></span> <small id="arcade-server-id"></small>
+                  </div>
+                  <div class="arcade-server-picker">
+                    <label for="arcade-server"
+                      ><span data-i18n="shell.change"></span>
+                      <span aria-hidden="true">↔</span></label
+                    >
+                    <select id="arcade-server" disabled></select>
+                  </div>
+                </header>
+                <div class="arcade-game-interior">
+                  <img class="arcade-server-art" src="/src/art/server.svg?no-inline" alt="" />
+                  <div class="arcade-game-info">
+                    <h3 id="arcade-game-title" data-i18n="shell.unavailable"></h3>
+                    <p id="arcade-game-state" data-i18n="home.unchecked"></p>
+                    <p id="arcade-game-unavailable" data-i18n="shell.unavailableDetail"></p>
+                    <p id="arcade-game-description" hidden></p>
+                    <p id="arcade-game-versions" hidden></p>
+                  </div>
+                </div>
+              </article>
+              <div class="arcade-player">
+                <div class="arcade-portrait" aria-hidden="true">
+                  <b>P1</b>
+                  <img src="/src/art/player.svg?no-inline" alt="" />
+                </div>
+                <button type="button" id="open-account" aria-haspopup="dialog">
+                  <small data-i18n="shell.account"></small><strong id="arcade-player-name"></strong>
+                </button>
+              </div>
+              <button type="button" id="play" disabled>
+                <span class="arcade-play-icon" aria-hidden="true"></span>
+                <span
+                  ><span data-i18n="shell.play"></span>
+                  <small class="arcade-play-ready" data-i18n="home.ready"></small
+                ></span>
+              </button>
+            </div>
+            <footer class="arcade-footer">
+              <span>MCSquad Network</span>
+              <nav data-i18n-label="shell.social">
+                <a
+                  href="https://github.com/wally720/mcsquad"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="GitHub"
+                  >GH</a
+                >
+                <a
+                  href="https://discord.gg/rGk6Q2dsDN"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Discord"
+                  >DC</a
+                >
+                <a
+                  href="https://instagram.com/mcsquadof/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  >IG</a
+                >
+                <a
+                  href="https://x.com/mcsquadof"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="X"
+                  >𝕏</a
+                >
+                <a
+                  href="https://www.youtube.com/@WallyenTeras"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  >▶</a
+                >
+              </nav>
+              <b aria-hidden="true">1UP</b>
+            </footer>
+            <dialog id="theme-dialog" aria-labelledby="theme-title">
+              <form method="dialog">
+                <h3 id="theme-title" data-i18n="shell.cabinet"></h3>
+                <label for="arcade-theme" data-i18n="shell.palette"></label>
+                <select id="arcade-theme" autofocus>
+                  <option value="overworld">Overworld Daybreak</option>
+                  <option value="creeper">Creeper Circuit</option>
+                  <option value="nether">Nether Forge</option>
+                  <option value="ender">Ender Rift</option>
+                </select>
+                <button type="submit" data-i18n="shell.close"></button>
+              </form>
+            </dialog>
+          </div>
+          <div class="arcade-login" hidden>
+            <h2>Squad Arcade</h2>
+            <button type="button" id="sign-in" data-i18n="shell.signIn"></button>
+            <button
+              type="button"
+              id="open-saved-accounts"
+              aria-haspopup="dialog"
+              hidden
+              data-i18n="shell.saved"
+            ></button>
+          </div>
+          <div id="account-feedback">
+            <button type="button" id="cancel-sign-in" hidden data-i18n="shell.cancelLogin"></button>
+            <p id="account-status" role="status"></p>
+          </div>
+          <dialog id="account-dialog" aria-labelledby="account-title">
+            <form method="dialog">
+              <h3 id="account-title" data-i18n="shell.player"></h3>
+              <div class="account-actions" hidden>
+                <label for="account" data-i18n="shell.active"></label>
+                <select id="account"></select>
+                <button type="button" id="forget-account" data-i18n="shell.logout"></button>
+              </div>
+              <button type="button" id="add-account" data-i18n="shell.add"></button>
+              <button id="close-account-dialog" type="submit" data-i18n="shell.close"></button>
+            </form>
+          </dialog>
+        </section>
+      </section>
+      <section class="startup-error" aria-labelledby="error-heading">
+        <h1 id="error-heading" data-i18n="shell.fatal"></h1>
+        <p id="error-diagnostic" data-i18n="shell.offline"></p>
+        <p data-i18n="shell.advice"></p>
+        <button
+          type="button"
+          class="close-button"
+          aria-describedby="error-heading error-diagnostic"
+          data-close
+          data-i18n="shell.close"
+        ></button>
+      </section>
+      <section
+        id="settings-recovery"
+        class="startup-error"
+        aria-labelledby="recovery-heading"
+        hidden
+      >
+        <h1 id="recovery-heading"></h1>
+        <p id="recovery-detail"></p>
+        <button
+          type="button"
+          class="close-button"
+          data-close
+          data-i18n="shell.close"
+          aria-describedby="recovery-heading recovery-detail"
+        ></button>
+        <button
+          type="button"
+          class="close-button"
+          id="recovery-action"
+          aria-describedby="recovery-detail"
+        ></button>
+      </section>
+    </main>
+  </body>
+</html>

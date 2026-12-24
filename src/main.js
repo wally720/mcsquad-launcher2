@@ -1,6 +1,22 @@
-import { localize } from "./i18n.js";
-import { startLauncher } from "./startup.js";
-import "./style.css";
+import markup from "../tests/arcade-port/index.html?raw";
+import "../tests/arcade-port/base.css";
+import "../tests/arcade-port/squad-arcade.css";
 
-localize(document);
-startLauncher();
+const imageUrls = import.meta.glob(
+  "../tests/arcade-port/assets/images/{SealCircle.png,icons/*.svg}",
+  {
+    eager: true,
+    query: "?url",
+    import: "default",
+  },
+);
+const template = document.createElement("template");
+template.innerHTML = markup;
+const home = template.content.querySelector("[data-squad-arcade]");
+for (const image of home.querySelectorAll("img[src]")) {
+  image.src = imageUrls[`../tests/arcade-port/${image.getAttribute("src")}`];
+}
+document.querySelector("main").append(home);
+
+const { mountLauncherArcade } = await import("../tests/arcade-port/squad-arcade.js");
+await mountLauncherArcade();

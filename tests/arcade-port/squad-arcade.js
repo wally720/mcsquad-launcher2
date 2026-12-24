@@ -1,6 +1,5 @@
 import * as anime from "animejs";
 import { localize, t } from "../../src/i18n.js";
-import fixture from "../arcade-visual-fixture.txt?raw";
 import { setServerIcon } from "./server-icon.js";
 import { mountLaunchProgress } from "./launch-progress.js";
 
@@ -176,21 +175,7 @@ function applyTheme(theme, notify = true) {
     announce(t("theme.applied", { theme: themes[sanitizedTheme] }));
   }
 }
-const scenario = new URLSearchParams(location.search).get("state");
-const signedOut = scenario === "signed-out";
-const [name, description] = fixture.split(/\r?\n/);
-const server =
-  scenario === "unavailable"
-    ? null
-    : {
-        id: "AxiosMC-1.21.1",
-        name,
-        description,
-        minecraftVersion: "1.21.1",
-        version: "5.1",
-      };
-
-function render() {
+export function mountArcadePreview(server, signedOut, playerName) {
   document.title += ` · ${t(reducedMotion ? "home.reducedMotion" : "home.normalMotion")}`;
   versionLabel.textContent = "QA";
   setText("[data-sa-server-id]", server?.id, t("home.noSelection"));
@@ -200,11 +185,16 @@ function render() {
   setText("[data-sa-pack-version]", server?.version);
   setText("[data-sa-status]", t(server ? "home.online" : "home.noServer"));
   setText("[data-sa-players]", server ? "0/20" : null);
-  setText("[data-sa-account-name]", signedOut ? null : "ArcadeQA", t("home.noAccount"));
+  setText("[data-sa-account-name]", signedOut ? null : playerName, t("home.noAccount"));
   playButton.disabled = signedOut || !server;
   playReadyDetail.textContent = t(playButton.disabled ? "home.waitServer" : "home.ready");
   document.querySelector("#signed-out").hidden = !signedOut;
   root.hidden = signedOut;
+  playButton.addEventListener("click", () => {
+    runPlayImpact();
+    announce(t("home.simulated"));
+  });
+  if (!signedOut) runEntrance();
 }
 
 themeTrigger.addEventListener("click", () => {
@@ -255,7 +245,8 @@ motionPreference.addEventListener("change", (event) => {
   }
 });
 applyTheme("overworld", false);
-if (import.meta.env.MODE === "arcade-ipc") {
+
+export async function mountLauncherArcade() {
   const { mountIpcHome } = await import("./ipc.js");
   let cancelLaunch;
   const launchProgress = mountLaunchProgress(root, () => cancelLaunch?.() ?? false);
@@ -291,7 +282,6 @@ if (import.meta.env.MODE === "arcade-ipc") {
       if (active) runPlayImpact();
     },
   });
-  versionLabel.textContent = "QA";
   const observer = new MutationObserver(() => {
     if (!root.hidden) {
       observer.disconnect();
@@ -299,11 +289,4 @@ if (import.meta.env.MODE === "arcade-ipc") {
     }
   });
   observer.observe(root, { attributeFilter: ["hidden"] });
-} else {
-  playButton.addEventListener("click", () => {
-    runPlayImpact();
-    announce(t("home.simulated"));
-  });
-  render();
-  if (!signedOut) runEntrance();
 }

@@ -1,4 +1,4 @@
-import shell from "../../index.html?raw";
+import shell from "../../src/launcher-shell.html?raw";
 import { localize } from "../../src/i18n.js";
 import { startLauncher } from "../../src/startup.js";
 import { mountAccess } from "./access.js";

@@ -15,7 +15,7 @@
     const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
     try {
-      const html = await (await fetch("../index.html")).text();
+      const html = await (await fetch("../src/launcher-shell.html")).text();
       const page = new DOMParser().parseFromString(html, "text/html");
       document.body.append(page.querySelector("#accounts"));
       localize(document);
