@@ -2238,6 +2238,7 @@ dependencies = [
 name = "mcsquad-launcher"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "javaproperties",
  "keyring",
  "md-5",

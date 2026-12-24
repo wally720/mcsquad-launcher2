@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod account_commands;
+mod account_skin;
 mod arcade_preferences;
 mod detached;
 mod launcher_links;
@@ -637,6 +638,7 @@ fn main() {
             arcade_preferences::set_arcade_java_executable,
             arcade_preferences::save_arcade_preferences,
             account_commands::list_accounts,
+            account_skin::active_skin,
             account_commands::sign_in_microsoft,
             account_commands::cancel_account_operation,
             account_commands::select_account,
