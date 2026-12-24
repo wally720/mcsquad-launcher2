@@ -122,6 +122,31 @@ async function until(probe, description) {
   throw new Error(`Timed out: ${description}`);
 }
 
+async function withGameLock(check) {
+  const lock = spawn(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-Command",
+      "$f=[IO.File]::Open($env:ARCADE_QA_LOCK,'OpenOrCreate','ReadWrite','ReadWrite'); " +
+        "$f.Lock(0,1); [Console]::WriteLine('locked'); [Console]::ReadLine() > $null; $f.Dispose()",
+    ],
+    { env: { ...process.env, ARCADE_QA_LOCK: join(profile, "game.lock") }, windowsHide: true },
+  );
+  const lockExit = new Promise((resolve) => lock.once("close", resolve));
+  try {
+    for await (const reply of lock.stdout) {
+      assert.match(reply.toString(), /locked/);
+      break;
+    }
+    assert.equal(lock.exitCode, null);
+    await check();
+  } finally {
+    lock.stdin.end("\n");
+    await lockExit;
+  }
+}
+
 async function captureSuite(state) {
   const serverId = "qa-secondary";
   const cancelling = state.startsWith("launch-cancel-");
@@ -593,6 +618,47 @@ async function captureSuite(state) {
         );
         assert.deepEqual(await readFile(imported), await readFile(jar));
         await capture("mod-picker", "#settingsTabMods");
+        const remove = "#settingsDropinModsContent button";
+        await evaluate("window.confirm = () => false");
+        await click(remove);
+        assert.deepEqual(await readFile(imported), await readFile(jar));
+        await evaluate("window.confirm = () => true");
+        await withGameLock(async () => {
+          await click(remove);
+          await until(
+            () =>
+              evaluate(
+                'document.querySelector(".workspace-status").textContent.includes("Minecraft")',
+              ),
+            "active game blocks recycling",
+          );
+          assert.deepEqual(await readFile(imported), await readFile(jar));
+        });
+        await click(remove);
+        await until(
+          () => evaluate('!document.querySelector("#settingsDropinModsContent").childElementCount'),
+          "local mod removed from the list",
+        );
+        await assert.rejects(stat(imported), { code: "ENOENT" });
+        const { stdout } = await promisify(execFile)(
+          "powershell.exe",
+          [
+            "-NoProfile",
+            "-Command",
+            "$bin=(New-Object -ComObject Shell.Application).Namespace(10); " +
+              "foreach ($item in $bin.Items()) { " +
+              "if ($item.ExtendedProperty('System.Recycle.DeletedFrom') -eq $env:QA_MOD_DIR) { " +
+              "(Get-FileHash -LiteralPath $item.Path).Hash } }",
+          ],
+          { windowsHide: true, env: { ...process.env, QA_MOD_DIR: dirname(imported) } },
+        );
+        assert.equal(
+          stdout.trim().toLowerCase(),
+          createHash("sha256")
+            .update(await readFile(jar))
+            .digest("hex"),
+        );
+        console.log("PASS WebView2 recycle: cancel, game lock, refresh and matching bin copy.");
         console.log("PASS WebView2 mod import: cancel, invalid JAR, disabled copy, duplicate.");
       } else {
         await until(
@@ -986,33 +1052,14 @@ async function captureSuite(state) {
         0,
       );
       assert.equal(packageRequests, 0, "Checking must not download the update");
-      const lock = spawn(
-        "powershell.exe",
-        [
-          "-NoProfile",
-          "-Command",
-          "$f=[IO.File]::Open($env:ARCADE_QA_LOCK,'OpenOrCreate','ReadWrite','ReadWrite'); " +
-            "$f.Lock(0,1); [Console]::WriteLine('locked'); [Console]::ReadLine() > $null; $f.Dispose()",
-        ],
-        { env: { ...process.env, ARCADE_QA_LOCK: join(profile, "game.lock") }, windowsHide: true },
-      );
-      const lockExit = new Promise((resolve) => lock.once("close", resolve));
-      try {
-        for await (const reply of lock.stdout) {
-          assert.match(reply.toString(), /locked/);
-          break;
-        }
-        assert.equal(lock.exitCode, null);
+      await withGameLock(async () => {
         await click(install);
         await until(
           async () => (await readStatus()).includes("Cierra Minecraft"),
           "active game blocks update",
         );
         assert.equal(packageRequests, 0);
-      } finally {
-        lock.stdin.end("\n");
-        await lockExit;
-      }
+      });
       await click(check);
       await until(
         async () => (await readStatus()).includes("0.0.1 disponible"),

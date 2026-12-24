@@ -641,6 +641,7 @@ fn main() {
             arcade_preferences::import_arcade_local_mod,
             mod_drop::watch_mod_drops,
             arcade_preferences::toggle_arcade_local_mod,
+            arcade_preferences::recycle_arcade_local_mod,
             arcade_preferences::list_arcade_shaders,
             arcade_preferences::save_arcade_shader,
             arcade_preferences::get_arcade_preferences,

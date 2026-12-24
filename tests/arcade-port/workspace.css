@@ -266,6 +266,20 @@
   overflow-wrap: anywhere;
 }
 
+.arcade-workspace #settingsDropinModsContent label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arcade-workspace .settingsDropinRemoveButton {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
 .arcade-workspace .toggleSwitch {
   position: relative;
   flex: 0 0 40px;

@@ -218,6 +218,27 @@ pub fn import_arcade_local_mod() -> Result<bool, &'static str> {
 }
 
 #[tauri::command]
+pub async fn recycle_arcade_local_mod(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, LauncherState>,
+    server_id: String,
+    filename: String,
+) -> Result<(), &'static str> {
+    with_selected_instance(&app, &state, &server_id, true, |root, layout, server, _| {
+        let _game = detached::reserve_game(root)?;
+        #[cfg(windows)]
+        return local_mods::recycle(layout, server, &filename)
+            .map_err(|_| "No se pudo enviar el mod a la papelera.");
+        #[cfg(not(windows))]
+        {
+            let _ = (layout, server, filename);
+            Err("La papelera está disponible en Windows.")
+        }
+    })
+    .await
+}
+
+#[tauri::command]
 pub async fn toggle_arcade_local_mod(
     app: tauri::AppHandle,
     state: tauri::State<'_, LauncherState>,

@@ -400,18 +400,43 @@ export async function mountPreferences(home) {
       renderedMods = files;
       localMods.replaceChildren();
       for (const file of files) {
-        const row = document.createElement("label");
+        const row = document.createElement("div");
         row.className = "settingsBaseMod settingsMod";
+        const label = document.createElement("label");
         const name = document.createElement("span");
         name.className = "settingsModName";
         name.textContent = file.name;
-        row.append(name);
-        row.insertAdjacentHTML("beforeend", toggle());
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "settingsDropinRemoveButton";
+        remove.textContent = "Quitar";
+        remove.setAttribute("aria-label", `Enviar ${file.name} a la papelera`);
+        label.append(name);
+        label.insertAdjacentHTML("beforeend", toggle());
+        row.append(remove, label);
         const input = row.querySelector("input");
         input.checked = file.enabled;
         row.toggleAttribute("enabled", file.enabled);
+        remove.addEventListener("click", async () => {
+          if (!window.confirm(`¿Enviar ${file.name} a la papelera?`)) return;
+          remove.disabled = input.disabled = true;
+          try {
+            await invoke("recycle_arcade_local_mod", { serverId, filename: file.filename });
+            if (!row.isConnected) return;
+            status.textContent = "Mod enviado a la papelera.";
+            await refreshLocalMods();
+            if (!mods.hidden && !form.hidden)
+              (localMods.querySelector("button") ?? importMod).focus();
+          } catch (error) {
+            if (row.isConnected)
+              status.textContent =
+                typeof error === "string" ? error : "No se pudo enviar el mod a la papelera.";
+          } finally {
+            remove.disabled = input.disabled = false;
+          }
+        });
         input.addEventListener("change", async () => {
-          input.disabled = true;
+          remove.disabled = input.disabled = true;
           try {
             Object.assign(
               file,
@@ -429,7 +454,7 @@ export async function mountPreferences(home) {
           } finally {
             input.checked = file.enabled;
             row.toggleAttribute("enabled", file.enabled);
-            input.disabled = false;
+            remove.disabled = input.disabled = false;
             if (
               row.isConnected &&
               !form.hidden &&

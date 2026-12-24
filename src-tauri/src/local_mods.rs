@@ -131,17 +131,60 @@ pub fn list(layout: &Layout, server: &Server) -> io::Result<Vec<LocalMod>> {
     instance_mods(layout, server).map(|(_, mods)| mods)
 }
 
+fn find_local(
+    layout: &Layout,
+    server: &Server,
+    filename: &str,
+) -> io::Result<(std::path::PathBuf, LocalMod)> {
+    let (folder, files) = instance_mods(layout, server)?;
+    let item = files
+        .into_iter()
+        .find(|item| item.filename == filename)
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "local mod is not available"))?;
+    Ok((folder, item))
+}
+
+#[cfg(windows)]
+pub fn recycle(layout: &Layout, server: &Server, filename: &str) -> io::Result<()> {
+    use windows::{
+        Win32::{System::Com::*, UI::Shell::*},
+        core::HSTRING,
+    };
+
+    let (folder, item) = find_local(layout, server, filename)?;
+    let path = folder.join(item.filename);
+    // Shell operations need their own STA, not the async worker's COM apartment.
+    std::thread::Builder::new()
+        .spawn(move || -> io::Result<()> {
+            let run = || -> windows::core::Result<()> {
+                unsafe {
+                    let file: IShellItem =
+                        SHCreateItemFromParsingName(&HSTRING::from(path.as_os_str()), None)?;
+                    let bin: IShellItem =
+                        SHGetKnownFolderItem(&FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT, None)?;
+                    let source: ITransferSource =
+                        file.GetParent()?.BindToHandler(None, &BHID_Transfer)?;
+                    // DeleteItem can permanently delete when the volume cannot recycle.
+                    source.RecycleItem(&file, &bin, TSF_NORMAL.0 as u32)?;
+                    Ok(())
+                }
+            };
+            unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()? };
+            let result = run();
+            unsafe { CoUninitialize() };
+            result.map_err(Into::into)
+        })?
+        .join()
+        .map_err(|_| io::Error::other("shell operation failed"))?
+}
+
 pub fn toggle(
     layout: &Layout,
     server: &Server,
     filename: &str,
     enabled: bool,
 ) -> io::Result<LocalMod> {
-    let (folder, files) = instance_mods(layout, server)?;
-    let mut item = files
-        .into_iter()
-        .find(|item| item.filename == filename)
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "local mod is not available"))?;
+    let (folder, mut item) = find_local(layout, server, filename)?;
     if item.enabled != enabled {
         let destination = if enabled {
             item.name.clone()
@@ -271,6 +314,19 @@ mod tests {
         assert!(entries[0].enabled);
         assert!(toggle(&layout, &server, "managed.jar", false).is_err());
         assert!(toggle(&layout, &server, "../local.jar", false).is_err());
+        #[cfg(windows)]
+        for invalid in [
+            "managed.jar",
+            "../local.jar",
+            "notes.txt",
+            "directory.jar",
+            "missing.jar",
+        ] {
+            assert_eq!(
+                recycle(&layout, &server, invalid).unwrap_err().kind(),
+                io::ErrorKind::NotFound
+            );
+        }
         let new = toggle(&layout, &server, "local.jar", false).unwrap();
         assert_eq!(new.filename, "local.jar.disabled");
         assert!(!new.enabled && !folder.join("local.jar").exists());
