@@ -4,6 +4,7 @@ mod account_commands;
 mod account_skin;
 mod arcade_preferences;
 mod detached;
+mod discord;
 mod launcher_links;
 mod launcher_updates;
 mod mod_drop;
@@ -525,6 +526,7 @@ fn run_launch(
         return Err(detached::CANCELLED);
     }
     progress(LaunchPhase::Starting.into());
+    let mut presence = None;
     let status = prepared
         .launch
         .run_with_started(
@@ -532,9 +534,13 @@ fn run_launch(
             &prepared.game.instance,
             &staging,
             &args,
-            || progress(LaunchPhase::Running.into()),
+            || {
+                progress(LaunchPhase::Running.into());
+                presence = discord::start(distribution, server);
+            },
         )
         .map_err(|_| "No se pudo iniciar Java.")?;
+    drop(presence);
     if status.success() {
         Ok(())
     } else {
