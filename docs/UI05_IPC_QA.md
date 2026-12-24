@@ -69,13 +69,14 @@ Para repetir con perfiles aislados, partir de `tests/arcade-port/visual.conf.jso
 
 ## Actualización firmada de QA en Windows
 
-En PowerShell 7, desde una copia limpia con dependencias instaladas, ejecutar:
+Desde una copia limpia de Windows con dependencias instaladas, ejecutar las pruebas por separado:
 
 ```powershell
-pwsh -NoProfile -File tests/arcade-windows-updater.ps1
+powershell -NoProfile -File tests/arcade-windows-updater.ps1
+powershell -NoProfile -File tests/arcade-windows-updater.ps1 -Preview
 ```
 
-El script requiere el commit `f044f89367b41aaa299611ac4c796d4288cde06b` en el historial. Construye tres NSIS x64 de QA: **0.0.0** de esa revisión, **0.0.1** de la copia actual y **0.0.2** de la misma revisión que 0.0.0, reconstruida como recuperación. Instala en un directorio aislado y sirve los paquetes desde loopback; firma las dos actualizaciones con una clave exclusiva de esa ejecución. Los puertos locales 8451 (WebView2) y 8453 (updater) deben estar libres.
+El script requiere `e9a64eda218db477c36c21fe44c9ed9abb23d67e` en el historial. Construye tres NSIS x64 con la entrada normal de Arcade: **0.0.0** de esa revisión, **0.0.1** de la copia actual y **0.0.2** de la misma revisión que 0.0.0, reconstruida como recuperación. Con `-Preview`, la versión intermedia es **0.0.1-1** y solo se ofrece desde el manifiesto preliminar; la recuperación vuelve al canal estable. Instala en un directorio aislado y sirve los paquetes desde loopback; firma las dos actualizaciones con una clave exclusiva de esa ejecución. Los puertos locales 8451 (WebView2) y 8453 (updater) deben estar libres.
 
 1. **0.0.0 → 0.0.1:** comprueba los estados de versión, notas como texto, confirmación explícita de descarga y rechazo de un archivo no firmado. Toma el mismo bloqueo de archivo que el supervisor para comprobar que una partida impide actualizar, sin ejecutar Java.
 2. **0.0.1 → 0.0.2:** comprueba que ni el instalador silencioso ni el actualizador aceptan volver a 0.0.0. Después recupera el código anterior con la nueva versión firmada, sin desinstalar el launcher.

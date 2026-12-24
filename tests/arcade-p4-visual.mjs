@@ -8,12 +8,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 
-const [, , destination, mode = "", requestedSuite = "all", installed, signedUpdate, phase] =
+const [, , destination, mode = "", requestedSuite = "all", installed, signedUpdate, phase, candidate = "0.0.1"] =
   process.argv;
 const suffix = mode.startsWith("-") ? mode : "";
 const suite = mode && !suffix ? mode : requestedSuite;
 const recovery = phase === "recovery";
-assert(!phase || (recovery && signedUpdate && suite === "updater"));
+assert(!phase || ((recovery || phase === "install") && signedUpdate && suite === "updater"));
+assert(["0.0.1", "0.0.1-1"].includes(candidate));
+const previewInstall = candidate === "0.0.1-1";
 if (signedUpdate) {
   assert.equal(suite, "updater");
   assert.match(suffix, /^-updater-[a-f0-9]+$/);
@@ -103,10 +105,16 @@ const updateServer =
           res.setHeader("Content-Type", "application/json");
           res.end(
             JSON.stringify({
-              version: preview ? previewVersion : publishedVersion,
+              version: previewInstall
+                ? (preview !== recovery ? publishedVersion : "0.0.0")
+                : preview ? previewVersion : publishedVersion,
               notes: updateNotes,
-              url: "http://127.0.0.1:8453/update.exe",
-              signature: deliverSignedPackage ? signedSignature : "bm90IGEgc2lnbmF0dXJl",
+              platforms: {
+                "windows-x86_64": {
+                  url: "http://127.0.0.1:8453/update.exe",
+                  signature: deliverSignedPackage ? signedSignature : "bm90IGEgc2lnbmF0dXJl",
+                },
+              },
             }),
           );
         } else if (req.url === "/update.exe") {
@@ -208,7 +216,7 @@ async function captureSuite(state) {
       settings,
       state === "startup-rejected" || (suite === "settings-recovery" && state !== "unbacked")
         ? "[malformed"
-        : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state.startsWith("intro")}\n`,
+        : `${chosen}[game]\nauto_connect = false\n${detached}[launcher]\nshow_intro = ${state.startsWith("intro")}\n${previewInstall ? "allow_prerelease = true\n" : ""}`,
     );
     if (state === "startup-rejected" || (suite === "settings-recovery" && state !== "unbacked")) {
       await writeFile(
@@ -1105,7 +1113,7 @@ async function captureSuite(state) {
         await until(
           () =>
             evaluate(
-              'document.querySelector("#settingsUpdateVersionValue").textContent === "0.0.1"',
+              `document.querySelector("#settingsUpdateVersionValue").textContent === "${candidate}"`,
             ),
           "running the version to recover",
         );
@@ -1117,9 +1125,9 @@ async function captureSuite(state) {
         );
         return;
       }
-      publishedVersion = "0.0.1";
+      publishedVersion = candidate;
       await click(check);
-      await until(async () => (await readStatus()).includes("0.0.1 disponible"), "new update");
+      await until(async () => (await readStatus()).includes(`${candidate} disponible`), "new update");
       assert.equal(
         await evaluate('document.querySelector("#settingsUpdateNotes").textContent'),
         updateNotes,
@@ -1139,7 +1147,7 @@ async function captureSuite(state) {
       });
       await click(check);
       await until(
-        async () => (await readStatus()).includes("0.0.1 disponible"),
+        async () => (await readStatus()).includes(`${candidate} disponible`),
         "new update after game stops",
       );
       await click(install);
@@ -1154,7 +1162,7 @@ async function captureSuite(state) {
         "PASS Windows updater: same version, new version, explicit install and unsigned package rejection.",
       );
       if (signedUpdate) {
-        await installSigned("0.0.1");
+        await installSigned(candidate);
         assert.equal(packageRequests, 2);
       }
     } else if (state.startsWith("workspace")) {
