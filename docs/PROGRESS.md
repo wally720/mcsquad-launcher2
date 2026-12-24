@@ -2,6 +2,12 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### JAVA-02 — Memoria automática en Windows
+
+- `13fdf8b`: [cálculo al jugar](UI05_P4_VISUAL.md#memoria-jvm-por-servidor) con prioridad del perfil manual, recomendación de Nebula y alternativa por RAM física. Sin cambios persistentes en automático.
+- Pasaron 67 pruebas de biblioteca y 22 del binario (cuatro omitidas en total), formato, Clippy estricto, controles web, build visual con lock y WebView2 `info` con reinicio. Evidencia local: `.atl/heap-3fbf9b4/webview-java.{png,json}`. Pendiente: partida del candidato y medición física en otros sistemas.
+- **Siguiente:** UI-07. Contrastar claves, sobrescrituras y respaldo del original con el port antes de modificar los textos. No asumir que hay un selector de idiomas.
+
 ### MOD-02 — Papelera de Windows
 
 - `52cec63`: [retirada recuperable de mods locales](UI05_P4_VISUAL.md#papelera-de-mods-locales). Pasaron dos pruebas Rust de mods (incluidos rechazos de archivo gestionado, ruta relativa externa, directorio, extensión incorrecta y nombre ausente), formato, Clippy estricto, comprobaciones web de los tres archivos modificados, build con lock y WebView2 `picker` con reinicio. Pendiente: volumen sin papelera.
