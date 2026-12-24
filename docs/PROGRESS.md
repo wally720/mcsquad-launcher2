@@ -2,6 +2,13 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### SVC-03 y P4 — Discord, enlaces y controles durante la partida
+
+- `52d5aff`: al iniciar Java, el launcher y el proceso desacoplado usan el mismo ciclo de presencia local. Solo con configuración de Discord global y del servidor se envían estado, imágenes y hora de inicio. El cierre de la sesión descarta la conexión. No se infiere que el jugador haya entrado en un mundo. Pasaron formato Rust, Clippy estricto, build debug con lock y 19 pruebas del binario (una omitida); cuatro de Discord con datos sintéticos, sin publicar actividad real.
+- En Windows, con el ejecutable IPC QA anterior al cambio, se invocó GitHub en el pie por UI Automation y se confirmó `github.com/wally720/mcsquad` en el navegador externo. No se comprobaron los demás destinos reales.
+- `abf8d70`: Ajustes y Mods ya no parecen disponibles cuando el panel rechaza la apertura durante Jugar. Pasaron el control de formato y lint de los dos archivos modificados, la prueba aislada en Node y las nuevas aserciones de `access-check.html` en Chrome. La regresión completa se detuvo después en `Missing icon did not fall back` (3 s); evidencia local `.atl/discord-52d5aff/real-time.txt`. `npm run check` informó formato en `package.json` y `vite.config.js`, sin cambios respecto de HEAD.
+- **Siguiente:** aislar el fallo del sello, comprobar los controles con Minecraft real y completar estados y validación de Discord con una cuenta de prueba autorizada. No se repitieron skin ni shaders.
+
 ### P4 · Arrastre de un JAR en Mods (Windows)
 
 - `413c0d9`: el área original **Agregar Mods** acepta un JAR por entrega y conserva el clic para abrir la carpeta. Rust guarda la ruta y la interfaz recibe solo coordenadas e identificador temporal. La copia desactivada y los bloqueos son los mismos que en el selector.
