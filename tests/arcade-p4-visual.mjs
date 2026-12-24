@@ -337,9 +337,12 @@ async function captureSuite(state) {
         result.frameBackground = getComputedStyle(pick(".arcade-frame")).backgroundColor;
       }
       if (${JSON.stringify(screen)}.startsWith("theme-")) {
-        result.theme = pick(".squad-arcade").dataset.theme;
         result.play = box(".sa-play");
         result.badge = pick("[data-sa-version]").textContent;
+      }
+      if (pick(${target}).matches(".arcade-servers")) {
+        result.shadow = getComputedStyle(pick(${target})).boxShadow;
+        result.backdropTop = getComputedStyle(pick(${target}), "::backdrop").top;
       }
       if (pick(${target}).matches(".startup-error")) {
         result.close = box(".startup-error:not([hidden]) button");
@@ -369,6 +372,12 @@ async function captureSuite(state) {
       assert(
         metrics.surface.every((value, index) => Math.abs(value - reference.surface[index]) <= 1),
       );
+      assert.equal(
+        metrics.shadow,
+        "none",
+        "The provisional dialog shadow must not leak into Arcade",
+      );
+      assert.equal(metrics.backdropTop, "22px", "The selector must not blur the frame");
     }
     if (screen === "ready") {
       assert.equal(metrics.title.toLowerCase(), name.toLowerCase());

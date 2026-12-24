@@ -217,9 +217,11 @@
   background: transparent;
   color: white;
   color-scheme: dark;
+  box-shadow: none;
 }
 
 #accounts dialog.arcade-servers::backdrop {
+  inset: 22px 0 0;
   background: #0008;
   backdrop-filter: blur(4px);
 }
