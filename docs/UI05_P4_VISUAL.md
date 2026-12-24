@@ -1,6 +1,6 @@
-# P4 · Comparación visual Windows pendiente de paridad
+# P4 · Comparación visual de Arcade en Windows
 
-**Corte de Windows del bloque 4 verificado.** Los apartados posteriores conservan los cortes históricos por pantalla; la sustitución de la entrada normal se valida aparte en el bloque 5.
+**Corte de Windows del bloque 4 verificado.** Los apartados posteriores conservan los cortes históricos por pantalla. La sustitución de la entrada normal se verificó en el [bloque 5](UI05_IPC_QA.md#arcade-como-entrada-normal-de-windows).
 
 ## Cierre del bloque 4 · Windows
 
@@ -8,6 +8,7 @@ Con la autorización del titular se incorporaron las tres fuentes usadas por Arc
 
 - WebView2: Intro con y sin movimiento reducido, tamaño normal y compacto, Continuar por teclado y omisión persistente; Acceso con el mismo rectángulo de referencia; ambos fallos de arranque, foco y cierre. El fatal mide `(340; 137,85; 300; 298,3)` CSS frente a `(340; 138; 300; 298)` y el botón Cerrar queda en `y=400,95` frente a `401`. Se mantiene una sombra de texto por legibilidad.
 - Cuenta, Minecraft y Mods mantienen el rectángulo de referencia `(214,22,766,530)`, con cambios guardados tras reinicio. Servidores conserva geometría, selección, confirmación y foco; los cuatro temas y la geometría de Jugar se mantienen.
+- La galería incluye los 37 fondos originales. Se sortea uno por apertura y se conserva durante la navegación y los cambios de tema. El error fatal conserva su fondo específico.
 - Chrome verificó la espera de Microsoft, el foco y la cancelación con IPC simulado, en inglés, español y con respaldo español. Los perfiles, catálogos y cuentas de estas pruebas son sintéticos; las animaciones avanzan según la preferencia del sistema.
 - Evidencia local: `.atl/block4-evidence/full4/` (Intro) y `.atl/block4-evidence/gate4/` (resto). Se cierra el trabajo visual del port para Windows, no la certificación del instalador, el inicio de sesión real ni la matriz Linux/macOS.
 

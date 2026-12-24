@@ -2,11 +2,16 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
-### Bloque 4 · Primer corte de fidelidad visual en Windows
+### Bloque 4 · Fidelidad visual de Arcade en Windows
 
-- `5bd9b6d`: restauradas la composición de la intro en dos líneas y la atenuación y alineación del marco; Inicio muestra la versión nativa en vez de «QA». `76a80ac`: el selector de servidores ya no desenfoca el marco ni hereda la sombra del diálogo provisional.
-- Pasaron los builds QA con `--locked`, controles web y comprobaciones en WebView2 de Intro, Acceso, cuatro temas, Servidores y geometría de Cuenta/Ajustes/Mods. Se verificaron los controles del marco mediante Windows. [Comparación, condiciones y evidencia local](UI05_P4_VISUAL.md#bloque-4--marco-intro-temas-y-selector-de-servidores).
-- **Siguiente:** revisar las diferencias visuales restantes de Ajustes/Mods, espera y fatal sin importar código excluido. Para cerrar fidelidad exacta, verificar permiso de los recursos pendientes o acordar las diferencias aceptadas; [Avenir y Ringbearer siguen fuera](UI05_ASSET_INVENTORY.md#tipografías--verificación-del-bloque-4). No sustituir todavía la entrada normal (bloque 5).
+- `8fc2fe8` restaura Avenir y Ringbearer, la espera de Microsoft, el fondo específico del error fatal, la indicación de desacople y las versiones de Minecraft/pack en Mods. `c9e332a` restaura los **37 fondos originales**: un sorteo por apertura del launcher, sin cambiar al navegar o al aplicar temas.
+- WebView2 verificó Intro normal y reducida a 980 × 552 y 520 × 400, Acceso y foco, Fatal, selector de servidores y Cuenta/Ajustes/Mods. El marco nativo ya pasó minimizar, maximizar, restaurar y cerrar en el corte anterior. Evidencia: `.atl/block4-evidence/` y [comparaciones](UI05_P4_VISUAL.md). Cinco sorteos controlados del build normal devolvieron cinco JPEG distintos y decodificables; WebView2 confirmó que los cuatro temas conservan el JPEG de la sesión.
+
+### Bloque 5 · Squad Arcade es la interfaz predeterminada
+
+- `e9a64ed` monta el port original con IPC desde `src/main.js` en el build normal de Tauri. La vista sintética sigue separada para QA y no aparece en el paquete normal. El backend, la identidad de producto y las rutas de datos no cambiaron.
+- Pasaron `npm run check`, build web normal e independiente de vista previa, y build nativo Windows `--debug --no-bundle -- --locked`. En WebView2 con perfiles aislados y el **frontend de producción**, pasaron Acceso/teclado, temas y versión, Cuenta/Ajustes/Mods y persistencia, guardar/cancelar/cerrar servidor y reinicio, recuperación de ajustes, y fallo/cancelación de preparación en ambos modos de lanzamiento. Chrome también aprobó inglés, español y respaldo al español. Evidencia: `.atl/block5-evidence/`; [cómo repetir](UI05_IPC_QA.md#arcade-como-entrada-normal-de-windows).
+- **Siguiente:** bloque 6, pruebas reales integrales del candidato Windows; después instalador y actualizaciones de producción. Estos cortes no ejecutaron OAuth ni una partida reales y no publicaron una release.
 
 ### UI-07 y CFG-01 — Localización y recuperación de ajustes
 

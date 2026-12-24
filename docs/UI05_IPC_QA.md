@@ -1,6 +1,6 @@
 # UI-05 · P3: Inicio original conectado a Tauri
 
-El build de integración sustituye las entradas sintéticas de P2 sin alterar la entrada normal. Usa el mismo código de arranque y cuentas para `initialize_launcher`, `list_accounts`, gestión y cancelación de cuenta, `select_server` y `launch_game`. El selector de servidor reaprovecha la lista nativa del catálogo; una selección fallida no sustituye la anterior. Jugar no envía datos de cuenta, rutas ni parámetros Java y se bloquea mientras la operación está pendiente. El port no presenta progreso ni jugadores ficticios.
+En el corte histórico P3, el build de integración sustituyó las entradas sintéticas de P2 sin alterar todavía la entrada normal. La [entrada normal ya usa Arcade](#arcade-como-entrada-normal-de-windows). Usa el mismo código de arranque y cuentas para `initialize_launcher`, `list_accounts`, gestión y cancelación de cuenta, `select_server` y `launch_game`. El selector de servidor reaprovecha la lista nativa del catálogo; una selección fallida no sustituye la anterior. Jugar no envía datos de cuenta, rutas ni parámetros Java y se bloquea mientras la operación está pendiente. El port no presenta progreso ni jugadores ficticios.
 
 ## Evidencia en Windows
 
@@ -30,7 +30,7 @@ pwsh -NoProfile -File tests/arcade-ipc-live.ps1 -Output .atl/arcade-ipc-evidence
 
 **Evidencia posterior de P4:** NeoForge abrió con Dynamic FPS omitido de la lista de lanzamiento y otros 97 mods presentes. Jugar permaneció bloqueado durante el proceso; el cierre registró `Stopping!`, sin Java hijo ni sesión temporal. Evidencia saneada local en `.atl/arcade-live-optional-evidence`. No se repitió OAuth ni se conectó al servidor.
 
-**Fuera del corte P3:** paridad de marco, login, avatar, icono remoto, persistencia de tema, Mods y Ajustes. El prototipo sigue siendo la entrada normal y no se publicó ningún paquete.
+**Fuera del corte P3:** paridad de marco, login, avatar, icono remoto, persistencia de tema, Mods y Ajustes. En ese corte el prototipo seguía siendo la entrada normal y no se publicó ningún paquete.
 
 ## Progreso de Jugar en Windows
 
@@ -82,3 +82,22 @@ El script requiere el commit `f044f89367b41aaa299611ac4c796d4288cde06b` en el hi
 3. En ambas instalaciones comprueba reapertura y compara byte por byte mediante hashes los ajustes del launcher, los metadatos de una cuenta sintética y `options.txt` de la instancia. No prueba migraciones de formatos, mundos reales, sesión OAuth ni juego real.
 
 Se usa [Tauri Updater oficial](https://v2.tauri.app/plugin/updater/) 2.11.0 (MIT o Apache-2.0), con el instalador NSIS completo y sin deltas. El renderer no puede proporcionar enlaces ni claves. La configuración de prueba y sus claves quedan fuera de Git; no usar HTTP, esas claves o los artefactos debug para distribución. La firma del actualizador no es Authenticode. El canal de producción y la publicación no forman parte de esta prueba.
+
+## Arcade como entrada normal de Windows
+
+`e9a64ed` activa Arcade con `npm run build` y el `tauri.conf.json` normal. El build incluye los 37 fondos JPEG, las fuentes, los iconos y los avisos de terceros; la vista previa con «ArcadeQA» compila por separado. No cambia el identificador de producto ni se mueve el perfil.
+
+Para una regresión aislada, desde la raíz, usar un sufijo nuevo por suite. El archivo temporal cambia únicamente la identidad del perfil y el nombre del binario, **no** el frontend ni el comando de build:
+
+```powershell
+$suite = 'themes'
+$suffix = "-b5-$suite-$([DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))"
+$out = New-Item -ItemType Directory -Force ".atl/$suffix"
+$config = Join-Path $out.FullName 'tauri.conf.json'
+@{ identifier = "com.mcsquad.arcade-visual-qa$suffix"; mainBinaryName = 'mcsquad-arcade-visual-qa' } |
+  ConvertTo-Json -Compress | Set-Content $config -Encoding utf8
+npm run tauri -- build --debug --no-bundle --config $config -- --locked
+node tests/arcade-p4-visual.mjs $out.FullName $suffix $suite
+```
+
+Pasaron también `access`, `workspace`, `server`, `settings-recovery` y `launch-progress` (para las comparaciones visuales, copiar los JSON de referencia Electron de P4). El binario de la identidad de producto compiló sin sobreescrituras de configuración. Evidencia local: `.atl/block5-evidence/`. Los perfiles fueron de prueba, no una autenticación interactiva ni una partida real.
