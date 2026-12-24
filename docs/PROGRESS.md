@@ -2,6 +2,13 @@
 
 ## Relevo vigente · port original, no reconstrucción
 
+### P4 — Recuperación tras cancelar o fallar la preparación
+
+- `d363f0e`: los archivos de `npm run check` conservan LF también con `core.autocrlf=true`. Pasaron formato y lint sin modificar el contenido de `package.json`.
+- `34be060`: Vite ya no observa los perfiles y artefactos de `.atl/` ni `src-tauri/target/`. En Chrome, la petición del sello antes excedía el límite de 3 s; después terminó en 3 ms en una ejecución local. Pasó `access-check.html` completo con foco de ventana emulado, sin modificar la prueba ni el icono. Traza local: `.atl/discord-52d5aff/diagnostic.txt`.
+- `d1dabdf`: WebView2 comprobó Ajustes y Mods habilitados antes de Jugar, bloqueados durante la solicitud pendiente de cancelación y habilitados tras error o cancelación en modo unido y desacoplado. La primera pasada agotó el tiempo al cancelar en modo desacoplado. El proxy ahora rechaza también las conexiones posteriores a la cancelación y la prueba distingue recuperación de controles y mensaje final. Pasaron los cuatro casos con `node tests/arcade-p4-visual.mjs .atl/discord-52d5aff/webview2 -lock-34be060 launch-progress` y build visual debug con `--locked`. Para repetir, usar un sufijo y perfil nuevos.
+- **Siguiente:** comprobar los controles durante la ejecución real de Java y completar estados y validación de Discord con cuenta QA autorizada. Estas pruebas usan metadatos sintéticos y no ejecutan Minecraft.
+
 ### SVC-03 y P4 — Discord, enlaces y controles durante la partida
 
 - `52d5aff`: al iniciar Java, el launcher y el proceso desacoplado usan el mismo ciclo de presencia local. Solo con configuración de Discord global y del servidor se envían estado, imágenes y hora de inicio. El cierre de la sesión descarta la conexión. No se infiere que el jugador haya entrado en un mundo. Pasaron formato Rust, Clippy estricto, build debug con lock y 19 pruebas del binario (una omitida); cuatro de Discord con datos sintéticos, sin publicar actividad real.
