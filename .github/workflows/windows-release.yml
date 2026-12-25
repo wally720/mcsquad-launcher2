@@ -21,12 +21,19 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Verify the release commit is on main
+        shell: pwsh
+        run: |
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'The release tag must point to a commit on main.' }
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
           cache: npm
       - run: npm ci
       - run: node tests/windows-release.test.mjs
+      - run: node scripts/windows-notices.mjs --check
       - name: Prepare production updater configuration
         shell: pwsh
         env:

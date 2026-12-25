@@ -25,6 +25,8 @@ assert.throws(() => releaseManifest('1.2.3', 'good_1.2.2_x64-setup.exe', 'signat
 const workflow = readFileSync('.github/workflows/windows-release.yml', 'utf8')
 assert.match(workflow, /environment: production-release/)
 assert.match(workflow, /github\.ref_protected/)
+assert.match(workflow, /git merge-base --is-ancestor HEAD refs\/remotes\/origin\/main/)
+assert.match(workflow, /node scripts\/windows-notices\.mjs --check/)
 assert.match(workflow, /--draft.*--verify-tag/)
 assert.doesNotMatch(workflow, /--clobber/)
 const temp = mkdtempSync(join(tmpdir(), 'mcsquad-release-test-'))

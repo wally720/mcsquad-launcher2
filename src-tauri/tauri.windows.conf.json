@@ -1,5 +1,10 @@
 {
   "bundle": {
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../tests/arcade-port/public/*.txt": "third-party/frontend/",
+      "third-party/": "third-party/"
+    },
     "windows": {
       "allowDowngrades": false
     }
