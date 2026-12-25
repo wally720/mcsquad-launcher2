@@ -1,0 +1,1778 @@
+{
+  "version": "1.0.116",
+  "rss": "",
+  "discord": {
+    "clientId": "000000000000000000",
+    "smallImageText": "Fixture",
+    "smallImageKey": "fixture"
+  },
+  "servers": [
+    {
+      "id": "servidor-fixture",
+      "name": "Servidor de prueba",
+      "description": "Distribución saneada",
+      "icon": "https://catalogo.example.invalid/icono.png",
+      "version": "5.1",
+      "address": "servidor.example.invalid:25568",
+      "minecraftVersion": "1.21.1",
+      "discord": {
+        "shortId": "fixture",
+        "largeImageText": "Fixture",
+        "largeImageKey": "fixture"
+      },
+      "mainServer": true,
+      "autoconnect": false,
+      "javaOptions": {
+        "supported": ">=21 <22",
+        "suggestedMajor": 21,
+        "ram": {
+          "recommended": 4096,
+          "minimum": 2048
+        }
+      },
+      "modules": [
+        {
+          "id": "fixture.example:artefacto-1:21.1.248:universal",
+          "name": "Módulo 1",
+          "type": "ForgeHosted",
+          "classpath": false,
+          "artifact": {
+            "size": 3551268,
+            "MD5": "00000000000000000000000000000000",
+            "url": "https://catalogo.example.invalid/artefactos/1"
+          },
+          "subModules": [
+            {
+              "id": "21.1.248",
+              "name": "Módulo 2",
+              "type": "VersionManifest",
+              "artifact": {
+                "size": 21253,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/2"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-3:21.1.248:client",
+              "name": "Módulo 3",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 5675624,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/3"
+              },
+              "subModules": []
+            },
+            {
+              "id": "fixture.example:artefacto-4:1.21.1-20240808.144430:extra",
+              "name": "Módulo 4",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 12372293,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/4"
+              },
+              "subModules": []
+            },
+            {
+              "id": "fixture.example:artefacto-5:1.21.1-20240808.144430:slim",
+              "name": "Módulo 5",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 14464635,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/5"
+              },
+              "subModules": []
+            },
+            {
+              "id": "fixture.example:artefacto-6:1.21.1-20240808.144430:srg",
+              "name": "Módulo 6",
+              "type": "Library",
+              "classpath": false,
+              "artifact": {
+                "size": 18725656,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/6"
+              },
+              "subModules": []
+            },
+            {
+              "id": "fixture.example:artefacto-7:4.0.43",
+              "name": "Módulo 7",
+              "type": "Library",
+              "artifact": {
+                "size": 261719,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/7"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-8:4.0.43",
+              "name": "Módulo 8",
+              "type": "Library",
+              "artifact": {
+                "size": 505633,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/8"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-9:10.0.1",
+              "name": "Módulo 9",
+              "type": "Library",
+              "artifact": {
+                "size": 2347,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/9"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-10:10.0.1",
+              "name": "Módulo 10",
+              "type": "Library",
+              "artifact": {
+                "size": 67234,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/10"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-11:8.0.5",
+              "name": "Módulo 11",
+              "type": "Library",
+              "artifact": {
+                "size": 30340,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/11"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-12:7.0.3",
+              "name": "Módulo 12",
+              "type": "Library",
+              "artifact": {
+                "size": 22659,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/12"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-13:11.0.5",
+              "name": "Módulo 13",
+              "type": "Library",
+              "artifact": {
+                "size": 116486,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/13"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-14:2.0.0:api",
+              "name": "Módulo 14",
+              "type": "Library",
+              "artifact": {
+                "size": 2550,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/14"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-15:3.8.3",
+              "name": "Módulo 15",
+              "type": "Library",
+              "artifact": {
+                "size": 39516,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/15"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-16:3.8.3",
+              "name": "Módulo 16",
+              "type": "Library",
+              "artifact": {
+                "size": 382911,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/16"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-17:0.4.1",
+              "name": "Módulo 17",
+              "type": "Library",
+              "artifact": {
+                "size": 17168,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/17"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-18:0.4.1",
+              "name": "Módulo 18",
+              "type": "Library",
+              "artifact": {
+                "size": 15648,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/18"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-19:3.8.5",
+              "name": "Módulo 19",
+              "type": "Library",
+              "artifact": {
+                "size": 58077,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/19"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-20:0.6.3",
+              "name": "Módulo 20",
+              "type": "Library",
+              "artifact": {
+                "size": 18281,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/20"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-21:1.3.0",
+              "name": "Módulo 21",
+              "type": "Library",
+              "artifact": {
+                "size": 16949,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/21"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-22:0.15.2+mixin.0.8.7",
+              "name": "Módulo 22",
+              "type": "Library",
+              "artifact": {
+                "size": 1494751,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/22"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-23:15.4",
+              "name": "Módulo 23",
+              "type": "Library",
+              "artifact": {
+                "size": 2167292,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/23"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-24:3.14.0",
+              "name": "Módulo 24",
+              "type": "Library",
+              "artifact": {
+                "size": 657952,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/24"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-25:2.0.2",
+              "name": "Módulo 25",
+              "type": "Library",
+              "artifact": {
+                "size": 11116,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/25"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-26:3.0.8",
+              "name": "Módulo 26",
+              "type": "Library",
+              "artifact": {
+                "size": 103765,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/26"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-27:9.10.1",
+              "name": "Módulo 27",
+              "type": "Library",
+              "artifact": {
+                "size": 74840,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/27"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-28:9.10.1",
+              "name": "Módulo 28",
+              "type": "Library",
+              "artifact": {
+                "size": 95628,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/28"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-29:9.10.1",
+              "name": "Módulo 29",
+              "type": "Library",
+              "artifact": {
+                "size": 35140,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/29"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-30:9.10.1",
+              "name": "Módulo 30",
+              "type": "Library",
+              "artifact": {
+                "size": 51958,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/30"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-31:9.10.1",
+              "name": "Módulo 31",
+              "type": "Library",
+              "artifact": {
+                "size": 126151,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/31"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-32:0.4.1",
+              "name": "Módulo 32",
+              "type": "Library",
+              "artifact": {
+                "size": 31807,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/32"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-33:5.0.4",
+              "name": "Módulo 33",
+              "type": "Library",
+              "artifact": {
+                "size": 78146,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/33"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-34:2.0.9",
+              "name": "Módulo 34",
+              "type": "Library",
+              "artifact": {
+                "size": 64579,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/34"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-35:4.13.1",
+              "name": "Módulo 35",
+              "type": "Library",
+              "artifact": {
+                "size": 326305,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/35"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-36:1.2.7",
+              "name": "Módulo 36",
+              "type": "Library",
+              "artifact": {
+                "size": 15343,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/36"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-37:2.22.1",
+              "name": "Módulo 37",
+              "type": "Library",
+              "artifact": {
+                "size": 27364,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/37"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-38:2.22.1",
+              "name": "Módulo 38",
+              "type": "Library",
+              "artifact": {
+                "size": 1900022,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/38"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-39:2.22.1",
+              "name": "Módulo 39",
+              "type": "Library",
+              "artifact": {
+                "size": 335001,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/39"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-40:3.20.0",
+              "name": "Módulo 40",
+              "type": "Library",
+              "artifact": {
+                "size": 171052,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/40"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-41:3.20.0",
+              "name": "Módulo 41",
+              "type": "Library",
+              "artifact": {
+                "size": 228481,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/41"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-42:2.15.1",
+              "name": "Módulo 42",
+              "type": "Library",
+              "artifact": {
+                "size": 501218,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/42"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-43:0.4.15",
+              "name": "Módulo 43",
+              "type": "Library",
+              "artifact": {
+                "size": 69393,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/43"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-44:32.1.2-jre",
+              "name": "Módulo 44",
+              "type": "Library",
+              "artifact": {
+                "size": 3041591,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/44"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-45:1.0.1",
+              "name": "Módulo 45",
+              "type": "Library",
+              "artifact": {
+                "size": 4617,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/45"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-46:9999.0-empty-to-avoid-conflict-with-guava",
+              "name": "Módulo 46",
+              "type": "Library",
+              "artifact": {
+                "size": 2199,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/46"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-47:3.0.2",
+              "name": "Módulo 47",
+              "type": "Library",
+              "artifact": {
+                "size": 19936,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/47"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-48:3.33.0",
+              "name": "Módulo 48",
+              "type": "Library",
+              "artifact": {
+                "size": 223979,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/48"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-49:2.18.0",
+              "name": "Módulo 49",
+              "type": "Library",
+              "artifact": {
+                "size": 16017,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/49"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-50:2.8",
+              "name": "Módulo 50",
+              "type": "Library",
+              "artifact": {
+                "size": 9301,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/50"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-51:2.10.1",
+              "name": "Módulo 51",
+              "type": "Library",
+              "artifact": {
+                "size": 283367,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/51"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-52:3.3.0",
+              "name": "Módulo 52",
+              "type": "Library",
+              "artifact": {
+                "size": 263253,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/52"
+              }
+            },
+            {
+              "id": "fixture.example:artefacto-53:1.7.1",
+              "name": "Módulo 53",
+              "type": "Library",
+              "artifact": {
+                "size": 250861,
+                "MD5": "00000000000000000000000000000000",
+                "url": "https://catalogo.example.invalid/artefactos/53"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fixture.example:artefacto-54:2.3.1@jar",
+          "name": "Módulo 54",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 520611,
+            "url": "https://catalogo.example.invalid/artefactos/54",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-55:1.5.2@jar",
+          "name": "Módulo 55",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 25593,
+            "url": "https://catalogo.example.invalid/artefactos/55",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-56:1.9.0@jar",
+          "name": "Módulo 56",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 50425,
+            "url": "https://catalogo.example.invalid/artefactos/56",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-57:2.5.4@jar",
+          "name": "Módulo 57",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1607409,
+            "url": "https://catalogo.example.invalid/artefactos/57",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-58:1.11.9@jar",
+          "name": "Módulo 58",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1085674,
+            "url": "https://catalogo.example.invalid/artefactos/58",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-59:1.6.6@jar",
+          "name": "Módulo 59",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 3083725,
+            "url": "https://catalogo.example.invalid/artefactos/59",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-60:2101.1.36@jar",
+          "name": "Módulo 60",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1609984,
+            "url": "https://catalogo.example.invalid/artefactos/60",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-61:0.7.7+1.21+neoforge@jar",
+          "name": "Módulo 61",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2392693,
+            "url": "https://catalogo.example.invalid/artefactos/61",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-62:4.9.3@jar",
+          "name": "Módulo 62",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 634531,
+            "url": "https://catalogo.example.invalid/artefactos/62",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-63:1.21.1-6.0.9@jar",
+          "name": "Módulo 63",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 4320499,
+            "url": "https://catalogo.example.invalid/artefactos/63",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-64:2.0.3@jar",
+          "name": "Módulo 64",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1065470,
+            "url": "https://catalogo.example.invalid/artefactos/64",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-65:1.4.5@jar",
+          "name": "Módulo 65",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 23303,
+            "url": "https://catalogo.example.invalid/artefactos/65",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-66:1.21.1-1.11.38.127@jar",
+          "name": "Módulo 66",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1075929,
+            "url": "https://catalogo.example.invalid/artefactos/66",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-67:1.1.3@jar",
+          "name": "Módulo 67",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 9037598,
+            "url": "https://catalogo.example.invalid/artefactos/67",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-68:3.0.9+mc1.21@jar",
+          "name": "Módulo 68",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 75804,
+            "url": "https://catalogo.example.invalid/artefactos/68",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-69:13.0.11@jar",
+          "name": "Módulo 69",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 584734,
+            "url": "https://catalogo.example.invalid/artefactos/69",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-70:4.0.6@jar",
+          "name": "Módulo 70",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 99944,
+            "url": "https://catalogo.example.invalid/artefactos/70",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-71:1.10.1@jar",
+          "name": "Módulo 71",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 5609063,
+            "url": "https://catalogo.example.invalid/artefactos/71",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-72:1.32.0@jar",
+          "name": "Módulo 72",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1086918,
+            "url": "https://catalogo.example.invalid/artefactos/72",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-73:21.0.65@jar",
+          "name": "Módulo 73",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 783793,
+            "url": "https://catalogo.example.invalid/artefactos/73",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-74:2101.1.0-build.5@jar",
+          "name": "Módulo 74",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 37653,
+            "url": "https://catalogo.example.invalid/artefactos/74",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-75:1.9.0@jar",
+          "name": "Módulo 75",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 60941,
+            "url": "https://catalogo.example.invalid/artefactos/75",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-76:1.5.0@jar",
+          "name": "Módulo 76",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 5536406,
+            "url": "https://catalogo.example.invalid/artefactos/76",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-77:1.7.6@jar",
+          "name": "Módulo 77",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 11842184,
+            "url": "https://catalogo.example.invalid/artefactos/77",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-78:4.5.0@jar",
+          "name": "Módulo 78",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1575450,
+            "url": "https://catalogo.example.invalid/artefactos/78",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-79:1.3.1@jar",
+          "name": "Módulo 79",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 513338,
+            "url": "https://catalogo.example.invalid/artefactos/79",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-80:4.0.2@jar",
+          "name": "Módulo 80",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 15020578,
+            "url": "https://catalogo.example.invalid/artefactos/80",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-81:2.11.2@jar",
+          "name": "Módulo 81",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 5553605,
+            "url": "https://catalogo.example.invalid/artefactos/81",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-82:1.3.15+b@jar",
+          "name": "Módulo 82",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 947338,
+            "url": "https://catalogo.example.invalid/artefactos/82",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-83:3.0.0@jar",
+          "name": "Módulo 83",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 24343,
+            "url": "https://catalogo.example.invalid/artefactos/83",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-84:1.11.3@jar",
+          "name": "Módulo 84",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1903528,
+            "url": "https://catalogo.example.invalid/artefactos/84",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-85:1.1.5@jar",
+          "name": "Módulo 85",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2272250,
+            "url": "https://catalogo.example.invalid/artefactos/85",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-86:15.0.140@jar",
+          "name": "Módulo 86",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1163890,
+            "url": "https://catalogo.example.invalid/artefactos/86",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-87:19.0.0.1@jar",
+          "name": "Módulo 87",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 18382,
+            "url": "https://catalogo.example.invalid/artefactos/87",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-88:1.21.1-1.1.13@jar",
+          "name": "Módulo 88",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 253695,
+            "url": "https://catalogo.example.invalid/artefactos/88",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-89:1.21.1-v1-neoforge@jar",
+          "name": "Módulo 89",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 92722,
+            "url": "https://catalogo.example.invalid/artefactos/89",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-90:6.0.10@jar",
+          "name": "Módulo 90",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 19123767,
+            "url": "https://catalogo.example.invalid/artefactos/90",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-91:1.0.0@jar",
+          "name": "Módulo 91",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 77249,
+            "url": "https://catalogo.example.invalid/artefactos/91",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-92:9.5.1+1.21.1@jar",
+          "name": "Módulo 92",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 410690,
+            "url": "https://catalogo.example.invalid/artefactos/92",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-93:5.0.2@jar",
+          "name": "Módulo 93",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 306197,
+            "url": "https://catalogo.example.invalid/artefactos/93",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-94:2.1.68@jar",
+          "name": "Módulo 94",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 11842679,
+            "url": "https://catalogo.example.invalid/artefactos/94",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-95:1.0.4@jar",
+          "name": "Módulo 95",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 244981,
+            "url": "https://catalogo.example.invalid/artefactos/95",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-96:3.11.4@jar",
+          "name": "Módulo 96",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 220193,
+            "url": "https://catalogo.example.invalid/artefactos/96",
+            "MD5": "00000000000000000000000000000000"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-97:21.1.0@jar",
+          "name": "Módulo 97",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 152297,
+            "url": "https://catalogo.example.invalid/artefactos/97",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-98:1.21.1-1.11.4@jar",
+          "name": "Módulo 98",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 191190,
+            "url": "https://catalogo.example.invalid/artefactos/98",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-99:1.3.4@jar",
+          "name": "Módulo 99",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 3160490,
+            "url": "https://catalogo.example.invalid/artefactos/99",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-100:1.3.0@jar",
+          "name": "Módulo 100",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 440468,
+            "url": "https://catalogo.example.invalid/artefactos/100",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-101:6.0.7@jar",
+          "name": "Módulo 101",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 28193,
+            "url": "https://catalogo.example.invalid/artefactos/101",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-102:7.0.3@jar",
+          "name": "Módulo 102",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 121559,
+            "url": "https://catalogo.example.invalid/artefactos/102",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-103:0.13.11@jar",
+          "name": "Módulo 103",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 387334,
+            "url": "https://catalogo.example.invalid/artefactos/103",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-104:2101.1.22@jar",
+          "name": "Módulo 104",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 655807,
+            "url": "https://catalogo.example.invalid/artefactos/104",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-105:2101.1.36@jar",
+          "name": "Módulo 105",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1439427,
+            "url": "https://catalogo.example.invalid/artefactos/105",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-106:2101.1.11@jar",
+          "name": "Módulo 106",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 308236,
+            "url": "https://catalogo.example.invalid/artefactos/106",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-107:1.4@jar",
+          "name": "Módulo 107",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 8825,
+            "url": "https://catalogo.example.invalid/artefactos/107",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-108:5.4.3@jar",
+          "name": "Módulo 108",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 4267528,
+            "url": "https://catalogo.example.invalid/artefactos/108",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-109:1.21.1.3NF@jar",
+          "name": "Módulo 109",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 141468,
+            "url": "https://catalogo.example.invalid/artefactos/109",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-110:3.4.28@jar",
+          "name": "Módulo 110",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 236206,
+            "url": "https://catalogo.example.invalid/artefactos/110",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-111:2.2.5@jar",
+          "name": "Módulo 111",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1295466,
+            "url": "https://catalogo.example.invalid/artefactos/111",
+            "MD5": "00000000000000000000000000000000"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-112:1.8.14-beta.1+mc1.21.1@jar",
+          "name": "Módulo 112",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2540723,
+            "url": "https://catalogo.example.invalid/artefactos/112",
+            "MD5": "00000000000000000000000000000000"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-113:15.10.6+neoforge@jar",
+          "name": "Módulo 113",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 726853,
+            "url": "https://catalogo.example.invalid/artefactos/113",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-114:19.51.0.418@jar",
+          "name": "Módulo 114",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1804792,
+            "url": "https://catalogo.example.invalid/artefactos/114",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-115:5.12.0-all@jar",
+          "name": "Módulo 115",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 7279276,
+            "url": "https://catalogo.example.invalid/artefactos/115",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-116:2101.7.2-build.377@jar",
+          "name": "Módulo 116",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2294111,
+            "url": "https://catalogo.example.invalid/artefactos/116",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-117:4.8.11+1.21.1@jar",
+          "name": "Módulo 117",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 2023375,
+            "url": "https://catalogo.example.invalid/artefactos/117",
+            "MD5": "00000000000000000000000000000000"
+          },
+          "required": {
+            "value": false
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-118:6.6.3@jar",
+          "name": "Módulo 118",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 626146,
+            "url": "https://catalogo.example.invalid/artefactos/118",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-119:0.15.4+mc1.21.1@jar",
+          "name": "Módulo 119",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 774220,
+            "url": "https://catalogo.example.invalid/artefactos/119",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-120:21.1.1@jar",
+          "name": "Módulo 120",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 124523,
+            "url": "https://catalogo.example.invalid/artefactos/120",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-121:0.2.2+1.21.1@jar",
+          "name": "Módulo 121",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 728520,
+            "url": "https://catalogo.example.invalid/artefactos/121",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-122:3.16.2@jar",
+          "name": "Módulo 122",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 6870790,
+            "url": "https://catalogo.example.invalid/artefactos/122",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-123:1.2.1@jar",
+          "name": "Módulo 123",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 4096353,
+            "url": "https://catalogo.example.invalid/artefactos/123",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-124:1.0.0@jar",
+          "name": "Módulo 124",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 386362,
+            "url": "https://catalogo.example.invalid/artefactos/124",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-125:5.27.24+mc1.21.1@jar",
+          "name": "Módulo 125",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 604333,
+            "url": "https://catalogo.example.invalid/artefactos/125",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-126:4.1.0@jar",
+          "name": "Módulo 126",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 190961,
+            "url": "https://catalogo.example.invalid/artefactos/126",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-127:4.2.0@jar",
+          "name": "Módulo 127",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 4716804,
+            "url": "https://catalogo.example.invalid/artefactos/127",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-128:2.26.1@jar",
+          "name": "Módulo 128",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 73938,
+            "url": "https://catalogo.example.invalid/artefactos/128",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-129:2.7.0+mc1.21-1.21.1@jar",
+          "name": "Módulo 129",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 60512,
+            "url": "https://catalogo.example.invalid/artefactos/129",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-130:1.2.14@jar",
+          "name": "Módulo 130",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 355748,
+            "url": "https://catalogo.example.invalid/artefactos/130",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-131:1.2.12@jar",
+          "name": "Módulo 131",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 10995480,
+            "url": "https://catalogo.example.invalid/artefactos/131",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-132:3.3.1@jar",
+          "name": "Módulo 132",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 46623,
+            "url": "https://catalogo.example.invalid/artefactos/132",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-133:1.5.0@jar",
+          "name": "Módulo 133",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 6716992,
+            "url": "https://catalogo.example.invalid/artefactos/133",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-134:21.1.5@jar",
+          "name": "Módulo 134",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 658184,
+            "url": "https://catalogo.example.invalid/artefactos/134",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-135:3.4.3.1@jar",
+          "name": "Módulo 135",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1133660,
+            "url": "https://catalogo.example.invalid/artefactos/135",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-136:1.21.1-93-NEOFORGE@jar",
+          "name": "Módulo 136",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 646777,
+            "url": "https://catalogo.example.invalid/artefactos/136",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-137:9.9.2@jar",
+          "name": "Módulo 137",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 324058,
+            "url": "https://catalogo.example.invalid/artefactos/137",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-138:21.1.60@jar",
+          "name": "Módulo 138",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1442182,
+            "url": "https://catalogo.example.invalid/artefactos/138",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-139:0.3.0-beta.2+neoforge-mc1.21.1@jar",
+          "name": "Módulo 139",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 18728584,
+            "url": "https://catalogo.example.invalid/artefactos/139",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-140:1.0.22@jar",
+          "name": "Módulo 140",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 7133477,
+            "url": "https://catalogo.example.invalid/artefactos/140",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-141:3.0.12@jar",
+          "name": "Módulo 141",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 484332,
+            "url": "https://catalogo.example.invalid/artefactos/141",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-142:2101.2.7-build.85@jar",
+          "name": "Módulo 142",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 882075,
+            "url": "https://catalogo.example.invalid/artefactos/142",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-143:2.0.6@jar",
+          "name": "Módulo 143",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 12986135,
+            "url": "https://catalogo.example.invalid/artefactos/143",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-144:1.70.2-1.21.1@jar",
+          "name": "Módulo 144",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 16282660,
+            "url": "https://catalogo.example.invalid/artefactos/144",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-145:0.1.5@jar",
+          "name": "Módulo 145",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 5512986,
+            "url": "https://catalogo.example.invalid/artefactos/145",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-146:0.1.6@jar",
+          "name": "Módulo 146",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1907773,
+            "url": "https://catalogo.example.invalid/artefactos/146",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-147:1.10.124@jar",
+          "name": "Módulo 147",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 3642581,
+            "url": "https://catalogo.example.invalid/artefactos/147",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-148:2.4.2@jar",
+          "name": "Módulo 148",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 856803,
+            "url": "https://catalogo.example.invalid/artefactos/148",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-149:21.1.11@jar",
+          "name": "Módulo 149",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 77535,
+            "url": "https://catalogo.example.invalid/artefactos/149",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-150:10.1.39@jar",
+          "name": "Módulo 150",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 1425397,
+            "url": "https://catalogo.example.invalid/artefactos/150",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "fixture.example:artefacto-151:1.21.1-2.6.22@jar",
+          "name": "Módulo 151",
+          "type": "ForgeMod",
+          "artifact": {
+            "size": 4918442,
+            "url": "https://catalogo.example.invalid/artefactos/151",
+            "MD5": "00000000000000000000000000000000"
+          }
+        },
+        {
+          "id": "archivo-152",
+          "name": "Módulo 152",
+          "type": "File",
+          "artifact": {
+            "size": 22577528,
+            "url": "https://catalogo.example.invalid/artefactos/152",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-152.jar"
+          }
+        },
+        {
+          "id": "archivo-153",
+          "name": "Módulo 153",
+          "type": "File",
+          "artifact": {
+            "size": 106529249,
+            "url": "https://catalogo.example.invalid/artefactos/153",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-153.jar"
+          }
+        },
+        {
+          "id": "archivo-154",
+          "name": "Módulo 154",
+          "type": "File",
+          "artifact": {
+            "size": 8195469,
+            "url": "https://catalogo.example.invalid/artefactos/154",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-154.jar"
+          }
+        },
+        {
+          "id": "archivo-155",
+          "name": "Módulo 155",
+          "type": "File",
+          "artifact": {
+            "size": 1347181,
+            "url": "https://catalogo.example.invalid/artefactos/155",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-155.jar"
+          }
+        },
+        {
+          "id": "archivo-156",
+          "name": "Módulo 156",
+          "type": "File",
+          "artifact": {
+            "size": 2469769,
+            "url": "https://catalogo.example.invalid/artefactos/156",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-156.jar"
+          }
+        },
+        {
+          "id": "archivo-157",
+          "name": "Módulo 157",
+          "type": "File",
+          "artifact": {
+            "size": 6131756,
+            "url": "https://catalogo.example.invalid/artefactos/157",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-157.jar"
+          }
+        },
+        {
+          "id": "archivo-158",
+          "name": "Módulo 158",
+          "type": "File",
+          "artifact": {
+            "size": 70999728,
+            "url": "https://catalogo.example.invalid/artefactos/158",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-158.jar"
+          }
+        },
+        {
+          "id": "archivo-159",
+          "name": "Módulo 159",
+          "type": "File",
+          "artifact": {
+            "size": 24289198,
+            "url": "https://catalogo.example.invalid/artefactos/159",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-159.jar"
+          }
+        },
+        {
+          "id": "archivo-160",
+          "name": "Módulo 160",
+          "type": "File",
+          "artifact": {
+            "size": 1292934,
+            "url": "https://catalogo.example.invalid/artefactos/160",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-160.jar"
+          }
+        },
+        {
+          "id": "archivo-161",
+          "name": "Módulo 161",
+          "type": "File",
+          "artifact": {
+            "size": 60476429,
+            "url": "https://catalogo.example.invalid/artefactos/161",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-161.jar"
+          }
+        },
+        {
+          "id": "archivo-162",
+          "name": "Módulo 162",
+          "type": "File",
+          "artifact": {
+            "size": 10135694,
+            "url": "https://catalogo.example.invalid/artefactos/162",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-162.jar"
+          }
+        },
+        {
+          "id": "archivo-163",
+          "name": "Módulo 163",
+          "type": "File",
+          "artifact": {
+            "size": 126471374,
+            "url": "https://catalogo.example.invalid/artefactos/163",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-163.jar"
+          }
+        },
+        {
+          "id": "archivo-164",
+          "name": "Módulo 164",
+          "type": "File",
+          "artifact": {
+            "size": 32033817,
+            "url": "https://catalogo.example.invalid/artefactos/164",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-164.jar"
+          }
+        },
+        {
+          "id": "archivo-165",
+          "name": "Módulo 165",
+          "type": "File",
+          "artifact": {
+            "size": 14155,
+            "url": "https://catalogo.example.invalid/artefactos/165",
+            "path": "archivo-165.txt"
+          }
+        },
+        {
+          "id": "archivo-166",
+          "name": "Módulo 166",
+          "type": "File",
+          "artifact": {
+            "size": 407547,
+            "url": "https://catalogo.example.invalid/artefactos/166",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-166.zip"
+          }
+        },
+        {
+          "id": "archivo-167",
+          "name": "Módulo 167",
+          "type": "File",
+          "artifact": {
+            "size": 98,
+            "url": "https://catalogo.example.invalid/artefactos/167",
+            "MD5": "00000000000000000000000000000000",
+            "path": "archivo-167.dat"
+          }
+        },
+        {
+          "id": "archivo-168",
+          "name": "Módulo 168",
+          "type": "File",
+          "artifact": {
+            "size": 87,
+            "url": "https://catalogo.example.invalid/artefactos/168",
+            "MD5": "00000000000000000000000000000000",
+            "path": "archivo-168.dat_old"
+          }
+        },
+        {
+          "id": "archivo-169",
+          "name": "Módulo 169",
+          "type": "File",
+          "artifact": {
+            "size": 1791406,
+            "url": "https://catalogo.example.invalid/artefactos/169",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-169.zip"
+          }
+        },
+        {
+          "id": "archivo-170",
+          "name": "Módulo 170",
+          "type": "File",
+          "artifact": {
+            "size": 546928,
+            "url": "https://catalogo.example.invalid/artefactos/170",
+            "MD5": "00000000000000000000000000000000",
+            "path": "directorio-0/archivo-170.zip"
+          }
+        }
+      ]
+    }
+  ]
+}

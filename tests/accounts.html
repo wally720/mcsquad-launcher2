@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" />
+  <title>Account controls test</title>
+  <output>Running…</output>
+  <script type="module">
+    import { showAccounts } from "../src/accounts.js";
+    import { language, localize } from "../src/i18n.js";
+
+    const output = document.querySelector("output");
+    const find = (id) => document.getElementById(id);
+    const assert = (condition, message) => {
+      if (!condition) throw new Error(message);
+    };
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    try {
+      const html = await (await fetch("../src/launcher-shell.html")).text();
+      const page = new DOMParser().parseFromString(html, "text/html");
+      document.body.append(page.querySelector("#accounts"));
+      localize(document);
+      const arcade = document.querySelector(".arcade");
+      const themeDialog = find("theme-dialog");
+      const themeButton = find("open-theme");
+      const theme = find("arcade-theme");
+      const account = find("account");
+      const signIn = find("sign-in");
+      const cancel = find("cancel-sign-in");
+      const forget = find("forget-account");
+      const play = find("play");
+      const status = find("account-status");
+      const accountDialog = find("account-dialog");
+      const playerButton = find("open-account");
+      const serverSelect = find("arcade-server");
+      const profiles = {};
+      let selected = null;
+      let rejectSelection = true;
+      let rejectServerSelection = true;
+      let finish;
+      let reject;
+      let finishGame;
+      let failGame;
+      let launchRequests = 0;
+      const server = {
+        id: "qa",
+        name: "QA <strong>Server</strong>",
+        description: "<b>Test description</b>",
+        version: "5.1",
+        minecraftVersion: "1.21.1",
+      };
+      const alternate = { ...server, id: "alternate", name: "Alternate server" };
+      let currentServer = server;
+      await showAccounts(
+        async (command, args) => {
+          switch (command) {
+            case "list_accounts":
+              return { profiles, selected };
+            case "sign_in_microsoft":
+              return new Promise((resolve, fail) => {
+                finish = resolve;
+                reject = fail;
+              });
+            case "cancel_account_operation":
+              reject("Sign-in cancelled.");
+              return;
+            case "select_account":
+              assert(Object.hasOwn(profiles, args.account), "Selection must send the profile ID");
+              if (rejectSelection) throw "Selection failed.";
+              selected = args.account;
+              return;
+            case "forget_account":
+              assert(args.account === selected, "Local sign-out must send the active profile ID");
+              delete profiles[selected];
+              selected = null;
+              return;
+            case "launch_game":
+              assert(args === undefined, "Play must not pass account data or Java arguments");
+              launchRequests++;
+              return new Promise((resolve, fail) => {
+                finishGame = resolve;
+                failGame = fail;
+              });
+            case "select_server":
+              assert(args.id === "alternate", "Server selection sends the catalog ID");
+              if (rejectServerSelection) throw "Server selection failed.";
+              currentServer = alternate;
+              return currentServer;
+            default:
+              throw new Error(`Unexpected command: ${command}`);
+          }
+        },
+        { server, servers: [server, alternate] },
+      );
+
+      assert(account.parentElement.hidden && !signIn.disabled, "Empty account list");
+      assert(arcade.hidden, "Arcade is hidden without profiles");
+      assert(play?.disabled, "Play is disabled without an active account");
+      signIn.click();
+      assert(signIn.disabled && !cancel.hidden, "Sign-in is cancellable and cannot be repeated");
+      cancel.click();
+      await tick();
+      assert(cancel.hidden && !signIn.disabled && status.textContent === "Sign-in cancelled.");
+
+      signIn.click();
+      profiles.player = { id: "player", name: "<b>Player</b>" };
+      profiles.other = { id: "other", name: "Other" };
+      selected = "player";
+      finish();
+      await tick();
+      assert(!account.parentElement.hidden && account.value === "player", "Selected profile");
+      assert(!arcade.hidden, "Arcade is shown with the account");
+      assert(signIn.closest(".arcade-login").hidden, "Login is separate from the active session");
+      assert(find("arcade-player-name").textContent === "<b>Player</b>", "Plate shows the account");
+      assert(find("arcade-game-title").textContent === server.name, "Server name renders as text");
+      assert(
+        find("arcade-game-description").textContent === server.description,
+        "Server description renders as text",
+      );
+      assert(
+        find("arcade-game-versions").textContent === "Minecraft: 1.21.1 · Pack: 5.1",
+        "Game and pack versions",
+      );
+      assert(find("arcade-game-unavailable").hidden, "Available catalog hides the fallback");
+      assert(account.selectedOptions[0].textContent === "<b>Player</b>", "Names render as text");
+      themeButton.focus();
+      themeButton.click();
+      assert(themeDialog.open && document.activeElement === theme, "Theme dialog focuses palette");
+      theme.value = "ender";
+      theme.dispatchEvent(new Event("change"));
+      assert(arcade.dataset.theme === "ender", "Palette changes the arcade theme");
+      themeDialog.close();
+      assert(document.activeElement === themeButton, "Theme dialog restores focus");
+      playerButton.focus();
+      playerButton.click();
+      assert(
+        accountDialog.open && document.activeElement === account,
+        "Plate opens account dialog",
+      );
+      account.value = "other";
+      account.dispatchEvent(new Event("change"));
+      await tick();
+      assert(account.value === "player" && status.textContent === "Selection failed.");
+
+      rejectSelection = false;
+      account.value = "other";
+      account.dispatchEvent(new Event("change"));
+      await tick();
+      assert(account.value === "other" && !status.textContent, "Selection must update");
+
+      accountDialog.close();
+      await tick();
+      assert(document.activeElement === playerButton, "Account dialog restores focus to plate");
+      serverSelect.focus();
+      serverSelect.value = alternate.id;
+      serverSelect.dispatchEvent(new Event("change"));
+      assert(play.disabled, "Server selection temporarily blocks Play");
+      await tick();
+      assert(
+        serverSelect.value === server.id && !play.disabled,
+        "Failed server selection rolls back",
+      );
+      assert(status.textContent === "Server selection failed.", "Server error is announced");
+      rejectServerSelection = false;
+      serverSelect.value = alternate.id;
+      serverSelect.dispatchEvent(new Event("change"));
+      await tick();
+      assert(currentServer === alternate && !play.disabled, "Play works with the new server");
+      assert(
+        find("arcade-game-title").textContent === alternate.name,
+        "New server updates cartridge",
+      );
+
+      play.click();
+      assert(play.disabled && account.disabled && forget.disabled && signIn.disabled);
+      play.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      assert(launchRequests === 1, "A second Play event must not cross IPC while busy");
+      failGame("Game failed.");
+      await tick();
+      assert(!play.disabled && status.textContent === "Game failed.");
+      play.click();
+      finishGame();
+      await tick();
+      assert(
+        !play.disabled &&
+          status.textContent === (language === "en" ? "Minecraft closed." : "Minecraft se cerró."),
+      );
+      play.click();
+      finishGame(true);
+      await tick();
+      assert(
+        !play.disabled &&
+          status.textContent ===
+            (language === "en" ? "Minecraft started." : "Minecraft se inició."),
+      );
+
+      forget.click();
+      await tick();
+      assert(account.value === "" && forget.disabled, "Signing out clears the active profile");
+      assert(play.disabled, "Signing out disables Play");
+      assert(arcade.hidden, "Arcade is hidden until a profile is active");
+      find("open-saved-accounts").click();
+      assert(accountDialog.open, "The remaining profile can still be selected");
+      account.value = "player";
+      account.dispatchEvent(new Event("change"));
+      await tick();
+      forget.click();
+      await tick();
+      assert(arcade.hidden, "Signing out of the last account hides Arcade");
+
+      find("accounts").remove();
+      document.body.append(
+        new DOMParser().parseFromString(html, "text/html").querySelector("#accounts"),
+      );
+      await showAccounts(
+        async (command) => {
+          assert(command === "list_accounts", "No launch when the selected server is missing");
+          return { profiles: { player: { id: "player", name: "Player" } }, selected: "player" };
+        },
+        { server: null, servers: [] },
+      );
+      assert(!find("arcade-game-unavailable").hidden, "Missing server has an explicit state");
+      assert(find("arcade-game-versions").hidden, "Missing server has no invented versions");
+      assert(find("play").disabled, "Missing server disables Play");
+      assert(!find("account").disabled, "Accounts remain usable without a selected server");
+      output.textContent = "PASS: account controls";
+    } catch (error) {
+      output.textContent = `FAIL: ${error}`;
+      throw error;
+    }
+  </script>
+</html>

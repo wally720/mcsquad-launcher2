@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Launcher locale checks</title>
+  <output>Pending</output>
+  <script type="module">
+    import shell from "../../src/launcher-shell.html?raw";
+    import home from "./index.html?raw";
+    import intro from "./intro.html?raw";
+    import * as ui from "../../src/locales/shell.js";
+    import * as accounts from "../../src/locales/accounts.js";
+    import * as prefs from "../../src/locales/preferences.js";
+
+    const result = document.querySelector("output");
+    const check = (condition, label) => {
+      if (!condition) throw Error(label);
+    };
+    try {
+      const locale = location.search.slice(1) || "en-GB";
+      const english = locale === "en-GB";
+      Object.defineProperty(navigator, "language", { value: locale });
+      const tokens = (text) => (text.match(/\{\w+\}/g) ?? []).sort().join(",");
+      for (const { es, en } of [ui, accounts, prefs]) {
+        check(Object.keys(es).length === Object.keys(en).length, "Key count");
+        for (const key of Object.keys(es))
+          check(es[key] && en[key] && tokens(es[key]) === tokens(en[key]), key);
+      }
+      delete ui.en["home.simulated"];
+      const { languageFor, localize, localizeError, t } = await import("../../src/i18n.js");
+      check(languageFor("en_US") === "en" && languageFor("es-AR") === "es", "Regional tags");
+      check(document.documentElement.lang === (english ? "en" : "es"), "Document language");
+      check(t("home.simulated") === ui.es["home.simulated"], "Spanish fallback");
+      check(t("shell.title") === "MCSquad Launcher Arcade", "Product override");
+      check(t("theme.current", { theme: "Nether $&" }).endsWith("Nether $&"), "Interpolation");
+      check(
+        localizeError("El launcher está ocupado.") ===
+          (english ? "The launcher is busy." : "El launcher está ocupado."),
+        "IPC errors",
+      );
+      for (const markup of [home, shell, intro]) {
+        const page = new DOMParser().parseFromString(markup, "text/html");
+        localize(page);
+        for (const node of page.querySelectorAll(
+          "[data-i18n], [data-i18n-label], [data-i18n-alt]",
+        )) {
+          const key = node.dataset.i18n ?? node.dataset.i18nLabel ?? node.dataset.i18nAlt;
+          check(Object.hasOwn(ui.es, key), key);
+          check((node.getAttribute("aria-label") ?? node.alt ?? node.textContent) === t(key), key);
+        }
+      }
+      check(t("home.play") === (english ? "PLAY" : "JUGAR"), "Play button");
+      check(
+        t("recovery.reset") === (english ? "Reset settings" : "Restablecer ajustes"),
+        "Recovery",
+      );
+      result.textContent = `PASS: ${locale}`;
+    } catch (error) {
+      result.textContent = `FAIL: ${error.message}`;
+    }
+  </script>
+</html>

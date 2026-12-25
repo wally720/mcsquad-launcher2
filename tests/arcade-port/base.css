@@ -1,0 +1,68 @@
+@font-face {
+  font-family: "Avenir Book";
+  src: url("./assets/fonts/Avenir-Book.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Avenir Medium";
+  src: url("./assets/fonts/Avenir-Medium.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: Ringbearer;
+  src: url("./assets/fonts/ringbearer.ttf") format("truetype");
+  font-display: swap;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: 22px 1fr;
+  color: white;
+  font-family: system-ui, sans-serif;
+  background: #102643 var(--arcade-background, none) center / cover no-repeat;
+}
+
+.titlebar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 12px;
+  font-size: 14px;
+  user-select: none;
+}
+
+.window-actions {
+  display: flex;
+}
+
+.window-actions button {
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font:
+    16px / 1 system-ui,
+    sans-serif;
+}
+
+main {
+  position: relative;
+  background: linear-gradient(transparent, #000b);
+}
+
+.squad-arcade p {
+  margin-block: 0;
+}
+
+#signed-out:not([hidden]) {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  margin: 0;
+}

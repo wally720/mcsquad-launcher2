@@ -1,0 +1,238 @@
+name: QA
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install Linux WebView build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev xvfb xauth xdotool imagemagick
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: cargo fmt --manifest-path src-tauri/Cargo.toml --check
+      - run: cargo clippy --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol --all-targets -- -D warnings
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Verify Java session recovery after a supervisor crash
+        run: |
+          export MCSQUAD_TEST_JAVA="$JAVA_HOME/bin/java"
+          "$MCSQUAD_TEST_JAVA" -version
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol --lib launch::staging::tests -- --include-ignored --nocapture
+      - run: cargo build --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol
+
+      - name: Run the Linux window and close it using IPC
+        run: |
+          xvfb-run -s "-screen 0 1920x1080x24" bash -e <<'SH'
+          export GDK_BACKEND=x11 GDK_SCALE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+          src-tauri/target/debug/mcsquad-launcher --preview-startup-error &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          clicked=false
+          for attempt in {1..40}; do
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              wait "$app_pid"
+              test "$clicked" = true
+              exit 0
+            fi
+            window=$(xdotool search --onlyvisible --name '^MCSquad Launcher Arcade$' | tail -n 1)
+            if [ -n "$window" ] && geometry=$(xdotool getwindowgeometry --shell "$window" 2>/dev/null); then
+              eval "$geometry"
+              if [ "$WIDTH" -eq 980 ] && [ "$HEIGHT" -eq 552 ]; then
+                import -window root -crop "${WIDTH}x${HEIGHT}+${X}+${Y}" +repage startup-linux.png
+                # The system fallback font can shift the button by a few lines.
+                button_y=$((390 + (attempt % 8) * 8))
+                xdotool mousemove "$((X + 490))" "$((Y + button_y))" click 1
+                clicked=true
+              fi
+            fi
+            sleep 0.5
+          done
+
+          xdotool getdisplaygeometry
+          echo "The launcher did not exit after clicking Cerrar" >&2
+          exit 1
+          SH
+      - name: Verify normal startup uses disk cache without network
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" bash -e <<'SH'
+          profile=$(mktemp -d)
+          export XDG_DATA_HOME="$profile/data" XDG_CONFIG_HOME="$profile/config" XDG_CACHE_HOME="$profile/cache"
+          export GDK_BACKEND=x11 GDK_SCALE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1
+          export HTTPS_PROXY=http://127.0.0.1:1 NO_PROXY=
+          cache="$XDG_DATA_HOME/com.mcsquad.launcher/catalog/distribution.json"
+          fixture=docs/fixtures/distribution-v1.0.116.sanitized.json
+          mkdir -p "$(dirname "$cache")"
+          cp "$fixture" "$cache"
+          src-tauri/target/debug/mcsquad-launcher >"$profile/startup.log" 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true; wait "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..60}; do
+            kill -0 "$app_pid" 2>/dev/null || break
+            if grep -qx 'Startup catalog: Cache' "$profile/startup.log"; then
+              cmp "$fixture" "$cache"
+              exit 0
+            fi
+            sleep 0.5
+          done
+          cat "$profile/startup.log"
+          echo "Normal startup did not load the isolated disk cache." >&2
+          exit 1
+          SH
+
+      - name: Upload startup screenshot
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: startup-linux
+          path: startup-linux.png
+          if-no-files-found: ignore
+
+      - name: Build and verify the QA Debian package
+        run: |
+          npm run tauri -- build --debug --ci --config src-tauri/tauri.qa.conf.json --bundles deb -- --locked
+          set -- src-tauri/target/debug/bundle/deb/*.deb
+          test "$#" -eq 1
+          test -f "$1"
+          dpkg-deb --field "$1" Package Version Architecture
+          case "$(dpkg-deb --field "$1" Package)" in *-qa) ;; *) exit 1 ;; esac
+          test "$(dpkg-deb --field "$1" Architecture)" = amd64
+          unpacked=$(mktemp -d)
+          dpkg-deb --extract "$1" "$unpacked"
+          test -x "$unpacked/usr/bin/mcsquad-launcher-qa"
+          echo "Verified: installable Debian package contains the isolated QA executable."
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-play-linux-deb-${{ runner.arch }}
+          path: src-tauri/target/debug/bundle/deb/*.deb
+          if-no-files-found: error
+
+  macos-session-recovery:
+    runs-on: macos-15
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: npm ci
+      - run: npm run build
+      - name: Verify Java session recovery after a supervisor crash
+        run: |
+          export MCSQUAD_TEST_JAVA="$JAVA_HOME/bin/java"
+          "$MCSQUAD_TEST_JAVA" -version
+          cargo test --manifest-path src-tauri/Cargo.toml --locked --features tauri/custom-protocol --lib launch::staging::tests -- --include-ignored --nocapture
+      - name: Build and verify the QA macOS disk image
+        run: |
+          npm run tauri -- build --debug --ci --config src-tauri/tauri.qa.conf.json --bundles dmg -- --locked
+          set -- src-tauri/target/debug/bundle/dmg/*.dmg
+          test "$#" -eq 1
+          test -f "$1"
+          hdiutil verify "$1"
+          mounted=$(mktemp -d)
+          hdiutil attach -readonly -nobrowse -mountpoint "$mounted" "$1"
+          trap 'hdiutil detach "$mounted"' EXIT
+          app="$mounted/MCSquad Launcher Arcade QA.app"
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist")" = com.mcsquad.launcher.qa-native-play
+          test -x "$app/Contents/MacOS/mcsquad-launcher-qa"
+          test "$(lipo -archs "$app/Contents/MacOS/mcsquad-launcher-qa")" = arm64
+          codesign --verify --strict "$app"
+          echo "Verified: mountable ARM64 disk image contains the isolated QA app."
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-play-macos-dmg-${{ runner.arch }}
+          path: src-tauri/target/debug/bundle/dmg/*.dmg
+          if-no-files-found: error
+
+  windows-qa-installer:
+    runs-on: windows-2025
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Build QA NSIS installer
+        run: npm run tauri -- build --debug --ci --config src-tauri/tauri.qa.conf.json --bundles nsis -- --locked
+      - name: Verify clean Windows installation and launcher startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $packages = @(Get-ChildItem src-tauri/target/debug/bundle/nsis -Filter '*_x64-setup.exe' -File)
+          if ($packages.Count -ne 1) { throw 'Expected one Windows x64 setup executable.' }
+          $install = Join-Path $env:LOCALAPPDATA 'MCSquad Launcher Arcade QA'
+          $profile = Join-Path $env:LOCALAPPDATA 'com.mcsquad.launcher.qa-native-play'
+          if ((Test-Path $install) -or (Test-Path $profile)) { throw 'QA installation or profile already exists.' }
+          $setup = Start-Process -FilePath $packages[0].FullName -ArgumentList '/S', "/D=$install" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "NSIS setup exited with $($setup.ExitCode)." }
+          $installed = Join-Path $install 'mcsquad-launcher-qa.exe'
+          if (!(Test-Path -LiteralPath $installed -PathType Leaf)) { throw 'Missing installed launcher.' }
+          if (!(Test-Path -LiteralPath (Join-Path $install 'uninstall.exe') -PathType Leaf)) { throw 'Missing installed uninstaller.' }
+          Write-Output 'PASS: NSIS x64 installed into a clean per-user directory.'
+
+          $catalog = Join-Path $profile 'catalog'
+          New-Item -ItemType Directory -Path $catalog -Force | Out-Null
+          $cache = Join-Path $catalog 'distribution.json'
+          Copy-Item docs/fixtures/distribution-v1.0.116.sanitized.json $cache
+          $before = (Get-FileHash -LiteralPath $cache).Hash
+          $env:HTTPS_PROXY = 'http://127.0.0.1:1'
+          $env:NO_PROXY = ''
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $profile 'webview'
+          $stdout = Join-Path $env:RUNNER_TEMP 'qa-launcher.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'qa-launcher.stderr'
+          $launcher = Start-Process -FilePath $installed -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
+          try {
+            $ready = $false
+            $deadline = (Get-Date).AddSeconds(60)
+            while ((Get-Date) -lt $deadline) {
+              $launcher.Refresh()
+              if ($launcher.HasExited) { throw "Installed launcher exited with $($launcher.ExitCode)." }
+              if ($launcher.MainWindowTitle -eq 'MCSquad Launcher Arcade' -and
+                  (Select-String -LiteralPath $stderr -Pattern '^Startup catalog: Cache$' -Quiet)) {
+                $ready = $true
+                break
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            if (!$ready) { throw 'Installed launcher did not open with its QA catalog cache.' }
+            if ((Get-FileHash -LiteralPath $cache).Hash -ne $before) { throw 'QA catalog cache changed.' }
+            Write-Output 'PASS: installed launcher opened and loaded its isolated disk cache.'
+            if (!$launcher.CloseMainWindow() -or !$launcher.WaitForExit(15000) -or $launcher.ExitCode -ne 0) {
+              throw 'Installed launcher did not close normally.'
+            }
+          } finally {
+            if (!$launcher.HasExited) { Stop-Process -Id $launcher.Id -ErrorAction SilentlyContinue }
+            Get-Content -LiteralPath $stderr
+          }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-play-windows-nsis-${{ runner.arch }}
+          path: src-tauri/target/debug/bundle/nsis/*_x64-setup.exe
+          if-no-files-found: error

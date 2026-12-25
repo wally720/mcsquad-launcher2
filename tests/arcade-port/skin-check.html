@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <title>Skin QA</title>
+  <output>pending</output>
+  <script type="module">
+    import markup from "./index.html?raw";
+    import { mountSkin } from "./skin.js";
+    import "./squad-arcade.css";
+    import "./ipc.css";
+
+    const result = document.querySelector("output");
+    const check = (value, label) => {
+      if (!value) throw Error(label);
+    };
+    try {
+      const root = document.createElement("div");
+      root.className = "squad-arcade";
+      const player = new DOMParser()
+        .parseFromString(markup, "text/html")
+        .querySelector(".sa-player");
+      root.append(player);
+      document.body.append(root);
+      player.style.cssText = "position:relative;width:180px;height:300px";
+      const portrait = player.querySelector("[data-sa-skin]");
+      const panel = player.querySelector(".sa-skin-view");
+      const fake = document.createElement("canvas");
+      fake.width = fake.height = 64;
+      const ctx = fake.getContext("2d");
+      ctx.fillStyle = "orange";
+      ctx.fillRect(0, 0, 64, 64);
+      const bytes = await (await new Promise((resolve) => fake.toBlob(resolve))).arrayBuffer();
+      const slow = Promise.withResolvers();
+      let card;
+      const select = mountSkin(
+        root,
+        (id) => (id === "old" ? slow.promise : id === "offline" ? null : bytes),
+        (value) => {
+          card = value;
+        },
+      );
+      const pending = select("old");
+      await select("new");
+      const canvas = panel.querySelector("canvas");
+      check(
+        card === portrait && canvas && !panel.hidden && portrait.hidden && canvas.clientWidth > 0,
+        "3D",
+      );
+      const key = new KeyboardEvent("keydown", {
+        key: "ArrowRight",
+        bubbles: true,
+        cancelable: true,
+      });
+      check(!canvas.dispatchEvent(key), "keyboard");
+      canvas.dispatchEvent(new Event("webglcontextlost"));
+      check(
+        panel.hidden &&
+          !portrait.hidden &&
+          portrait.getContext("2d").getImageData(5, 2, 1, 1).data[3] === 255,
+        "static",
+      );
+      await select("offline");
+      slow.resolve(bytes);
+      await pending;
+      check(card === null && panel.hidden && portrait.hidden, "stale response");
+      await select("new");
+      check(!panel.hidden, "recovery");
+      await select("");
+      check(panel.hidden && portrait.hidden && !panel.firstChild, "sign out");
+      result.textContent = "PASS";
+    } catch (error) {
+      result.textContent = "FAIL " + error.message;
+    }
+  </script>
+</html>

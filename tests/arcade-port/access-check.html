@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Arcade access and overlay regression</title>
+  </head>
+  <body>
+    <output id="result">Pending</output>
+    <script type="module">
+      import shell from "../../src/launcher-shell.html?raw";
+      import arcade from "./index.html?raw";
+      import frameMarkup from "./window-frame.html?raw";
+      import { showAccounts } from "../../src/accounts.js";
+      import { language, languageFor, localize, localizeError, t } from "../../src/i18n.js";
+      import { mountAccess } from "./access.js";
+      import { mountLauncherLinks } from "./links.js";
+      import { mountServerStatus } from "./server-status.js";
+      import { setServerIcon } from "./server-icon.js";
+      import { mountLaunchProgress } from "./launch-progress.js";
+      import "./base.css";
+      import "../../src/style.css";
+      import "./ipc.css";
+
+      const result = document.querySelector("#result");
+      const english = language === "en";
+      const signInPrompt = english
+        ? "Complete sign-in in your browser."
+        : "Completa el inicio de sesión en el navegador.";
+      window.addEventListener("error", ({ message }) => {
+        result.textContent = `FAIL: ${message}`;
+      });
+      window.addEventListener("unhandledrejection", ({ reason }) => {
+        result.textContent = `FAIL: ${reason}`;
+      });
+      const assert = (condition, message) => {
+        if (!condition) {
+          result.textContent = `FAIL: ${message}`;
+          throw new Error(message);
+        }
+      };
+      assert(
+        languageFor("EN_gb") === "en" &&
+          languageFor("es-CO") === "es" &&
+          languageFor("fr-FR") === "es" &&
+          document.documentElement.lang === language,
+        "English and Spanish locale matching with Spanish fallback",
+      );
+      assert(t("shell.title") === "MCSquad Launcher Arcade", "Product text overrides the base");
+      assert(
+        t("recovery.restored") === (english ? "Settings recovered" : "Ajustes recuperados") &&
+          localizeError("No se pudieron cargar los ajustes del launcher.") ===
+            (english
+              ? "Could not load launcher settings."
+              : "No se pudieron cargar los ajustes del launcher."),
+        "Recovery labels and native errors use the same language",
+      );
+      const $ = (selector) => document.querySelector(selector);
+      const launchRoot = new DOMParser()
+        .parseFromString(arcade, "text/html")
+        .querySelector(".squad-arcade");
+      const progress = mountLaunchProgress(launchRoot);
+      const track = launchRoot.querySelector("[data-sa-progress-track]");
+      const launchDetail = launchRoot.querySelector("[data-sa-play-detail]");
+      const workspace = launchRoot.querySelectorAll("nav [data-sa-open]");
+      progress.setActive(true);
+      assert(launchRoot.hasAttribute("data-launching"), "Play uses the original launch console");
+      progress.update({ phase: "base", percent: 42 });
+      assert(track.getAttribute("aria-valuenow") === "42", "Shows measured file verification");
+      progress.update({ phase: "session", percent: null });
+      assert(
+        launchDetail.textContent.includes(english ? "session" : "sesión") &&
+          !track.hasAttribute("aria-valuenow"),
+        "Session progress is indeterminate",
+      );
+      progress.update({ phase: "running", percent: null });
+      assert(
+        workspace.length === 2 && [...workspace].every((button) => button.disabled),
+        "Settings and Mods are disabled while Minecraft runs",
+      );
+      progress.setActive(false);
+      progress.update({ phase: "running", percent: null });
+      assert(
+        [...workspace].every((button) => !button.disabled),
+        "Settings and Mods are available after exit despite late progress",
+      );
+      assert(
+        !launchRoot.hasAttribute("data-launching") && launchDetail.textContent === "",
+        "Finishing restores Play and drops late messages",
+      );
+      const icon = new Image();
+      const fallbackLoaded = new Promise((resolve, reject) => {
+        icon.addEventListener("load", resolve, { once: true });
+        setTimeout(() => reject(new Error("Missing icon did not fall back")), 3000);
+      });
+      setServerIcon(icon, "/tests/arcade-port/fixture-missing-icon.png");
+      await fallbackLoaded;
+      assert(icon.src.includes("SealCircle"), "A failed icon loads the local seal");
+      const statusHome = {
+        root: new DOMParser().parseFromString(arcade, "text/html"),
+        renderServer() {},
+      };
+      const replies = new Map();
+      mountServerStatus(statusHome, (id) => new Promise((resolve) => replies.set(id, resolve)));
+      const status = statusHome.root.querySelector("[data-sa-status]");
+      const players = statusHome.root.querySelector("[data-sa-players]");
+      statusHome.renderServer({ id: "old" });
+      statusHome.renderServer({ id: "current" });
+      assert(status.textContent === (english ? "Checking" : "Comprobando"), "Shows pending status");
+      replies.get("current")({ online: 0, max: 20 });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        status.textContent === (english ? "Online" : "En línea") && players.textContent === "0/20",
+        "Zero players is online",
+      );
+      replies.get("old")({ online: 13, max: 20 });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(players.textContent === "0/20", "Ignores stale server responses");
+      statusHome.renderServer({ id: "offline" });
+      replies.get("offline")(null);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        status.textContent === (english ? "Offline" : "Sin conexión") &&
+          players.textContent === "--",
+        "Clears count offline",
+      );
+      statusHome.renderServer(null);
+      assert(
+        status.textContent === (english ? "No server" : "Sin servidor"),
+        "Clears status without a server",
+      );
+
+      const main = new DOMParser().parseFromString(shell, "text/html").querySelector("main");
+      const frame = new DOMParser()
+        .parseFromString(frameMarkup, "text/html")
+        .querySelector(".titlebar");
+      document.body.classList.add("port-ipc");
+      document.body.prepend(frame);
+      result.after(main);
+      localize(document);
+      result.hidden = true;
+      $("#startup-status").hidden = false;
+      $(".startup-error").hidden = true;
+      const serverDialog = document.createElement("dialog");
+      serverDialog.append($("#arcade-server"));
+      $("#accounts").append(serverDialog);
+      const openServer = document.createElement("button");
+      openServer.type = "button";
+      $(".arcade").append(openServer);
+      const home = {
+        root: $(".arcade"),
+        openServer,
+        openAccount: $("#open-account"),
+        serverDialog,
+        renderAccount() {},
+        renderServer() {},
+      };
+      mountAccess(home);
+
+      let selected = null;
+      let finishSignIn;
+      let signInRequests = 0;
+      let cancelRequests = 0;
+      let rejectCancel;
+      let rejectLateCancel;
+      const requests = [];
+      const first = { id: "first", name: "First" };
+      const second = { id: "second", name: "Second", description: "Second server description" };
+      const invoke = async (command, args) => {
+        switch (command) {
+          case "list_accounts":
+            return { profiles: { qa: { id: "qa", name: "ArcadeQA" } }, selected };
+          case "sign_in_microsoft":
+            signInRequests++;
+            return new Promise((_, reject) => (finishSignIn = reject));
+          case "cancel_account_operation":
+            cancelRequests++;
+            if (cancelRequests === 1) {
+              return new Promise((_, reject) => (rejectCancel = reject));
+            }
+            finishSignIn("Se canceló el inicio de sesión.");
+            if (cancelRequests === 2) {
+              return new Promise((_, reject) => (rejectLateCancel = reject));
+            }
+            break;
+          case "select_account":
+            selected = args.account;
+            break;
+          case "select_server":
+            requests.push(args.id);
+            return second;
+          default:
+            assert(false, `Unexpected command ${command}`);
+        }
+      };
+      await showAccounts(invoke, { server: first, servers: [first, second] }, home);
+      assert(!$(".arcade-login").hidden && home.root.hidden, "Signed-out controls are visible");
+      const wait = $(".arcade-auth-wait");
+      const cancel = $("#cancel-sign-in");
+      let cancelDescription;
+      cancel.addEventListener(
+        "focus",
+        () => {
+          const id = cancel.getAttribute("aria-describedby");
+          cancelDescription = document.getElementById(id)?.textContent;
+        },
+        { once: true },
+      );
+      $("#sign-in").click();
+      $("#sign-in").click();
+      assert(signInRequests === 1, "Only one sign-in can be started");
+      assert(!wait.hidden && $(".arcade-login").inert, "Waiting replaces sign-in options");
+      const spinner = $(".arcade-auth-spinner");
+      assert(
+        spinner.checkVisibility() && spinner.getAttribute("aria-hidden") === "true",
+        "Original wait graphic is decorative and visible only with the waiting surface",
+      );
+      assert(
+        getComputedStyle(spinner, "::before").animationName ===
+          (matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "arcade-auth-spin"),
+        "Wait graphic honors reduced motion",
+      );
+      function escapeSignIn() {
+        const event = new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        });
+        assert(!cancel.dispatchEvent(event), "Escape is consumed by the pending sign-in");
+      }
+      assert(
+        wait.contains($("#account-feedback")),
+        "Cancellation and status belong to the waiting surface",
+      );
+      assert(document.activeElement === cancel, "Cancel receives focus while waiting");
+      assert(
+        cancelDescription === signInPrompt,
+        "Cancel already describes the current operation when focused",
+      );
+      if (location.hash === "#capture-wait") {
+        await new Promise((resolve) => (window.resumeWaitFixture = resolve));
+      }
+      escapeSignIn();
+      cancel.click();
+      assert(cancelRequests === 1, "Escape and pressing Cancel cannot send duplicate requests");
+      assert(document.activeElement === cancel, "Requesting cancellation preserves focus");
+      assert(
+        $("#account-status").textContent ===
+          (english ? "Cancelling sign-in…" : "Cancelando el inicio de sesión…"),
+        "The pending cancellation is announced",
+      );
+      rejectCancel("La cancelación falló.");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        cancel.getAttribute("aria-disabled") !== "true" && !wait.hidden,
+        "Cancellation can be retried",
+      );
+      cancel.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(cancelRequests === 2 && wait.hidden, "Cancel returns to sign-in options");
+      assert(
+        !$(".arcade-login").inert && document.activeElement === $("#sign-in"),
+        "Focus returns to Microsoft",
+      );
+      assert(
+        $("#account-status").textContent ===
+          (english ? "Sign-in was canceled." : "Se canceló el inicio de sesión."),
+        "Cancellation is announced",
+      );
+      $("#open-saved-accounts").click();
+      assert($("#account-dialog").open, "Saved accounts overlay opens");
+      $("#add-account").click();
+      assert(
+        $("#account-dialog").contains(cancel) && wait.hidden,
+        "The account dialog owns its own wait context",
+      );
+      rejectLateCancel("Resultado del intento anterior");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        $("#account-status").textContent === signInPrompt,
+        "Late cancellation cannot replace the new sign-in state",
+      );
+      escapeSignIn();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(
+        cancelRequests === 3 &&
+          $("#account-dialog").open &&
+          document.activeElement === $("#add-account"),
+        "Escape cancels sign-in without closing the account dialog and returns focus",
+      );
+      $("#account").value = "qa";
+      $("#account").dispatchEvent(new Event("change"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert(!home.root.hidden && $(".arcade-login").hidden, "Selecting an account shows Home");
+      $("#account-dialog").close();
+      const choose = (action) =>
+        new Promise((resolve) => {
+          serverDialog.addEventListener("close", resolve, { once: true });
+          openServer.click();
+          assert(
+            [...serverDialog.querySelectorAll("small")].some(
+              (detail) => detail.textContent === second.description,
+            ),
+            "The alternate server description appears in its card",
+          );
+          serverDialog.querySelector('input[value="second"]').click();
+          assert(
+            $("#arcade-server").value === "first",
+            "The draft does not replace the current server",
+          );
+          assert(requests.length === 0, "Draft selections do not call IPC");
+          action();
+        });
+      await choose(() => serverDialog.close());
+      assert($("#arcade-server").value === "first", "Dismissing restores the previous server");
+      await choose(() => serverDialog.querySelector('button[value="confirm"]').click());
+      assert(requests.join() === "second", "Confirm commits exactly one selection");
+      assert(document.activeElement === openServer, "Focus returns to the server trigger");
+      const footer = new DOMParser()
+        .parseFromString(arcade, "text/html")
+        .querySelector(".sa-footer");
+      home.root.append(footer);
+      const links = [];
+      mountLauncherLinks($("#accounts"), async (command, args) => {
+        assert(command === "open_launcher_link", "Use the scoped launcher command");
+        assert(Object.keys(args).join() === "link", "Only the destination ID crosses IPC");
+        links.push(args.link);
+        if (args.link === "discord") throw "No se pudo abrir el enlace en el navegador.";
+      });
+      for (const link of footer.querySelectorAll("a")) {
+        assert(
+          link.getAttribute("href") === "#",
+          "The renderer cannot navigate to the destination",
+        );
+        link.click();
+        await Promise.resolve();
+        if (link.dataset.openLauncherLink === "discord") {
+          assert(
+            $("#account-status").textContent ===
+              (english
+                ? "Could not open the link in the browser."
+                : "No se pudo abrir el enlace en el navegador."),
+            "Opener errors are announced",
+          );
+        }
+      }
+      assert(
+        links.join() === "networkGithub,discord,instagram,x,youtube",
+        "All original links dispatch their destination ID",
+      );
+      result.textContent = "PASS: Arcade access and overlay regression";
+    </script>
+  </body>
+</html>

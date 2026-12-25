@@ -1,0 +1,8 @@
+{
+  "identifier": "com.mcsquad.launcher.qa-arcade-live",
+  "mainBinaryName": "mcsquad-arcade-ipc-qa",
+  "build": {
+    "beforeBuildCommand": "npm run build -- tests/arcade-port --mode arcade-ipc --outDir ../../src-tauri/target/arcade-ipc-dist --assetsInlineLimit 0",
+    "frontendDist": "target/arcade-ipc-dist"
+  }
+}

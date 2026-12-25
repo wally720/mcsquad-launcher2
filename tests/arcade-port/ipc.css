@@ -1,0 +1,485 @@
+.port-ipc .titlebar {
+  position: relative;
+}
+
+.port-ipc > .arcade-frame {
+  padding-left: 0;
+}
+
+/* Access already darkens the entire background, including the frame. */
+.port-ipc:has(
+    #accounts:not([hidden]),
+    .sai-intro:not([data-waiting]),
+    .startup-error:not([hidden])
+  ):not(:has(.arcade-access:not([hidden])))
+  > .arcade-frame {
+  background-color: rgb(0 0 0 / 50%);
+}
+
+.arcade-frame .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: "Avenir Medium", system-ui, sans-serif;
+  letter-spacing: 0.5px;
+}
+
+.arcade-frame .window-actions {
+  flex: none;
+}
+
+.arcade-frame .window-actions button {
+  display: grid;
+  width: 39px;
+  place-items: center;
+}
+
+.arcade-frame button svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+}
+
+.arcade-frame [data-maximized] .arcade-frame-maximize,
+.arcade-frame [data-arcade-maximize]:not([data-maximized]) .arcade-frame-restore {
+  display: none;
+}
+
+.arcade-frame button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.arcade-frame button[data-close]:not(:disabled):hover {
+  background: #b92b36;
+}
+
+.port-ipc main {
+  min-height: 0;
+}
+
+.port-ipc #startup-status > .sa-startup {
+  inset: 0;
+}
+
+.port-ipc .sa-startup[aria-busy="false"] :is(.sa-startup-detail, .sa-startup-track) {
+  display: none;
+}
+
+.port-ipc :is(#arcade-preferences, #arcade-mods) {
+  max-height: 80vh;
+  text-align: left;
+}
+
+.port-ipc #arcade-preferences label {
+  display: block;
+}
+
+.port-ipc:has(.arcade-access:not([hidden])) {
+  background-color: #808080;
+  background-blend-mode: multiply;
+}
+
+.port-ipc .arcade-access:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  align-content: center;
+  justify-items: center;
+  gap: 0;
+  padding: 0 16px 33px;
+}
+
+.arcade-access h2 {
+  margin: 0 0 20px;
+  font:
+    600 24px/33px "Avenir Book",
+    system-ui,
+    sans-serif;
+}
+
+.port-ipc :is(.arcade-access, .arcade-auth-wait) button:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  border: 1px solid #ffffff3d;
+  border-radius: 3px;
+  background: #0003;
+  color: white;
+  font:
+    400 13.333px "Avenir Book",
+    system-ui,
+    sans-serif;
+}
+
+.arcade-access #sign-in {
+  width: min(256px, 100%);
+  min-height: 50px;
+}
+
+.arcade-access #open-saved-accounts:not([hidden]) {
+  min-height: 36px;
+  margin-top: 10px;
+  padding-inline: 12px;
+}
+
+.port-ipc
+  :is(.arcade-access, .arcade-auth-wait)
+  button:not(:disabled, [aria-disabled="true"]):hover {
+  background: #ffffff20;
+}
+
+.port-ipc :is(.arcade-access, .arcade-auth-wait) button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.arcade-microsoft-mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  background:
+    linear-gradient(#f35325 0 0) top left,
+    linear-gradient(#81bc06 0 0) top right,
+    linear-gradient(#05a6f0 0 0) bottom left,
+    linear-gradient(#ffba08 0 0) bottom right;
+  background-repeat: no-repeat;
+  background-size: 48% 48%;
+}
+
+.port-ipc #accounts:has(.arcade-access:not([hidden])) > #account-feedback {
+  position: absolute;
+  inset: auto 16px 16px;
+}
+
+.port-ipc .arcade-auth-pending {
+  opacity: 0;
+}
+
+.arcade-auth-wait:not([hidden]) {
+  position: absolute;
+  inset: 0;
+}
+
+.arcade-auth-spinner {
+  position: absolute;
+  inset: auto 0 calc(50% + 20px);
+  width: 160px;
+  height: 160px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.arcade-auth-spinner::before,
+.arcade-auth-spinner::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: url("./assets/images/microsoft-wait.svg") center / contain no-repeat;
+  transform: rotateX(60deg) rotateZ(45deg);
+}
+
+.arcade-auth-spinner::after {
+  transform: rotateX(60deg) rotateZ(225deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arcade-auth-spinner::before,
+  .arcade-auth-spinner::after {
+    animation: arcade-auth-spin 750ms linear infinite;
+  }
+
+  .arcade-auth-spinner::after {
+    animation-direction: reverse;
+    animation-delay: -375ms;
+  }
+}
+
+@keyframes arcade-auth-spin {
+  to {
+    transform: rotateX(60deg) rotateZ(405deg);
+  }
+}
+
+.arcade-auth-content {
+  position: absolute;
+  inset: calc(50% + 9px) 16px auto;
+}
+
+.arcade-auth-wait h2 {
+  margin: 0;
+  font:
+    600 24px/33px "Avenir Book",
+    system-ui,
+    sans-serif;
+}
+
+.arcade-auth-content #account-feedback {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 12px;
+}
+
+.arcade-auth-content #cancel-sign-in {
+  min-height: 36px;
+  padding-inline: 12px;
+}
+
+.arcade-auth-content #cancel-sign-in[aria-disabled="true"] {
+  opacity: 0.7;
+}
+
+.port-ipc:has(.startup-error:not([hidden])) {
+  background-image: url("./assets/images/backgrounds/33.jpg");
+  background-position: left center;
+}
+
+.port-ipc main:has(.startup-error:not([hidden])) {
+  padding: 0 16px;
+  background: none;
+}
+
+.port-ipc .startup-error {
+  box-sizing: border-box;
+  width: min(300px, 100%);
+  padding-block: 15px;
+  font-family: "Avenir Book", system-ui, sans-serif;
+  text-shadow:
+    0 1px 3px black,
+    0 0 7px black;
+}
+
+.port-ipc .startup-error p {
+  font-weight: 600;
+}
+
+.port-ipc .startup-error h1 {
+  font:
+    700 20px/26.5px "Avenir Medium",
+    system-ui,
+    sans-serif;
+  letter-spacing: 1px;
+}
+
+.port-ipc .startup-error button {
+  min-height: 20px;
+  font-family: "Avenir Medium", system-ui, sans-serif;
+}
+
+.port-ipc .startup-error p:has(+ p:not([hidden])) {
+  margin-bottom: 22px;
+}
+
+#accounts dialog.arcade-servers {
+  inset: 22px 0 0;
+  box-sizing: border-box;
+  width: min(386.6px, calc(100% - 32px));
+  height: min(397.5px, calc(100% - 44px));
+  max-width: none;
+  border: 0;
+  padding: clamp(28px, 11vh, 61px) 10px;
+  background: transparent;
+  color: white;
+  color-scheme: dark;
+  box-shadow: none;
+}
+
+#accounts dialog.arcade-servers::backdrop {
+  inset: 22px 0 0;
+  background: #0008;
+  backdrop-filter: blur(4px);
+}
+
+#accounts .arcade-servers form {
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0;
+}
+
+#accounts .arcade-servers h3 {
+  margin: 0;
+  font: 600 20px/28px system-ui;
+  text-align: center;
+}
+
+.arcade-server-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 2px 2px;
+}
+
+.arcade-server-cards:has(> :only-child) {
+  justify-content: safe center;
+}
+
+.arcade-server-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 4px;
+  border-radius: 2px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arcade-server-card:has(:checked) {
+  background: #ffffff1a;
+}
+
+.arcade-server-card:has(:focus-visible) {
+  outline: 1px solid white;
+  outline-offset: -1px;
+}
+
+.arcade-server-card input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.arcade-server-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border: 1px solid white;
+}
+
+.arcade-server-card strong,
+.arcade-server-card small {
+  overflow-wrap: anywhere;
+}
+
+.arcade-server-card strong {
+  display: block;
+  font-size: 14px;
+}
+
+.arcade-server-card small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.14;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.arcade-server-actions {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.arcade-server-actions button {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: white;
+  font: 500 10px/1.15 system-ui;
+}
+
+.arcade-server-actions button[value="confirm"] {
+  border-color: white;
+  font-size: 13px;
+}
+
+.arcade-server-actions button:disabled {
+  opacity: 0.5;
+}
+
+#accounts .arcade-server-actions button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+.port-ipc #welcomeContainer.sai-intro {
+  position: absolute;
+  z-index: 3;
+  inset: 22px 0 0;
+  width: auto;
+  height: auto;
+}
+
+/* Keep the reference's two-line brand even when its font isn't installed. */
+.port-ipc #saiTitle span {
+  display: block;
+}
+
+.port-ipc .sai-intro :is(.sai-eyebrow, .sai-tagline, .sai-runtime-status, .sai-skip),
+.port-ipc .sai-intro #welcomeButton.sai-continue {
+  font-family: "Avenir Medium", system-ui, sans-serif;
+}
+
+@media (width > 760px) and (height > 450px) {
+  .port-ipc .sai-intro #welcomeButton.sai-continue {
+    min-width: 190px;
+  }
+}
+
+.port-ipc main:has(.squad-arcade:not([hidden])) {
+  padding: 0;
+}
+
+.port-ipc .sa-actions {
+  position: relative;
+}
+
+.port-ipc .sa-actions:has(> .sa-cancel-preparation:not([hidden])) .sa-launch-console {
+  right: 144px;
+}
+
+.sa-cancel-preparation:not([hidden]) {
+  position: absolute;
+  z-index: 5;
+  inset: 50% 10px auto auto;
+  transform: translateY(-50%);
+  width: 122px;
+  padding: 4px;
+  color: var(--sa-light);
+  background: var(--sa-download-bg);
+  border: 2px solid var(--sa-light);
+  font: inherit;
+  font-size: 12px;
+}
+
+.sa-cancel-preparation:focus-visible {
+  outline: 2px solid var(--sa-primary);
+  outline-offset: 2px;
+}
+
+.port-ipc
+  #accounts:has(.squad-arcade:not([hidden]))
+  > #account-feedback:has(#account-status:not(:empty)) {
+  position: absolute;
+  z-index: 5;
+  bottom: 42px;
+  right: 22px;
+  max-width: min(26rem, 80vw);
+  padding: 6px 10px;
+  background: #142b42;
+  border: 1px solid #92a8bd;
+  color: white;
+}
+
+.squad-arcade .sa-player > canvas[data-sa-skin] {
+  position: absolute;
+  inset: 19px 8px 36px;
+  width: calc(100% - 16px);
+  height: calc(100% - 55px);
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(7px 9px #15102399);
+}
+.squad-arcade .sa-player:has(> [data-sa-skin]:not([hidden])) .sa-skin-fallback {
+  display: none;
+}

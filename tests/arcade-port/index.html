@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MCSquad Launcher Arcade · QA</title>
+    <link rel="stylesheet" href="./base.css" />
+    <link rel="stylesheet" href="./squad-arcade.css" />
+  </head>
+  <body>
+    <header class="titlebar">
+      <span class="title" data-i18n="shell.title"></span>
+      <div class="window-actions" data-i18n-label="window.controls">
+        <button type="button" data-i18n-label="window.minimize" disabled>−</button>
+        <button type="button" data-i18n-label="window.toggle" disabled>□</button>
+        <button type="button" data-i18n-label="window.close" disabled>×</button>
+      </div>
+    </header>
+    <main>
+      <section
+        class="squad-arcade"
+        data-squad-arcade
+        data-theme="overworld"
+        data-i18n-label="home.label"
+        hidden
+      >
+        <header class="sa-marquee">
+          <div class="sa-brand-cluster">
+            <div class="sa-brand" aria-label="MCSquad Arcade">
+              <img src="assets/images/SealCircle.png" alt="" />
+              <span>MC<strong>SQUAD</strong></span>
+              <small>ARCADE</small>
+              <small class="sa-version" data-sa-version data-i18n-label="home.version"></small>
+            </div>
+          </div>
+          <nav data-i18n-label="home.navigation">
+            <button
+              type="button"
+              class="is-active"
+              aria-current="page"
+              data-i18n="home.start"
+            ></button>
+            <button type="button" aria-disabled="true" data-sa-open="mods">MODS</button>
+            <button
+              type="button"
+              aria-disabled="true"
+              data-sa-open="settings"
+              data-i18n="home.settings"
+            ></button>
+          </nav>
+          <button
+            class="sa-theme-trigger"
+            type="button"
+            data-sa-theme-trigger
+            aria-haspopup="dialog"
+            data-i18n="home.theme"
+          ></button>
+        </header>
+
+        <div class="sa-stage">
+          <article class="sa-cartridge" aria-labelledby="sa-server-name">
+            <div class="sa-kicker">
+              <div>
+                <span data-i18n="home.selected"></span
+                ><b data-sa-server-id data-i18n="home.loading"></b>
+              </div>
+              <button
+                class="sa-change-server"
+                type="button"
+                aria-disabled="true"
+                data-sa-select-server
+              >
+                <span data-i18n="home.change"></span> <span aria-hidden="true">&#8596;</span>
+              </button>
+            </div>
+            <div class="sa-server-label">
+              <div class="sa-server-icon-stage">
+                <img data-sa-server-icon src="assets/images/SealCircle.png" alt="" />
+              </div>
+              <div class="sa-server-copy">
+                <h1 id="sa-server-name" data-sa-server-name data-i18n="home.loadingServer"></h1>
+                <div class="sa-server-meta">
+                  <span><b data-sa-status data-i18n="home.checking"></b></span>
+                  <span><b data-sa-players>--</b> <span data-i18n="home.players"></span></span>
+                </div>
+                <p data-sa-server-description data-i18n="home.waiting"></p>
+                <div class="sa-server-meta sa-server-versions">
+                  <span>Minecraft <b data-sa-minecraft-version>--</b></span>
+                  <span>Pack <b data-sa-pack-version>--</b></span>
+                </div>
+              </div>
+            </div>
+            <button
+              class="sa-update-mission"
+              type="button"
+              data-sa-update-mission
+              data-sa-open="settings"
+              data-sa-settings-tab="settingsNavUpdate"
+              hidden
+              aria-live="polite"
+              data-i18n-label="home.mission"
+            >
+              <span class="sa-update-mission-icon" aria-hidden="true">◆</span>
+              <span class="sa-update-mission-copy">
+                <strong data-sa-update-title data-i18n="home.mission"></strong>
+                <small data-sa-update-description data-i18n="home.update"></small>
+              </span>
+              <span
+                class="sa-update-mission-action"
+                aria-hidden="true"
+                data-i18n="home.view"
+              ></span>
+            </button>
+          </article>
+
+          <div class="sa-player">
+            <span class="sa-player-badge">P1</span>
+            <span class="sa-skin-fallback" aria-hidden="true">?</span>
+            <canvas
+              data-sa-skin
+              width="16"
+              height="32"
+              role="img"
+              data-i18n-label="home.skin"
+              hidden
+            ></canvas>
+            <div class="sa-skin-view" hidden>
+              <canvas data-sa-skin-view tabindex="0" data-i18n-label="home.avatar"></canvas>
+            </div>
+            <button
+              class="sa-player-name"
+              type="button"
+              aria-disabled="true"
+              data-sa-open="account"
+              data-i18n-label="home.manage"
+            >
+              <small data-i18n="home.account"></small
+              ><strong data-sa-account-name data-i18n="home.noAccount"></strong>
+            </button>
+          </div>
+
+          <div class="sa-actions">
+            <button class="sa-play" type="button" data-sa-play disabled>
+              <span class="sa-play-ready">
+                <span class="sa-play-icon" aria-hidden="true"></span>
+                <span class="sa-play-copy"
+                  ><strong data-i18n="home.play"></strong
+                  ><small data-sa-play-ready-detail data-i18n="home.waitServer"></small
+                ></span>
+              </span>
+              <span class="sa-launch-console">
+                <span class="sa-launch-copy"
+                  ><small data-i18n="home.status"></small
+                  ><strong data-sa-play-detail data-i18n="home.preparing"></strong
+                ></span>
+                <strong class="sa-launch-percent" data-sa-progress-label></strong>
+                <span
+                  class="sa-progress-track"
+                  data-sa-progress-track
+                  role="progressbar"
+                  data-i18n-label="home.progress"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
+                  <i data-sa-progress></i><i class="sa-progress-scan" aria-hidden="true"></i>
+                </span>
+              </span>
+              <span class="sa-play-energy" aria-hidden="true"></span>
+              <span class="sa-play-sheen" aria-hidden="true"></span>
+              <span class="sa-play-shockwave" aria-hidden="true"></span>
+            </button>
+            <button
+              type="button"
+              class="sa-cancel-preparation"
+              data-sa-cancel-preparation
+              hidden
+              data-i18n="home.cancel"
+            ></button>
+          </div>
+        </div>
+
+        <footer class="sa-footer">
+          <span>MCSQUAD NETWORK</span>
+          <a href="#" data-open-launcher-link="networkGithub" aria-label="GitHub"
+            ><img src="assets/images/icons/github.svg" alt=""
+          /></a>
+          <a href="#" data-open-launcher-link="discord" aria-label="Discord"
+            ><img src="assets/images/icons/discord.svg" alt=""
+          /></a>
+          <a href="#" data-open-launcher-link="instagram" aria-label="Instagram"
+            ><img src="assets/images/icons/instagram.svg" alt=""
+          /></a>
+          <a href="#" data-open-launcher-link="x" aria-label="X"
+            ><img src="assets/images/icons/x.svg" alt=""
+          /></a>
+          <a href="#" data-open-launcher-link="youtube" data-sa-youtube aria-label="YouTube"
+            ><img src="assets/images/icons/youtube.svg" alt=""
+          /></a>
+          <b>1UP</b>
+        </footer>
+
+        <dialog class="sa-theme-dialog" data-sa-theme-dialog aria-labelledby="sa-theme-title">
+          <div class="sa-theme-surface">
+            <header>
+              <div>
+                <small data-i18n="theme.color"></small>
+                <h2 id="sa-theme-title" data-i18n="theme.choose"></h2>
+              </div>
+              <button type="button" data-sa-theme-close data-i18n-label="theme.close">
+                &times;
+              </button>
+            </header>
+            <div class="sa-theme-options" role="radiogroup" data-i18n-label="theme.options">
+              <button type="button" role="radio" data-sa-theme="overworld">
+                <i aria-hidden="true"></i
+                ><span
+                  ><strong>Overworld Daybreak</strong><small data-i18n="theme.overworld"></small
+                ></span>
+              </button>
+              <button type="button" role="radio" data-sa-theme="creeper">
+                <i aria-hidden="true"></i
+                ><span
+                  ><strong>Creeper Circuit</strong><small data-i18n="theme.creeper"></small
+                ></span>
+              </button>
+              <button type="button" role="radio" data-sa-theme="nether">
+                <i aria-hidden="true"></i
+                ><span><strong>Nether Forge</strong><small data-i18n="theme.nether"></small></span>
+              </button>
+              <button type="button" role="radio" data-sa-theme="ender">
+                <i aria-hidden="true"></i
+                ><span><strong>Ender Rift</strong><small data-i18n="theme.ender"></small></span>
+              </button>
+            </div>
+            <footer>
+              <span data-i18n="theme.hint"></span
+              ><button type="button" data-sa-theme-close data-i18n="theme.done"></button>
+            </footer>
+          </div>
+        </dialog>
+        <div class="sa-theme-pulse" aria-hidden="true"></div>
+        <div class="sa-live" data-sa-live role="status" aria-live="polite"></div>
+      </section>
+      <p id="signed-out" role="status" hidden data-i18n="home.noSession"></p>
+    </main>
+    <script type="module" src="./preview.js"></script>
+  </body>
+</html>

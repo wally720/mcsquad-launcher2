@@ -1,0 +1,8 @@
+{
+  "identifier": "com.mcsquad.arcade-port-qa",
+  "mainBinaryName": "mcsquad-arcade-port-qa",
+  "build": {
+    "beforeBuildCommand": "npm run build -- tests/arcade-port --outDir ../../src-tauri/target/arcade-port-dist --assetsInlineLimit 0",
+    "frontendDist": "../src-tauri/target/arcade-port-dist"
+  }
+}

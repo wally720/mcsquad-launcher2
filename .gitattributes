@@ -1,0 +1,7 @@
+# Keep the files checked by npm run check consistent on Windows.
+/package.json text eol=lf
+/vite.config.js text eol=lf
+/index.html text eol=lf
+/src/*.js text eol=lf
+/src/*.css text eol=lf
+/tests/accounts.html text eol=lf

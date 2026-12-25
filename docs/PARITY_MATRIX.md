@@ -1,5 +1,10 @@
-# Matriz de paridad inicial
-Estado de todas las filas: pendiente de caracterización; no es inventario exhaustivo. Codex debe añadir IDs por función/pantalla, archivo original, caso de prueba, evidencia y resultado.
+# Matriz de paridad
+
+**Arcade es la entrada predeterminada de Windows (`e9a64ed`).** [Fidelidad visual](UI05_P4_VISUAL.md) y [regresiones de la entrada normal](UI05_IPC_QA.md#arcade-como-entrada-normal-de-windows) verificadas. Las pruebas integrales del candidato aún no están certificadas. No se cuenta la [reconstrucción anterior](UI05_ARCADE_A.md).
+
+Para decidir el siguiente trabajo, consultar [las 31 filas revisadas](#evidencia-de-la-migración-y-brechas), no los pendientes históricos de F0. En [el plan](MIGRATION_PLAN.md) las casillas indican cierre de fase, no ausencia de implementación.
+
+La [comparación de rendimiento con v1.1.12](WINDOWS_STARTUP_COMPARISON.md) y la [auditoría del candidato](WINDOWS_CANDIDATE_AUDIT.md) complementan estas pruebas de paridad; no cierran los casos funcionales o de distribución pendientes.
 
 | ID | Funcionalidad | Criterio |
 |---|---|---|
@@ -18,3 +23,80 @@ Estado de todas las filas: pendiente de caracterización; no es inventario exhau
 No cerrar una fila sin evidencia reproducible. Ampliar inventario desde código y ejecución original en F0.
 
 La migración de instalaciones Electron y los parches diferenciales quedan fuera de alcance. Verificar instalación manual inicial y actualización completa firmada entre versiones Rust.
+
+## Evidencia de la migración y brechas
+
+Revisión del código versionado, historial y pruebas documentadas frente a `bb83228` (v1.1.12). No se repitieron las ejecuciones. Los SHA identifican cortes de evidencia, no necesariamente el último cambio de cada archivo. **Código** indica una diferencia concreta; **QA**, una verificación pendiente, no código por rehacer. **Aceptado** se limita al alcance confirmado por el usuario. Los casos sin evidencia no se dan por fallidos ni por aprobados.
+
+| ID | Estado verificado | Qué falta para cerrar |
+|---|---|---|
+| UI-01 | [P4 Windows](UI05_P4_VISUAL.md): Acceso, Inicio, Cuenta, Ajustes, Mods y diálogos integrados en la entrada normal de Windows. | **QA del candidato:** escalas adicionales y lector de pantalla. |
+| UI-02 | Marco de 22 px, arrastre probado en Windows (`ab65838`). `5bd9b6d` alinea título y controles, recupera la atenuación y verifica minimizar, maximizar, restaurar y cerrar. | **QA:** otros escritorios. |
+| UI-03 | `intro.js`: inicio, omisión, Continuar, movimiento reducido y audio con control de foco (`ddafde8`). `5bd9b6d` recupera la marca en dos líneas; WebView2 comprobó tamaño estándar y compacto, foco y guardado de la preferencia. | Tipografía original restaurada en `8fc2fe8`. **QA:** reproducción audible y comparación de animación completa. |
+| UI-04 | [Acceso](UI05_P4_VISUAL.md#acceso--segunda-comparación) y espera con OAuth simulado. En `bb83228`, `uibinder.js:89–105` usa `VIEWS.welcome` para la intro. | **QA:** primera apertura y retorno del navegador en el port. No asumir que hay una segunda bienvenida independiente. |
+| UI-05 | [Inicio nativo](UI05_VISUAL_COMPARISON.md#quinta-medición-ventanas-nativas-de-windows): Jugar estable a 980 × 552 y 125 %. Cuatro temas, persistencia y versión nativa verificados en `5bd9b6d`; [icono de AxiosMC](UI05_P4_VISUAL.md#icono-del-servidor-en-windows) y skin (SVC-02). | Galería original aleatoria, estable al aplicar temas (`c9e332a`). **QA:** otros tamaños y escalas. |
+| UI-06 | [Fatal y espera](UI05_P4_VISUAL.md#espera-de-microsoft-y-fatal-de-arranque): errores sin caché y de configuración, cierre por Enter y foco. Selector con tarjetas, cancelación, confirmación y persistencia verificados en WebView2; `76a80ac` elimina la sombra provisional y deja el marco fuera del desenfoque. | Spinner de espera y fondo fatal originales en `8fc2fe8`. **QA:** lector de pantalla y autenticación real. |
+| UI-07 | Español e inglés por idioma del sistema, con español de respaldo y sobrescritura de producto. Chrome verificó ambos idiomas y el respaldo; WebView2 verificó diagnósticos y Ajustes en Windows, y la respuesta HTTP local se probó sin cuenta real (`58f46a2`, [evidencia](PROGRESS.md#ui-07-y-cfg-01--localización-y-recuperación-de-ajustes)). | **QA del candidato:** ciclo nativo con Windows configurado en inglés, retorno real de Microsoft y otros escritorios. No se añadió selector manual. |
+| AUTH-01 | Microsoft, Xbox y Minecraft en `auth/`; retorno interactivo desde Cuenta en el NSIS optimizado de QA y renovación al lanzar Minecraft en Windows. Metadatos separados del almacén de credenciales. | **QA:** expiración y errores; almacenes de Linux y macOS. |
+| AUTH-02 | `account_commands.rs`, `accounts.js`: selección, cancelación y cierre local. `tests/accounts.html` y `access-check.html` cubren rutas simuladas. | **QA:** cambio entre cuentas reales, cancelación nativa y cierre de la última cuenta con reinicio. |
+| DIST-01 | Nebula 1.0.116 y caché en Windows (`c5f6279`); selección real de servidor desde el port en [P3](UI05_IPC_QA.md). | **QA:** repetir con el catálogo objetivo del candidato, no rehacer el selector. |
+| DIST-02 | Arranque sin red en Windows y Linux (`6acdad8`); `distribution/remote.rs` prueba recuperación de disco, memoria y fallo de ambas fuentes. | **QA:** recuperación del candidato instalado ante caché inválida y caída de red. |
+| DIST-03 | [Contrato F0](F0_EVIDENCE.md), 170 destinos contrastados (`a12ac08`); `distribution.rs` y `layout.rs` resuelven módulos y rutas. | **QA:** variantes no presentes en la muestra; no extrapolar a todos los manifiestos. |
+| DL-01 | Windows: 170/170 instalados, 1 reparado y 169 intactos, tercera pasada sin reemplazos (`a33e6ed`). El NSIS de QA recuperó un objeto ausente del índice 17 y se comprobó su SHA-1. En una carpeta vacía, la preparación terminó al segundo intento y abrió NeoForge. | **QA:** causa de la primera interrupción, política de reintentos y otras plataformas. |
+| DL-02 | [Progreso y cancelación](UI05_IPC_QA.md#cancelar-preparación-en-windows): error y cancelación en ambos modos, también en NSIS QA. `d1dabdf` verificó recuperación de controles. | **QA:** recorrido completo del candidato. Cancelar preparación no detiene Java ya iniciado. |
+| JAVA-01 | Detección, selección compatible, descarga y reutilización de Java 21 en Windows (`dc43f5f`); [selector nativo](UI05_P4_VISUAL.md#selector-nativo-de-java) con instalaciones sintéticas (`5097b9e`). | **QA:** arranque con ejecutable elegido en el candidato y aprovisionamiento por plataforma. |
+| JAVA-02 | [RAM automática en Windows y perfiles manuales](UI05_P4_VISUAL.md#memoria-jvm-por-servidor), [G1](UI05_P4_VISUAL.md#perfil-jvm-g1-por-servidor) y flags manuales efectivos en Java 21 y 25. Minecraft real desde NSIS QA en automático y con perfil 6144/8192 MiB. | **Código:** medición física fuera de Windows. |
+| RUN-01 | NeoForge 1.21.1 real, unido y desacoplado (`1ecae33`, `aa8f236`); el candidato instalado de Windows verificó ventana, cierre y limpieza con Java unido. | **QA:** otros escritorios. La base Vanilla no demuestra lanzamiento independiente sin NeoForge. 26.4.1/Java 25 solo si entra en el catálogo objetivo. |
+| RUN-02 | `launch.rs`: classpath, exclusiones, nativos, argumentos y módulos. [Recuperación de sesión](https://github.com/wally720/mcsquad-launcher2/actions/runs/50859031504/attempts/2) con Java sintético en Linux/macOS. | **QA:** comparación semántica completa de argumentos y diagnósticos por variante. |
+| MOD-01 | Opcionales persistentes por servidor; [NeoForge real](UI05_IPC_QA.md#repetir) omitió un mod desactivado y conservó otros 97. | **QA:** comportamiento en el paquete candidato. |
+| MOD-02 | [JAR locales](UI05_P4_VISUAL.md#mods-locales-en-windows): abrir carpeta, recargar, importar desactivado, activar, arrastrar, [cargar Dynamic FPS](UI05_IPC_QA.md#jar-local-desde-el-explorador) (`c1d1c99`) y [enviar a la papelera](UI05_P4_VISUAL.md#papelera-de-mods-locales) (`52cec63`). | **QA:** comprobar el rechazo en un volumen sin papelera. La prueba de Windows verificó el contenido reciclado, no la restauración manual. |
+| MOD-03 | **Aceptado** (`d5b5efc`): selección, desactivación, persistencia de Iris y [renderizado con Complementary](UI05_P4_VISUAL.md#renderizado-real-con-iris). | No repetir este caso sin regresión o cambio relevante. |
+| CFG-01 | TOML validado con respaldo, restauración y restablecimiento explícito sin borrar los bytes dañados. Prueba Rust con dos procesos y WebView2 desde NSIS QA con copia inicial, rechazo, restauración y restablecimiento, sin modificar cuentas ni partida de prueba (`58f46a2`, `7831bc2`). | **QA:** otros sistemas. No confundir esta recuperación de ajustes con la del actualizador. |
+| CFG-02 | `preferences.js` declara siete pestañas. [Cuenta, Minecraft y Mods](UI05_P4_VISUAL.md#cuenta-minecraft-y-mods--segunda-comparación) coinciden en geometría; teclado y foco verificados. Bloqueo y recuperación en preparación (`d1dabdf`); fase de juego simulada (`abf8d70`). | **QA:** controles con Java real en ejecución, incluidos los límites del modo desacoplado; revisar fidelidad del resto de pestañas. |
+| CFG-03 | `ArcadeChange`: resolución, pantalla completa, autoconexión, desacoplado, tema, intro, RAM, G1 y [preliminares](UI05_IPC_QA.md#versiones-preliminares-en-windows) (`c0947a5`). [Directorio de datos en Windows](UI05_P4_VISUAL.md#directorio-de-datos-en-windows) (`f8418d0`): selección nativa, persistencia y restablecimiento. | La carpeta seleccionada no reubica Java administrado. **QA:** partida en la nueva raíz y otras plataformas. |
+| SVC-01 | [Estado en línea y sin conexión](UI05_P4_VISUAL.md#estado-del-servidor-en-windows), AxiosMC real y [SRV local](UI05_P4_VISUAL.md#resolución-srv) con reintentos (`518394f`). | **QA:** dominio público SRV cuando esté disponible; el catálogo probado usaba IP y puerto. |
+| SVC-02 | **Aceptado** (`f2bfd81`): [skin 3D y giro](UI05_P4_VISUAL.md#skin-de-la-cuenta-en-windows) con perfil real. Alternativa estática y cambio de cuenta con datos sintéticos. | No reabrir skin ni giro. La prueba con dos cuentas reales corresponde a AUTH-02. |
+| SVC-03 | Discord (`9fbbd7f`): cuatro estados con IPC simulado, captura con Java 25. [Enlaces](UI05_P4_VISUAL.md#enlaces-externos): despacho simulado, validación de IDs y apertura real de GitHub desde el pie (`6c27ec7`). | **QA:** Discord real durante carga, entrada y cierre; el aviso de entrada depende del mensaje en inglés del jugador local. Verificar los demás destinos externos. |
+| UPD-01 | [NSIS x64](UI05_IPC_QA.md#instalador-windows-de-qa) por usuario, partida autenticada y [actualización firmada de QA](UI05_IPC_QA.md#actualización-firmada-de-qa-en-windows) por ambos canales (`f28f281`). Rechazó paquete sin firma y versión inferior; la recuperación 0.0.2 preservó datos sintéticos. | **Distribución:** [validar el entorno protegido](WINDOWS_RELEASE.md) y paquetes con la clave de producción antes de distribuir. |
+| UPD-02 | Acerca de, versión, consulta explícita, notas, errores y bloqueo de actualización en partida simulada (`fa76468`). [Selección de versiones](UI05_IPC_QA.md#versiones-preliminares-en-windows), reinicio y rechazo de ofertas obsoletas (`c0947a5`). Ambos canales instalaron paquetes firmados locales (`f28f281`). | **Código:** sin canal o fuera de Windows el actualizador devuelve `Disabled`. **Distribución:** verificar HTTPS y firmas de producción. |
+| OS-01 | Windows x64 con WebView2 y juego real. [F1 Linux](F1_EVIDENCE.md) probó la ventana nativa; no el port completo. | **QA:** instalación, interacción y juego por SO y arquitectura, incluido macOS Intel/ARM. |
+| OS-02 | [Paquetes QA históricos](https://github.com/wally720/mcsquad-launcher2/actions/runs/50864052651) `.deb` Linux x64 y `.dmg` macOS ARM64 (`bc47fef`); NSIS Windows probado por separado. | **QA:** instalar y ejecutar candidatos, registrar tamaños comparables por plataforma. La AppImage de F0 corresponde al original. |
+
+### Corte de aceptación UI-05 — Windows
+
+Aplicar [P0–P4 y sus criterios de salida](ARCADE_ROADMAP.md). Registrar por separado origen autorizado, port aislado, integración y fidelidad final. Los puntos 2 y 3 se verifican respectivamente en P2 y P3.
+
+1. Usar la pantalla autenticada de v1.1.12 como referencia. Consultar el [inventario UI-05](UI05_ASSET_INVENTORY.md) antes de incorporar recursos. Si falta evidencia de licencia, no copiar el recurso ni presentar un sustituto como paridad.
+2. Demostrar que se renderiza la presentación original trazable en WebView2. Comparar ventana completa y estados, no solo medidas o tres zonas. No cambiar launch_game ni las cuentas durante la prueba aislada.
+3. Desde la pantalla recuperada, abrir NeoForge con el perfil aislado de QA y confirmar el cierre normal y la limpieza. La prueba anterior de Jugar valida el backend, no el nuevo punto de entrada. Guardar el commit y la evidencia sin datos de cuenta.
+
+La prueba interactiva del port en Linux/macOS sigue pendiente y no bloquea este corte de Windows. La actualización y recuperación firmadas se repitieron con el candidato de QA Windows. No se han publicado los canales de producción.
+
+## Inventario F0
+
+Rutas relativas a `app/` del original salvo indicación. «Observado» se refiere al launcher 1.1.12. Esta tabla conserva los casos de referencia; el avance del cliente nuevo se registra arriba.
+
+| ID | Función o pantalla | Referencia original | Caso y estado F0 |
+|---|---|---|---|
+| UI-02 | Ventana, minimizar, maximizar, cerrar y arrastrar | `frame.ejs`, `assets/js/scripts/uicore.js`, `index.js` | Ventana y controles visibles en Linux; acciones y menús nativos pendientes |
+| UI-03 | Espera, intro, omisión, audio y continuado | `waiting.ejs`, `assets/js/scripts/uibinder.js`, `assets/css/squad-arcade-intro.css` | Intro lista y transición tras «Continuar» observadas; audio y ajuste de omisión pendientes |
+| UI-04 | Bienvenida y opciones de login | `welcome.ejs`, `loginOptions.ejs`, `assets/js/scripts/loginOptions.js` | Opciones de login observadas; bienvenida heredada identificada en fuente, verificar alcanzabilidad |
+| UI-05 | Inicio Arcade, selector de tema, animaciones y accesibilidad | `landing.ejs`, `assets/js/scripts/squad-arcade.js` | Comparar presets, fondo, transiciones, foco, teclado y movimiento reducido; pendiente de cuenta |
+| UI-06 | Overlays, fatal de inicio, selección de servidor y cuenta | `overlay.ejs`, `assets/js/scripts/overlay.js`, `assets/js/scripts/uibinder.js` | Fatal sin catálogo ni caché observado; verificar selección, cierre, confirmación y restauración de foco |
+| UI-07 | Textos localizados | `assets/js/langloader.js`, `assets/lang/` | Confirmada carga de base y sobrescrituras en fuente; español observado, probar claves de respaldo |
+| CFG-02 | Ajustes Arcade, navegación y guardado | `settings.ejs`, `assets/js/scripts/squad-arcade-settings.js` | Verificar siete pestañas, guardar y volver, orden de foco y reapertura |
+| CFG-03 | Ajustes Minecraft y launcher | `settings.ejs`, `assets/js/scripts/settings.js`, `assets/js/configmanager.js` | Cambiar resolución, pantalla completa, conexión automática, proceso desacoplado, carpeta, intro y preferencia de versiones preliminares |
+| AUTH-02 | Ingreso, renovación, selección y salida de cuentas | `assets/js/authmanager.js`, `assets/js/scripts/settings.js`, `index.js` | Cuenta válida y selección persistida observadas en el original Windows; quedan cancelación, expiración, selección alternativa y salida de la última cuenta |
+| DIST-02 | Inicio y refresco con catálogo local | `assets/js/distromanager.js`, `assets/js/preloader.js`, `assets/js/scripts/uibinder.js` | Original arranca con caché sembrada; lector compara JSON real y saneado; recuperación controlada por HTTP 404 y JSON corrupto, y fallback en memoria comprobados |
+| DIST-03 | Contrato de módulos y ruta | Nebula fijado y fixture F0 | Observadas 170 entradas, 5 exclusiones de classpath y 19 rutas explícitas; faltan variantes restantes de Nebula |
+| DL-02 | Preparación, progreso y error de lanzamiento | `assets/js/scripts/landing.js`, `assets/js/scripts/squad-arcade.js` | Comparar fases de validación, descarga y recuperación tras corrupción; pendiente |
+| JAVA-02 | Preferencias por servidor, memoria y descarga | `settings.ejs`, `assets/js/scripts/settings.js`, `assets/js/scripts/landing.js` | Java efectivo observado en lector para catálogo disponible; verificar binario, rango y RAM |
+| RUN-02 | Permisos de módulos, cargador, librerías, nativos y argumentos | `assets/js/processbuilder.js` | Constructor original ejecutado con manifiestos reales y entradas sintéticas; cinco exclusiones verificadas; Java con sesión observado en Windows; captura real resumida sin secretos en F0_EVIDENCE |
+| MOD-02 | Mods requeridos, opcionales y locales | `assets/js/scripts/settings.js`, `assets/js/scripts/squad-arcade-settings-mods.js`, `assets/js/dropinmodutil.js` | Activar, desactivar, retirar a papelera, recargar, abrir carpeta y persistir por servidor |
+| MOD-03 | Shaderpacks | `settings.ejs`, `assets/js/scripts/settings.js` | Enumerar, elegir, desactivar y persistir; pendiente |
+| SVC-02 | Skin 3D y alternativa estática | `assets/js/scripts/squad-arcade.js` | Probar carga, cambio de cuenta y error de recurso; pendiente |
+| SVC-03 | Estado de servidor, Discord y enlaces | `assets/js/serverstatuscontroller.js`, `assets/js/discordwrapper.js`, `landing.ejs` | Comparar estados en línea, fuera de línea y error, presencia y navegación externa |
+| UPD-02 | Acerca de, notas y actualizaciones | `settings.ejs`, `assets/js/scripts/settings.js`, `index.js` | Comparar estados visibles, notas y errores con actualizador oficial del nuevo producto |
+| OS-02 | Instalador y ventana Linux; tamaños por plataforma | Release v1.1.12 | AppImage descargada y ejecutada; Windows y macOS con tamaños de release verificados |
+
+Capturas, versiones, condiciones y pendientes de la baseline en [F0_EVIDENCE.md](F0_EVIDENCE.md).

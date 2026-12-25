@@ -1,0 +1,344 @@
+.port-ipc .workspace-open {
+  opacity: 0;
+}
+
+#settingsContainer.arcade-workspace:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  color-scheme: dark;
+  text-align: left;
+}
+
+.arcade-workspace #settingsNavContainer,
+.arcade-workspace #settingsNavItemsContainer,
+.arcade-workspace #settingsNavItemsContent,
+.arcade-workspace .squadSettingsTabList {
+  display: flex;
+  flex-direction: column;
+}
+
+.arcade-workspace .squadSettingsTabList {
+  overflow: auto;
+}
+
+.arcade-workspace :is(.settingsNavItem, #settingsNavDone) {
+  text-align: left;
+}
+
+#settingsContainer.arcade-workspace .settingsNavItem:where(:not([selected], :hover, :focus)) {
+  background: transparent;
+}
+
+.arcade-workspace .settingsNavItem:disabled {
+  opacity: 0.63;
+  cursor: not-allowed;
+}
+
+.arcade-workspace .settingsTabHeader {
+  padding-top: 21px;
+}
+
+#settingsContainer.arcade-workspace .settingsTab > .settingsTabHeader:first-child {
+  margin-top: 26px;
+}
+
+.arcade-workspace .settingsTabHeader :is(h2, p),
+.arcade-workspace .sa-rack-heading {
+  margin: 0;
+}
+
+.arcade-workspace
+  :is(
+    .settingsAuthAccountTypeContainer,
+    #settingsGameResolutionContainer,
+    .settingsFieldContainer
+  ) {
+  max-width: 514px;
+}
+
+.arcade-workspace #settingsGameResolutionContent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 20px;
+}
+
+.arcade-workspace input[type="number"] {
+  box-sizing: border-box;
+  width: 75px;
+  min-height: 35px;
+  padding: 5px;
+  border: 1px solid;
+  font: inherit;
+}
+
+.arcade-workspace
+  :is(
+    .settingsFieldContainer,
+    .settingsAuthAccountTypeHeader,
+    .settingsAccountCard,
+    .settingsMod,
+    .sa-equipment-server
+  ) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.arcade-workspace .settingsFieldContainer {
+  min-height: 62px;
+  padding: 12px;
+}
+
+.arcade-workspace #settingsTabMinecraft .settingsFieldContainer {
+  padding-inline: 0;
+}
+
+.arcade-workspace #settings-detached-detail {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.arcade-workspace .settingsAuthAccountTypeHeader {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--sa-settings-line);
+}
+
+.arcade-workspace .settingsAuthAccountTypeHeader span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.arcade-workspace .settingsAccountCard {
+  margin: 20px 12px;
+  padding: 6px;
+  border: 1px solid var(--sa-settings-line);
+  overflow-wrap: anywhere;
+}
+
+.arcade-workspace .settingsAccountCard strong,
+.arcade-workspace .settingsSelServContent small {
+  display: block;
+}
+
+.arcade-workspace .workspace-minecraft-version:not([hidden]) {
+  display: inline-block;
+  padding-inline: 3px;
+  border-radius: 2px;
+  background: #365f37;
+  color: #f4fff4;
+}
+
+.arcade-workspace .settingsAccountCard canvas {
+  width: 116px;
+  height: 116px;
+  image-rendering: pixelated;
+}
+
+.arcade-workspace .settingsAccountCard :is(img, canvas) {
+  object-fit: contain;
+  border: 1px solid var(--sa-settings-line);
+}
+
+.arcade-workspace
+  :is(
+    #settingsMemoryContainer,
+    .settingsFileSelContainer,
+    #settingsAboutCurrentContainer,
+    .settingsChangelogContainer
+  ) {
+  margin-bottom: 14px;
+  padding: 16px;
+}
+
+.arcade-workspace :is(.workspace-java-server, #settingsAboutCurrentHeadline) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.arcade-workspace .workspace-java-server {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding: 8px 12px;
+}
+
+.arcade-workspace .workspace-java-server button {
+  padding: 6px 12px;
+  border: 1px solid;
+  background: transparent;
+}
+
+.arcade-workspace .workspace-java-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 10px;
+}
+
+.arcade-workspace .workspace-java-actions button {
+  padding: 6px 12px;
+  border: 1px solid var(--sa-settings-line);
+  background: var(--sa-settings-panel-soft);
+}
+
+.arcade-workspace #settingsAboutButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.arcade-workspace .settingsAboutButton {
+  padding: 6px 12px;
+  border: 1px solid var(--sa-settings-line);
+  color: var(--sa-settings-accent-strong);
+  text-decoration: none;
+}
+
+.arcade-workspace #workspace-heap {
+  margin: 12px 0 0;
+  border: 1px solid var(--sa-settings-line);
+}
+
+.arcade-workspace #workspace-heap-values:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.arcade-workspace #workspace-heap input[type="number"] {
+  width: 95px;
+}
+
+.arcade-workspace #settingsJVMOptsContainer {
+  margin-bottom: 14px;
+  padding: 16px;
+}
+
+.arcade-workspace #workspace-g1-values:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section :is(h3, p) {
+  margin: 0;
+}
+
+.arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section p + p,
+.arcade-workspace :is(#settingsTabJava, #settingsTabAbout) section h3 + p {
+  margin-top: 6px;
+}
+
+.arcade-workspace :is(#settingsManageAccounts, #settingsAddMicrosoftAccount) {
+  border: 0;
+  background: transparent;
+  color: var(--sa-settings-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.arcade-workspace .settingsSelServContent {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.arcade-workspace .settingsSelServContent small {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.arcade-workspace #settingsDropinFileSystemButton {
+  width: 100%;
+  text-align: left;
+}
+
+.arcade-workspace #workspace-import-mod {
+  font: inherit;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--sa-settings-accent);
+  text-decoration: underline;
+}
+
+.arcade-workspace #workspace-local-mods {
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--sa-settings-line);
+  color: var(--sa-settings-muted);
+  font: 10px monospace;
+}
+
+.arcade-workspace .settingsMod {
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+.arcade-workspace #settingsDropinModsContent label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.arcade-workspace .settingsDropinRemoveButton {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.arcade-workspace .toggleSwitch {
+  position: relative;
+  flex: 0 0 40px;
+}
+
+.arcade-workspace .toggleSwitchSlider {
+  display: block;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 2px 3px;
+  border: 1px solid;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.arcade-workspace .toggleSwitchSlider::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+}
+
+.arcade-workspace input:checked + .toggleSwitchSlider::before {
+  margin-left: auto;
+}
+
+.arcade-workspace input:disabled + .toggleSwitchSlider {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.workspace-status:not(:empty) {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  padding: 6px 10px;
+  background: #142b42;
+  color: white;
+  pointer-events: none;
+}

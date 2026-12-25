@@ -1,0 +1,73 @@
+name: Prepare Windows release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.repository == 'wally720/mcsquad-launcher2' && github.ref_type == 'tag' && github.ref_protected
+    runs-on: windows-2025
+    environment: production-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify the release commit is on main
+        shell: pwsh
+        run: |
+          git merge-base --is-ancestor HEAD refs/remotes/origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'The release tag must point to a commit on main.' }
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: node tests/windows-release.test.mjs
+      - run: node scripts/windows-notices.mjs --check
+      - name: Prepare production updater configuration
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PRODUCTION_UPDATER_PUBLIC_KEY: ${{ secrets.PRODUCTION_UPDATER_PUBLIC_KEY }}
+        run: node scripts/windows-release.mjs config "$env:GITHUB_REF_NAME" "$env:RUNNER_TEMP/production-tauri.json"
+      - name: Build signed full NSIS installer
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri -- build --ci --target x86_64-pc-windows-msvc --bundles nsis --config "$env:RUNNER_TEMP/production-tauri.json" -- --locked
+      - name: Create draft without replacing existing releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = 'src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis'
+          $installers = @(Get-ChildItem $dir -Filter '*_x64-setup.exe' -File)
+          if ($installers.Count -ne 1) { throw 'Expected exactly one x64 NSIS installer.' }
+          $source = $installers[0].FullName
+          $installer = $source.Replace($installers[0].Name, $installers[0].Name.Replace(' ', '-'))
+          if ($source -ne $installer) {
+            Move-Item -LiteralPath $source -Destination $installer
+            Move-Item -LiteralPath "$source.sig" -Destination "$installer.sig"
+          }
+          node scripts/windows-release.mjs manifest "$env:GITHUB_REF_NAME" "$dir" "$installer"
+          if ($LASTEXITCODE -ne 0) { throw 'Manifest generation failed.' }
+          $tags = @(gh api repos/wally720/mcsquad-launcher2/releases --paginate --jq '.[].tag_name')
+          if ($LASTEXITCODE -ne 0) { throw 'Could not verify existing releases.' }
+          if ($tags -ccontains $env:GITHUB_REF_NAME) { throw 'A release or draft already exists for this tag.' }
+          $args = @('release', 'create', $env:GITHUB_REF_NAME, $installer, "$installer.sig", "$dir/latest.json", '--repo', 'wally720/mcsquad-launcher2', '--draft', '--verify-tag', '--title', $env:GITHUB_REF_NAME, '--notes', 'Candidate awaiting review and explicit publication approval.')
+          if ($env:GITHUB_REF_NAME -match '-') { $args += '--prerelease' }
+          gh @args
+          if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed; existing releases were not replaced.' }

@@ -1,0 +1,34 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "MCSquad Launcher Arcade",
+  "identifier": "com.mcsquad.launcher",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build",
+    "devUrl": "http://127.0.0.1:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "MCSquad Launcher Arcade",
+        "width": 980,
+        "height": 552,
+        "minWidth": 520,
+        "minHeight": 400,
+        "center": true,
+        "decorations": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' https://storage.googleapis.com/launcher-2f69b.firebasestorage.app/launcher/prod/; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "capabilities": ["main"]
+    }
+  },
+  "bundle": {
+    "active": false,
+    "resources": ["third-party/javaproperties/", "third-party/dns/"],
+    "icon": ["icons/icon.png", "icons/icon.ico"]
+  }
+}
