@@ -1,5 +1,11 @@
 # Seguimiento
 
+### Publicación · Windows x64 v2.0.0
+
+- [Primera release estable](https://github.com/wally720/mcsquad-launcher2/releases/tag/v2.0.0), integrada a `main` en `7a7bd9d` y publicada desde la etiqueta protegida `v2.0.0`. El [flujo aprobado](https://github.com/wally720/mcsquad-launcher2/actions/runs/51716256256) produjo un NSIS, una firma y `latest.json`.
+- Antes de publicar se verificaron firma y versión con la clave pública custodiada, instalación aislada, clave incrustada, contenido de siete avisos y desinstalación. Después se descargaron los tres activos por HTTPS y se cotejaron con el borrador. [Ruta y SHA-256](WINDOWS_RELEASE.md#primera-release-estable-v200).
+- Solo Windows x64. El NSIS no lleva Authenticode, y todavía no hay una segunda versión pública para probar una actualización real por el canal estable.
+
 ### Preparación de producción Windows x64 · v2.0.0
 
 - `b263123` fija `2.0.0` en Cargo y el lockfile. `30c2e43` incorpora los avisos nativos y sus fuentes, y restringe la preparación de release a una etiqueta protegida con commit en `main`. Pasaron contrato de release y regeneración reproducible del aviso.
