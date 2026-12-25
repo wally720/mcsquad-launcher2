@@ -1,5 +1,11 @@
 # Seguimiento
 
+### Preparación de producción Windows x64 · v2.0.0
+
+- `b263123` fija `2.0.0` en Cargo y el lockfile. `30c2e43` incorpora los avisos nativos y sus fuentes, y restringe la preparación de release a una etiqueta protegida con commit en `main`. Pasaron contrato de release y regeneración reproducible del aviso.
+- En el NSIS local de QA `2.0.0` se cotejaron siete avisos instalados y se verificaron versión, acceso/teclado WebView2 y desinstalación. [Evidencia y método](WINDOWS_CANDIDATE_AUDIT.md#seguimiento-de-v200).
+- [PR de integración #1](https://github.com/wally720/mcsquad-launcher2/pull/1). El entorno protegido tiene revisión del propietario, etiquetas `v*` inmutables y tres entradas de firma registradas, sin inspeccionar sus valores. Actions habilitado con lista restrictiva. [Protocolo](WINDOWS_RELEASE.md#primera-release-estable-v200). En este corte no se publicó ni se verificó aún el paquete firmado de producción.
+
 ### Entrega local de Windows y orden del repositorio
 
 - Sobre `6b8b843`, se consolidaron [estado y plan](MIGRATION_PLAN.md), [rendimiento frente al original](WINDOWS_STARTUP_COMPARISON.md) y [entrega de QA](WINDOWS_RELEASE.md#instalador-local-de-qa). Se verificó por SHA-256 la copia del NSIS x64 de bloque 8 en `.atl/entrega-windows/`; no es un paquete de producción ni una release.

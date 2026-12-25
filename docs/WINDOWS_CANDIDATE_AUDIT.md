@@ -38,3 +38,17 @@ Para copiar ese mismo paquete a otro equipo de pruebas, consultar la [entrega lo
 Evidencia local: `.atl/b8-a571/{baseline-controlled.log,npm-audit.json,rustsec.json,cargo-windows.json}` y `.atl/b8-optimized/{optimized-performance.log,repair-performance.log,test-*.log,optimized-native.log,installed-files.log,installed-access.log,uninstall.log,final-rust.log,candidate-clippy.log}`. Las trazas permanecen locales; no publicar perfiles QA.
 
 **Puerta de salida:** no aprobar publicación con los avisos nativos pendientes. La revisión del canal/key y el paquete firmado de producción, Linux/macOS y la autorización explícita siguen siendo pasos separados. GitHub Actions permaneció deshabilitado.
+
+## Seguimiento de v2.0.0
+
+- `30c2e43` añadió los avisos del grafo nativo Windows x64 como fichero instalado, enlaces a los paquetes fuente exactos (incluido MPL-2.0), la licencia MIT del proyecto y copias accesibles de los avisos del frontend. Se generó desde el lockfile y el grafo de compilación con `cargo-about 0.9.3`; se usaron textos originales de los paquetes o del upstream fijado cuando el informe devolvía plantillas de licencia genéricas.
+- NSIS local aislado de **2.0.0**: se verificaron por hash siete textos instalados, se confirmó la versión del ejecutable y pasaron el acceso y teclado en WebView2; se desinstaló en `finally`. Evidencia: `.atl/first-production/installation/`. Falta repetir la comprobación sobre el NSIS firmado final. Este corte no certifica otros sistemas.
+- Para regenerar al cambiar el lockfile:
+
+  ```powershell
+  cargo about generate --locked --fail --target x86_64-pc-windows-msvc --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml --config scripts/windows-licenses.toml --format json --output-file .atl/windows-licenses.json
+  node scripts/windows-notices.mjs .atl/windows-licenses.json
+  node scripts/windows-notices.mjs --check
+  ```
+
+  Revisar los cambios del inventario y de las atribuciones. El JSON original contiene rutas locales y no se versiona. El flujo de firma rechaza avisos que no correspondan al lockfile.
