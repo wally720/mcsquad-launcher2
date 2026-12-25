@@ -4,7 +4,9 @@ El flujo `Prepare Windows release` crea **solo un borrador** con el instalador c
 
 ## Primera release estable: v2.0.0
 
-- Alcance autorizado: Windows x64, etiqueta `v2.0.0`, sin publicación para Linux/macOS ni canal preliminar. La [integración a main](https://github.com/wally720/mcsquad-launcher2/pull/1) se revisa antes de etiquetar.
+- **Publicada:** [v2.0.0 Windows x64](https://github.com/wally720/mcsquad-launcher2/releases/tag/v2.0.0), etiqueta protegida sobre `7a7bd9d` en `main` ([PR #1](https://github.com/wally720/mcsquad-launcher2/pull/1)). Sin instaladores Linux/macOS ni publicación preliminar.
+- [Instalador oficial](https://github.com/wally720/mcsquad-launcher2/releases/download/v2.0.0/MCSquad-Launcher-Arcade_2.0.0_x64-setup.exe): 18 911 132 bytes, SHA-256 `cfbbe3a71aca7191a5f5a1557b6751715ec88fb80d9f85bf2d577274e0cbc137`. Tiene firma de actualizador, no Authenticode.
+- [Firma y borrador en GitHub Actions](https://github.com/wally720/mcsquad-launcher2/actions/runs/51716256256): aprobados. Se verificaron la firma y versión, la clave pública en el ejecutable instalado y los siete avisos; se retiró la copia de prueba. El instalador, su firma y el [manifiesto estable](https://github.com/wally720/mcsquad-launcher2/releases/latest/download/latest.json) descargados por HTTPS coinciden con el borrador verificado.
 - `production-release` acepta únicamente etiquetas `v*`. Su revisor y custodio de las claves es el propietario `wally720`; el flujo espera esa aprobación y no permite bypass de administrador. Las etiquetas de versión no se mueven ni se borran. Actions se habilitó con una lista limitada a las acciones usadas por QA y preparación.
 - La aprobación del trabajo de firma **no publica**. Antes de pasar el borrador a público, comprobar el instalador, la firma con la clave pública custodiada, el URL y la versión de `latest.json`, y que los avisos estén en el paquete. Revisar después la descarga y el manifiesto estable vía HTTPS.
 

@@ -1,5 +1,5 @@
 # MCSquad Launcher 2
-Migración selectiva de MCSquad v1.1.12 a Rust + Tauri 2 + Vite+. El candidato Windows x64 ya ejecuta Squad Arcade, autenticación y Minecraft en QA. Todavía no es una release de producción.
+Migración selectiva de MCSquad v1.1.12 a Rust + Tauri 2 + Vite+. La primera versión estable, [v2.0.0 para Windows x64](https://github.com/wally720/mcsquad-launcher2/releases/tag/v2.0.0), ya está disponible.
 
 Referencias: [MCSquad](https://github.com/wally720/MCSquad/tree/v1.1.12), [Helios Core](https://github.com/dscalzi/helios-core) 2.3.0, [Nebula](https://github.com/wally720/Nebula), [Distribution Types](https://github.com/dscalzi/helios-distribution-types) 1.3.0. MCSquadDEV queda excluido.
 
@@ -8,7 +8,7 @@ Leer AGENTS.md y docs/ antes de implementar. Objetivo: paridad funcional y visua
 ## Licencia y distribución
 MIT para código propio. Primera instalación manual, sin migración Electron. Actualizaciones completas mediante Tauri Updater oficial.
 
-- [Instalador local para otro equipo de QA](docs/WINDOWS_RELEASE.md#instalador-local-de-qa): el archivo se puede copiar, pero la aplicación requiere instalación; no es una release.
+- [Descargar instalador oficial Windows x64](https://github.com/wally720/mcsquad-launcher2/releases/download/v2.0.0/MCSquad-Launcher-Arcade_2.0.0_x64-setup.exe). Primera instalación manual, sin importar perfiles de Electron. Los paquetes de QA no sustituyen esta descarga.
 - [Estado y próximos pasos](docs/PROGRESS.md) · [Plan de migración](docs/MIGRATION_PLAN.md) · [Matriz de paridad](docs/PARITY_MATRIX.md).
 - [Auditoría del candidato Windows](docs/WINDOWS_CANDIDATE_AUDIT.md) · [Comparación de rendimiento con el launcher original](docs/WINDOWS_STARTUP_COMPARISON.md).
 
